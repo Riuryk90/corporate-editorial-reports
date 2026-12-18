@@ -1,0 +1,17 @@
+{
+  "directives_version": "0.1",
+  "synthesis_level": "balanced",
+  "density": "low",
+  "indicator_polarity": {
+    "V-01": "higher_is_better",
+    "V-02": "lower_is_better",
+    "V-03": "lower_is_better",
+    "V-04": "higher_is_better",
+    "V-06": "higher_is_better",
+    "T-2022": "higher_is_better",
+    "T-2023": "higher_is_better",
+    "T-2024": "higher_is_better",
+    "T-2025": "higher_is_better",
+    "T-2026": "higher_is_better"
+  }
+}

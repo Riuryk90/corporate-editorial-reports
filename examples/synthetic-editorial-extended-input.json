@@ -1,0 +1,772 @@
+{
+  "schema_version": "0.1",
+  "report": {
+    "id": "demo-extendido-operaciones-2026",
+    "title": "Informe integral de operaciones 2022–2026 (ESCENARIO SINTÉTICO FICTICIO)",
+    "organization": "Logística Demo Ficticia S.A. (FICTICIA)",
+    "audience": "Comité ejecutivo (ficticio)",
+    "purpose": "Ejercitar el motor de composición editorial con un escenario sintético completo: series, comparaciones, composición, indicadores, tabla y límites de evidencia.",
+    "period": {
+      "start": "2022-01-01",
+      "end": "2026-12-31",
+      "label": "2022–2026"
+    },
+    "confidentiality": "internal",
+    "synthetic": true
+  },
+  "request": {
+    "instructions": "Escenario sintético para pruebas del compositor editorial. TODOS LOS DATOS, NOMBRES Y ORGANIZACIONES SON FICTICIOS."
+  },
+  "locale": {
+    "language": "es"
+  },
+  "sources": [
+    {
+      "id": "S-01",
+      "kind": "spreadsheet",
+      "title": "Registro operativo (ficticio)",
+      "locator": "synthetic://demo-extendido/registro-operativo",
+      "provenance": {
+        "publisher": "Logística Demo Ficticia S.A.",
+        "origin": "Dato sintético generado para pruebas"
+      },
+      "date": "2027-02-01",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "granted",
+        "redistribution": "granted"
+      },
+      "usage_basis": "Datos sintéticos creados para este repositorio; sin restricciones de terceros.",
+      "sensitivity": "synthetic"
+    },
+    {
+      "id": "S-02",
+      "kind": "document",
+      "title": "Encuesta interna de clientes (ficticia)",
+      "locator": "synthetic://demo-extendido/encuesta-clientes",
+      "provenance": {
+        "origin": "Dato sintético generado para pruebas"
+      },
+      "date": "2027-02-05",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "denied",
+        "redistribution": "denied"
+      },
+      "usage_basis": "Datos sintéticos creados para este repositorio.",
+      "sensitivity": "synthetic"
+    }
+  ],
+  "data": [
+    {
+      "id": "R-25",
+      "label": "Ingresos 2025",
+      "value": 84.0,
+      "unit": "MUSD",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "R-26",
+      "label": "Ingresos 2026",
+      "value": 92.0,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "I-25",
+      "label": "Incidentes de seguridad 2025",
+      "value": 12,
+      "unit": "incidentes",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "I-26",
+      "label": "Incidentes de seguridad 2026",
+      "value": 15,
+      "unit": "incidentes",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "Q-25",
+      "label": "Tasa de reclamos 2025",
+      "value": 2.4,
+      "unit": "%",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "Q-26",
+      "label": "Tasa de reclamos 2026",
+      "value": 1.9,
+      "unit": "%",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "P-25",
+      "label": "Satisfacción de clientes 2025",
+      "value": 8.4,
+      "unit": "puntos (0-10)",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-02"
+    },
+    {
+      "id": "P-26",
+      "label": "Satisfacción de clientes 2026",
+      "value": 8.1,
+      "unit": "puntos (0-10)",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-02"
+    },
+    {
+      "id": "W-25",
+      "label": "Volumen de envíos 2025",
+      "value": 1200,
+      "unit": "miles de envíos",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "W-26",
+      "label": "Volumen de envíos 2026",
+      "value": 1290,
+      "unit": "miles de envíos",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "U-25",
+      "label": "Utilidad operativa 2025",
+      "value": 10.2,
+      "unit": "MUSD",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "U-26",
+      "label": "Utilidad operativa 2026",
+      "value": 11.0,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "F-26",
+      "label": "Utilización de flota 2026",
+      "value": 78.5,
+      "unit": "%",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "L-26",
+      "label": "Tiempo medio de entrega 2026",
+      "value": 2.4,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured"
+    },
+    {
+      "id": "T-2022",
+      "label": "Entregas a tiempo",
+      "value": 91.2,
+      "unit": "%",
+      "period": "2022",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "T-2023",
+      "label": "Entregas a tiempo",
+      "value": 92.0,
+      "unit": "%",
+      "period": "2023",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "T-2024",
+      "label": "Entregas a tiempo",
+      "value": 93.5,
+      "unit": "%",
+      "period": "2024",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "T-2025",
+      "label": "Entregas a tiempo",
+      "value": 93.1,
+      "unit": "%",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "T-2026",
+      "label": "Entregas a tiempo",
+      "value": 94.8,
+      "unit": "%",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "RG-01",
+      "label": "Región Norte",
+      "value": 4.1,
+      "unit": "USD por envío",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "RG-02",
+      "label": "Región Sur",
+      "value": 3.8,
+      "unit": "USD por envío",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "RG-03",
+      "label": "Región Centro",
+      "value": 4.6,
+      "unit": "USD por envío",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "RG-04",
+      "label": "Región Este",
+      "value": 3.5,
+      "unit": "USD por envío",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "RG-05",
+      "label": "Región Oeste",
+      "value": 4.0,
+      "unit": "USD por envío",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-01",
+      "label": "Entrega estándar",
+      "value": 3.2,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-02",
+      "label": "Entrega exprés",
+      "value": 1.4,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-03",
+      "label": "Entrega programada con cita previa",
+      "value": 2.9,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-04",
+      "label": "Retiro en sucursal",
+      "value": 1.1,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-05",
+      "label": "Logística inversa",
+      "value": 4.5,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-06",
+      "label": "Carga consolidada",
+      "value": 5.3,
+      "unit": "días",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "M-01",
+      "label": "Transporte terrestre",
+      "value": 52.0,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "M-02",
+      "label": "Almacenaje",
+      "value": 21.5,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "M-03",
+      "label": "Última milla",
+      "value": 14.0,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "M-04",
+      "label": "Servicios digitales",
+      "value": 4.5,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "K-A",
+      "label": "Capacidad de almacenamiento 2026",
+      "value": 480,
+      "unit": "miles de m²",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "K-B",
+      "label": "Capacidad de almacenamiento 2026",
+      "value": 520,
+      "unit": "miles de m²",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-02"
+    }
+  ],
+  "references": [
+    {
+      "id": "R-01",
+      "source_id": "S-01",
+      "locator": "hoja «Ingresos», filas 2-3",
+      "note": "Valores anuales de ingresos (ficticios)."
+    }
+  ],
+  "derivations": [
+    {
+      "id": "V-01",
+      "op": "pct_change",
+      "inputs": [
+        "R-25",
+        "R-26"
+      ],
+      "declared_result": 9.5
+    },
+    {
+      "id": "V-02",
+      "op": "delta",
+      "inputs": [
+        "I-25",
+        "I-26"
+      ],
+      "declared_result": 3
+    },
+    {
+      "id": "V-03",
+      "op": "delta_pp",
+      "inputs": [
+        "Q-25",
+        "Q-26"
+      ],
+      "declared_result": -0.5
+    },
+    {
+      "id": "V-04",
+      "op": "delta",
+      "inputs": [
+        "P-25",
+        "P-26"
+      ],
+      "declared_result": -0.3
+    },
+    {
+      "id": "V-05",
+      "op": "pct_change",
+      "inputs": [
+        "W-25",
+        "W-26"
+      ],
+      "declared_result": 7.5
+    },
+    {
+      "id": "V-06",
+      "op": "delta",
+      "inputs": [
+        "U-25",
+        "U-26"
+      ],
+      "declared_result": 1.2
+    },
+    {
+      "id": "T-01",
+      "op": "sum",
+      "inputs": [
+        "M-01",
+        "M-02",
+        "M-03",
+        "M-04"
+      ],
+      "declared_result": 92.0
+    }
+  ],
+  "claims": [
+    {
+      "id": "C-01",
+      "text": "Los ingresos crecieron 9,5 % en 2026 frente a 2025 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "R-25",
+        "R-26"
+      ],
+      "reference_ids": [
+        "R-01"
+      ],
+      "derivation_ids": [
+        "V-01"
+      ]
+    },
+    {
+      "id": "C-02",
+      "text": "Los incidentes de seguridad pasaron de 12 a 15 en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "I-25",
+        "I-26"
+      ],
+      "derivation_ids": [
+        "V-02"
+      ]
+    },
+    {
+      "id": "C-03",
+      "text": "La tasa de reclamos bajó 0,5 puntos porcentuales en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "Q-25",
+        "Q-26"
+      ],
+      "derivation_ids": [
+        "V-03"
+      ]
+    },
+    {
+      "id": "C-04",
+      "text": "La satisfacción de clientes bajó 0,3 puntos en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "P-25",
+        "P-26"
+      ],
+      "derivation_ids": [
+        "V-04"
+      ]
+    },
+    {
+      "id": "C-05",
+      "text": "La puntualidad de las entregas pasó de 91,2 % en 2022 a 94,8 % en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "T-2022",
+        "T-2023",
+        "T-2024",
+        "T-2025",
+        "T-2026"
+      ]
+    },
+    {
+      "id": "C-06",
+      "text": "El costo por envío es mayor en la región Centro y menor en la región Este (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "RG-01",
+        "RG-02",
+        "RG-03",
+        "RG-04",
+        "RG-05"
+      ]
+    },
+    {
+      "id": "C-07",
+      "text": "El tiempo de entrega varía según el tipo de servicio (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "H-01",
+        "H-02",
+        "H-03",
+        "H-04",
+        "H-05",
+        "H-06"
+      ]
+    },
+    {
+      "id": "C-08",
+      "text": "El transporte terrestre aportó más de la mitad de los ingresos de 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "M-01",
+        "M-02",
+        "M-03",
+        "M-04"
+      ],
+      "derivation_ids": [
+        "T-01"
+      ]
+    },
+    {
+      "id": "C-09",
+      "text": "El volumen de envíos creció 7,5 % en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "W-25",
+        "W-26"
+      ],
+      "derivation_ids": [
+        "V-05"
+      ]
+    },
+    {
+      "id": "C-10",
+      "text": "La utilidad operativa subió 1,2 MUSD en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "U-25",
+        "U-26"
+      ],
+      "derivation_ids": [
+        "V-06"
+      ]
+    },
+    {
+      "id": "C-11",
+      "text": "El tiempo medio de entrega de 2026 fue de 2,4 días (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "L-26"
+      ]
+    },
+    {
+      "id": "C-12",
+      "text": "La capacidad de almacenamiento de 2026 fue de 480 o de 520 miles de m², según la fuente (dato ficticio).",
+      "type": "fact",
+      "data_refs": [
+        "K-A",
+        "K-B"
+      ]
+    },
+    {
+      "id": "C-13",
+      "text": "El crecimiento de los ingresos y la mayor puntualidad sugieren un mejor desempeño comercial (interpretación ficticia).",
+      "type": "interpretation",
+      "supports": [
+        "C-01",
+        "C-05"
+      ]
+    },
+    {
+      "id": "C-14",
+      "text": "Revisar la causa del aumento de incidentes antes de ampliar la operación (recomendación ficticia).",
+      "type": "recommendation",
+      "supports": [
+        "C-02",
+        "C-13"
+      ]
+    }
+  ],
+  "suggested_sections": [
+    {
+      "id": "SEC-01",
+      "role": "executive_summary",
+      "title": "Resumen ejecutivo",
+      "claim_ids": [
+        "C-01",
+        "C-02",
+        "C-03",
+        "C-04"
+      ],
+      "data_ids": [
+        "R-26",
+        "I-26",
+        "P-26",
+        "L-26",
+        "F-26"
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "role": "findings",
+      "title": "Puntualidad de las entregas 2022–2026",
+      "claim_ids": [
+        "C-05"
+      ],
+      "data_ids": [
+        "T-2022",
+        "T-2023",
+        "T-2024",
+        "T-2025",
+        "T-2026"
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "role": "findings",
+      "title": "Costo por envío por región",
+      "claim_ids": [
+        "C-06"
+      ],
+      "data_ids": [
+        "RG-01",
+        "RG-02",
+        "RG-03",
+        "RG-04",
+        "RG-05"
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "role": "findings",
+      "title": "Tiempo de entrega por tipo de servicio",
+      "claim_ids": [
+        "C-07"
+      ],
+      "data_ids": [
+        "H-01",
+        "H-02",
+        "H-03",
+        "H-04",
+        "H-05",
+        "H-06"
+      ]
+    },
+    {
+      "id": "SEC-05",
+      "role": "findings",
+      "title": "Composición de los ingresos de 2026",
+      "claim_ids": [
+        "C-08"
+      ],
+      "data_ids": [
+        "M-01",
+        "M-02",
+        "M-03",
+        "M-04"
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "role": "findings",
+      "title": "Otros indicadores",
+      "claim_ids": [
+        "C-09",
+        "C-10"
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "role": "analysis",
+      "title": "Calidad de la evidencia",
+      "claim_ids": [
+        "C-11",
+        "C-12"
+      ],
+      "data_ids": [
+        "K-A",
+        "K-B"
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "role": "implications",
+      "title": "Interpretación",
+      "claim_ids": [
+        "C-13"
+      ]
+    },
+    {
+      "id": "SEC-09",
+      "role": "recommendations",
+      "title": "Recomendación",
+      "claim_ids": [
+        "C-14"
+      ]
+    }
+  ],
+  "visual_preferences": {
+    "style_profile": "sobrio-corporativo",
+    "density": "balanced",
+    "notes": "Estilo ficticio de ejemplo; no remite a ninguna marca real."
+  },
+  "outputs": {
+    "formats": [
+      "html",
+      "pdf"
+    ]
+  },
+  "constraints": {
+    "page_limit": 12,
+    "must_include": [
+      "resumen ejecutivo"
+    ],
+    "known_gaps": [
+      "No hay datos anteriores a 2022 en este escenario."
+    ],
+    "assumptions": [
+      "Las cifras del registro ficticio se consideran definitivas."
+    ]
+  },
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "path": "report.confidentiality",
+      "question": "¿Confirma que la confidencialidad «internal» es la correcta?",
+      "status": "pending"
+    }
+  ]
+}

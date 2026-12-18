@@ -1,0 +1,1537 @@
+{
+  "engine": {
+    "name": "editorial-composer",
+    "version": "0.1.0"
+  },
+  "model": {
+    "name": "report-semantic",
+    "version": "0.1"
+  },
+  "contract": {
+    "name": "report-input",
+    "version": "0.1"
+  },
+  "status": "ok",
+  "report": {
+    "id": "demo-informe-trimestral-2026",
+    "title": "Informe de desempeño 2026 (EJEMPLO FICTICIO)",
+    "organization": "Empresa Ficticia Demo S.A. (FICTICIA)",
+    "language": "es",
+    "language_source": "declared",
+    "audience": "Comité de dirección (ficticio)",
+    "purpose": "Resumir el desempeño de 2026 frente a 2025 con datos sintéticos.",
+    "period": {
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "label": "Ejercicio 2026"
+    },
+    "scope": {
+      "must_include": [
+        "resumen ejecutivo"
+      ],
+      "must_avoid": [],
+      "page_limit": 8,
+      "word_limit": null
+    },
+    "confidentiality": "internal",
+    "synthetic": true
+  },
+  "editorial_profile": {
+    "profile_id": "editorial-default",
+    "style_profile_requested": "sobrio-corporativo",
+    "synthesis": {
+      "level": "balanced",
+      "source": "contract_constraint",
+      "criteria": [
+        {
+          "criterion": "page_limit",
+          "value": 8,
+          "result": "balanced"
+        }
+      ],
+      "confirmation": "pending",
+      "approved": false
+    },
+    "density": {
+      "level": "balanced",
+      "source": "contract",
+      "contract_value": "balanced",
+      "intent_only": true,
+      "approved": false
+    },
+    "sector": "agnostic",
+    "visual_identity": "not_materialized",
+    "principles": [
+      "own-identity",
+      "balanced-density-by-default",
+      "synthesis-proposed-not-imposed",
+      "interpretation-from-evidence",
+      "direction-separate-from-meaning",
+      "visualization-by-data-nature",
+      "visual-consistency",
+      "sector-agnostic",
+      "transparent-limitations"
+    ]
+  },
+  "executive_summary": {
+    "section_id": "SEC-01",
+    "origin": "declared",
+    "claim_ids": [
+      "C-01",
+      "C-02",
+      "C-03"
+    ],
+    "present_in_output": true
+  },
+  "sections": [
+    {
+      "id": "SEC-01",
+      "role": "executive_summary",
+      "title": "Resumen ejecutivo",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 1,
+      "blocks": [
+        {
+          "id": "SEC-01.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Resumen ejecutivo",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-01.finding.C-01",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-01",
+            "text": "Los ingresos crecieron 8,9 % en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-01",
+            "D-01",
+            "D-02",
+            "R-01",
+            "V-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            },
+            {
+              "code": "LMT-CALC-ROUNDED",
+              "message": "La cifra de «V-01» coincide solo tras redondear; el cálculo es 8.928571428571."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.finding.C-02",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-02",
+            "text": "El abandono bajó 0,7 puntos porcentuales (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-02",
+            "D-03",
+            "D-04",
+            "V-02"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.finding.C-03",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-03",
+            "text": "La mejora conjunta sugiere que la retención aportó al crecimiento (interpretación ficticia).",
+            "claim_type": "interpretation",
+            "assertion_level": "pending_review",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-03",
+            "C-01",
+            "C-02"
+          ],
+          "evidence_state": "PENDING",
+          "limitations": [
+            {
+              "code": "LMT-REVIEW-PENDING",
+              "message": "Pendiente de revisión humana."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "members": [
+              {
+                "id": "V-01",
+                "kind": "change",
+                "op": "pct_change",
+                "unit": "%",
+                "value": "8.9",
+                "value_status": "arithmetic_rounded",
+                "declared": "8.9",
+                "computed": "8.928571428571",
+                "calculation_status": "ROUNDED_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": false,
+                  "computed_rounded_for_comparison": "8.9"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "D-01",
+                    "label": "Ingresos 2025",
+                    "period": "2025",
+                    "value": "84",
+                    "unit": "MUSD"
+                  },
+                  "current": {
+                    "id": "D-02",
+                    "label": "Ingresos 2026",
+                    "period": "2026",
+                    "value": "91.5",
+                    "unit": "MUSD"
+                  }
+                },
+                "math_direction": "increase",
+                "direction_note": null,
+                "contextual_meaning": "unknown",
+                "meaning_basis": "none",
+                "polarity": null
+              },
+              {
+                "id": "V-02",
+                "kind": "change",
+                "op": "delta_pp",
+                "unit": "pp",
+                "value": "-0.7",
+                "value_status": "arithmetic_exact",
+                "declared": "-0.7",
+                "computed": "-0.7",
+                "calculation_status": "EXACT_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": true,
+                  "computed_rounded_for_comparison": "-0.7"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "D-03",
+                    "label": "Abandono 2025",
+                    "period": "2025",
+                    "value": "5.8",
+                    "unit": "%"
+                  },
+                  "current": {
+                    "id": "D-04",
+                    "label": "Abandono 2026",
+                    "period": "2026",
+                    "value": "5.1",
+                    "unit": "%"
+                  }
+                },
+                "math_direction": "decrease",
+                "direction_note": null,
+                "contextual_meaning": "unknown",
+                "meaning_basis": "none",
+                "polarity": null
+              }
+            ]
+          },
+          "evidence": [
+            "V-01",
+            "D-01",
+            "D-02",
+            "V-02",
+            "D-03",
+            "D-04"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-CALC-ROUNDED",
+              "message": "La cifra de «V-01» coincide solo tras redondear; el cálculo es 8.928571428571."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "role": "findings",
+      "title": "Resultados",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 2,
+      "blocks": [
+        {
+          "id": "SEC-02.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Resultados",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-02.finding.C-01",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "balanced",
+          "content": {
+            "claim_id": "C-01",
+            "text": "Los ingresos crecieron 8,9 % en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-01",
+            "D-01",
+            "D-02",
+            "R-01",
+            "V-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            },
+            {
+              "code": "LMT-CALC-ROUNDED",
+              "message": "La cifra de «V-01» coincide solo tras redondear; el cálculo es 8.928571428571."
+            }
+          ]
+        },
+        {
+          "id": "SEC-02.finding.C-02",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "balanced",
+          "content": {
+            "claim_id": "C-02",
+            "text": "El abandono bajó 0,7 puntos porcentuales (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-02",
+            "D-03",
+            "D-04",
+            "V-02"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-02.table.values",
+          "type": "table",
+          "purpose": "exact_values",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "columns": [
+              {
+                "key": "label",
+                "title": "Indicador"
+              },
+              {
+                "key": "period",
+                "title": "Período"
+              },
+              {
+                "key": "value",
+                "title": "Valor"
+              },
+              {
+                "key": "unit",
+                "title": "Unidad"
+              },
+              {
+                "key": "nature",
+                "title": "Naturaleza"
+              }
+            ],
+            "rows": [
+              {
+                "data_id": "D-01",
+                "label": "Ingresos 2025",
+                "period": "2025",
+                "value": "84",
+                "unit": "MUSD",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "D-02",
+                "label": "Ingresos 2026",
+                "period": "2026",
+                "value": "91.5",
+                "unit": "MUSD",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "D-03",
+                "label": "Abandono 2025",
+                "period": "2025",
+                "value": "5.8",
+                "unit": "%",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "D-04",
+                "label": "Abandono 2026",
+                "period": "2026",
+                "value": "5.1",
+                "unit": "%",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "D-05",
+                "label": "Satisfacción 2026",
+                "period": "2026",
+                "value": "8.2",
+                "unit": "puntos (0-10)",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              }
+            ],
+            "selection": {
+              "rule": "TBL-BRIEF",
+              "rows": 5,
+              "columns": 5,
+              "varying_dimensions": [
+                "label",
+                "period",
+                "unit"
+              ],
+              "comparable_units": false,
+              "brief": true,
+              "section_role": "findings",
+              "rows_with_evidence_limits": []
+            }
+          },
+          "evidence": [
+            "D-01",
+            "D-02",
+            "D-03",
+            "D-04",
+            "D-05"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "role": "recommendations",
+      "title": "Recomendación",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 3,
+      "blocks": [
+        {
+          "id": "SEC-03.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Recomendación",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-03.recommendation.C-04",
+          "type": "recommendation",
+          "purpose": "propose_action",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-04",
+            "text": "Mantener la inversión en retención durante 2027 (recomendación ficticia).",
+            "claim_type": "recommendation",
+            "assertion_level": "pending_review",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-04",
+            "C-03"
+          ],
+          "evidence_state": "PENDING",
+          "limitations": [
+            {
+              "code": "LMT-REVIEW-PENDING",
+              "message": "Pendiente de revisión humana."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-AUTO-methodology",
+      "role": "methodology",
+      "title": "Metodología y limitaciones",
+      "title_source": "auto",
+      "origin": "auto",
+      "order": 4,
+      "blocks": [
+        {
+          "id": "SEC-AUTO-methodology.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Metodología y limitaciones",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-methodology.methodology.method",
+          "type": "methodology",
+          "purpose": "explain_method",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "steps": [
+              {
+                "id": "M01",
+                "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica."
+              },
+              {
+                "id": "M02",
+                "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación."
+              },
+              {
+                "id": "M03",
+                "text": "Las derivaciones se recalculan con aritmética decimal y se comparan con el resultado declarado; el recálculo comprueba la aritmética, no la veracidad de las entradas."
+              },
+              {
+                "id": "M04",
+                "text": "La composición ordena bloques con reglas deterministas; no redacta interpretaciones ni recomendaciones propias."
+              },
+              {
+                "id": "M05",
+                "text": "El nivel de síntesis y la densidad son propuestas editoriales: no constan como aprobadas por el propietario."
+              }
+            ],
+            "calculation_conventions": {
+              "operand_order": {
+                "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+                "operations": {
+                  "delta": {
+                    "ordered": true,
+                    "roles": [
+                      "reference",
+                      "current"
+                    ]
+                  },
+                  "delta_pp": {
+                    "ordered": true,
+                    "roles": [
+                      "reference",
+                      "current"
+                    ]
+                  },
+                  "mean": {
+                    "ordered": false,
+                    "roles": []
+                  },
+                  "pct_change": {
+                    "ordered": true,
+                    "roles": [
+                      "reference",
+                      "current"
+                    ]
+                  },
+                  "ratio": {
+                    "ordered": true,
+                    "roles": [
+                      "numerator",
+                      "denominator"
+                    ]
+                  },
+                  "sum": {
+                    "ordered": false,
+                    "roles": []
+                  }
+                }
+              },
+              "rounding": {
+                "mode": "ROUND_HALF_UP",
+                "internal_significant_digits": 80,
+                "computed_decimals_shown": 12,
+                "max_declared_decimals": 40,
+                "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+              }
+            },
+            "evidence_verification_performed": false
+          },
+          "evidence": [
+            "V-01",
+            "V-02"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-methodology.bullet_list.limitations",
+          "type": "bullet_list",
+          "purpose": "list_limitations",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "items": [
+              {
+                "id": "LIM-01",
+                "text": "Respaldo trazable, no verificado: ninguna fuente fue contrastada.",
+                "element_ids": []
+              },
+              {
+                "id": "LIM-02",
+                "text": "El motor organiza el contenido recibido: no elabora interpretaciones ni recomendaciones propias.",
+                "element_ids": []
+              },
+              {
+                "id": "LIM-03",
+                "text": "Hay afirmaciones pendientes de revisión humana.",
+                "element_ids": [
+                  "C-03",
+                  "C-04"
+                ]
+              },
+              {
+                "id": "LIM-04",
+                "text": "Hay cifras que coinciden con su recálculo solo tras redondear.",
+                "element_ids": [
+                  "V-01"
+                ]
+              },
+              {
+                "id": "LIM-05",
+                "text": "No hay datos de 2024 en este ejemplo.",
+                "element_ids": []
+              }
+            ]
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-methodology.note.assumptions",
+          "type": "note",
+          "purpose": "disclose_assumption",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "kind": "assumptions_unconfirmed",
+            "items": [
+              "Las cifras de la hoja ficticia se consideran definitivas."
+            ]
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-AUTO-sources_annexes",
+      "role": "sources_annexes",
+      "title": "Fuentes",
+      "title_source": "auto",
+      "origin": "auto",
+      "order": 5,
+      "blocks": [
+        {
+          "id": "SEC-AUTO-sources_annexes.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Fuentes",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-sources_annexes.source_reference.S-01",
+          "type": "source_reference",
+          "purpose": "cite_source",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "id": "S-01",
+            "kind": "spreadsheet",
+            "title": "Hoja de resultados anuales (ficticia)",
+            "provenance": {
+              "publisher": "Empresa Ficticia Demo S.A.",
+              "author": null,
+              "origin": "Dato sintético generado para pruebas"
+            },
+            "date": "2027-01-15",
+            "permissions": {
+              "internal_analysis": "granted",
+              "excerpt_inclusion": "granted",
+              "redistribution": "denied"
+            },
+            "sensitivity": "synthetic",
+            "locator_included": false,
+            "traceability_status": "DECLARED"
+          },
+          "evidence": [
+            "S-01",
+            "R-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-SOURCE-REDISTRIBUTION",
+              "message": "La redistribución de esta fuente no está concedida (denied)."
+            }
+          ]
+        },
+        {
+          "id": "SEC-AUTO-sources_annexes.source_reference.S-02",
+          "type": "source_reference",
+          "purpose": "cite_source",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "id": "S-02",
+            "kind": "document",
+            "title": "Nota interna de satisfacción (ficticia)",
+            "provenance": {
+              "publisher": null,
+              "author": null,
+              "origin": "Dato sintético generado para pruebas"
+            },
+            "date": "2027-01-20",
+            "permissions": {
+              "internal_analysis": "granted",
+              "excerpt_inclusion": "unknown",
+              "redistribution": "unknown"
+            },
+            "sensitivity": "synthetic",
+            "locator_included": false,
+            "traceability_status": "DECLARED"
+          },
+          "evidence": [
+            "S-02"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-SOURCE-REDISTRIBUTION",
+              "message": "La redistribución de esta fuente no está concedida (unknown)."
+            },
+            {
+              "code": "LMT-SOURCE-EXCERPT",
+              "message": "La incorporación de fragmentos de esta fuente no está concedida (unknown)."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "indicators": [
+    {
+      "id": "D-01",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "84",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.table.values"
+      ]
+    },
+    {
+      "id": "D-02",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "91.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.table.values"
+      ]
+    },
+    {
+      "id": "D-03",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "5.8",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.table.values"
+      ]
+    },
+    {
+      "id": "D-04",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "5.1",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.table.values"
+      ]
+    },
+    {
+      "id": "D-05",
+      "kind": "value",
+      "op": null,
+      "unit": "puntos (0-10)",
+      "value": "8.2",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.table.values"
+      ]
+    },
+    {
+      "id": "V-01",
+      "kind": "change",
+      "op": "pct_change",
+      "unit": "%",
+      "value": "8.9",
+      "value_status": "arithmetic_rounded",
+      "calculation_status": "ROUNDED_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "increase",
+      "contextual_meaning": "unknown",
+      "block_ids": [
+        "SEC-01.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-02",
+      "kind": "change",
+      "op": "delta_pp",
+      "unit": "pp",
+      "value": "-0.7",
+      "value_status": "arithmetic_exact",
+      "calculation_status": "EXACT_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "decrease",
+      "contextual_meaning": "unknown",
+      "block_ids": [
+        "SEC-01.metric_group.g1"
+      ]
+    }
+  ],
+  "visualizations": {
+    "proposed": [],
+    "not_proposed": [
+      {
+        "section_id": "SEC-02",
+        "code": "CHT-NO-RELATION",
+        "message": "Los datos no comparten unidad y período, ni forman una serie ni una composición declarada: se muestran como cifras o tabla.",
+        "data_ids": [
+          "D-01",
+          "D-02",
+          "D-03",
+          "D-04",
+          "D-05"
+        ]
+      }
+    ]
+  },
+  "interpretations": [
+    {
+      "claim_id": "C-03",
+      "assertion_level": "pending_review",
+      "review_status": "pending",
+      "traceability_status": "PENDING",
+      "supports": [
+        "C-01",
+        "C-02"
+      ],
+      "block_ids": [
+        "SEC-01.finding.C-03"
+      ],
+      "placed": true
+    }
+  ],
+  "recommendations": [
+    {
+      "claim_id": "C-04",
+      "assertion_level": "pending_review",
+      "review_status": "pending",
+      "traceability_status": "PENDING",
+      "supports": [
+        "C-03"
+      ],
+      "block_ids": [
+        "SEC-03.recommendation.C-04"
+      ],
+      "placed": true
+    }
+  ],
+  "limitations": [
+    {
+      "id": "LIM-01",
+      "code": "LMT-NOT-VERIFIED",
+      "scope": "report",
+      "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada.",
+      "element_ids": []
+    },
+    {
+      "id": "LIM-02",
+      "code": "LMT-ENGINE-ORGANIZES",
+      "scope": "report",
+      "message": "El motor organiza el contenido recibido: no elabora interpretaciones ni recomendaciones propias.",
+      "element_ids": []
+    },
+    {
+      "id": "LIM-03",
+      "code": "LMT-REVIEW-PENDING",
+      "scope": "elements",
+      "message": "Hay afirmaciones pendientes de revisión humana.",
+      "element_ids": [
+        "C-03",
+        "C-04"
+      ]
+    },
+    {
+      "id": "LIM-04",
+      "code": "LMT-CALC-ROUNDED",
+      "scope": "elements",
+      "message": "Hay cifras que coinciden con su recálculo solo tras redondear.",
+      "element_ids": [
+        "V-01"
+      ]
+    },
+    {
+      "id": "LIM-05",
+      "code": "LMT-KNOWN-GAP",
+      "scope": "report",
+      "message": "No hay datos de 2024 en este ejemplo.",
+      "element_ids": []
+    }
+  ],
+  "methodology": {
+    "steps": [
+      {
+        "id": "M01",
+        "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica."
+      },
+      {
+        "id": "M02",
+        "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación."
+      },
+      {
+        "id": "M03",
+        "text": "Las derivaciones se recalculan con aritmética decimal y se comparan con el resultado declarado; el recálculo comprueba la aritmética, no la veracidad de las entradas."
+      },
+      {
+        "id": "M04",
+        "text": "La composición ordena bloques con reglas deterministas; no redacta interpretaciones ni recomendaciones propias."
+      },
+      {
+        "id": "M05",
+        "text": "El nivel de síntesis y la densidad son propuestas editoriales: no constan como aprobadas por el propietario."
+      }
+    ],
+    "calculation_conventions": {
+      "operand_order": {
+        "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+        "operations": {
+          "delta": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "delta_pp": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "mean": {
+            "ordered": false,
+            "roles": []
+          },
+          "pct_change": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "ratio": {
+            "ordered": true,
+            "roles": [
+              "numerator",
+              "denominator"
+            ]
+          },
+          "sum": {
+            "ordered": false,
+            "roles": []
+          }
+        }
+      },
+      "rounding": {
+        "mode": "ROUND_HALF_UP",
+        "internal_significant_digits": 80,
+        "computed_decimals_shown": 12,
+        "max_declared_decimals": 40,
+        "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+      }
+    },
+    "evidence_verification_performed": false
+  },
+  "sources": [
+    {
+      "id": "S-01",
+      "kind": "spreadsheet",
+      "title": "Hoja de resultados anuales (ficticia)",
+      "provenance": {
+        "publisher": "Empresa Ficticia Demo S.A.",
+        "author": null,
+        "origin": "Dato sintético generado para pruebas"
+      },
+      "date": "2027-01-15",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "granted",
+        "redistribution": "denied"
+      },
+      "sensitivity": "synthetic",
+      "locator_included": false,
+      "traceability_status": "DECLARED"
+    },
+    {
+      "id": "S-02",
+      "kind": "document",
+      "title": "Nota interna de satisfacción (ficticia)",
+      "provenance": {
+        "publisher": null,
+        "author": null,
+        "origin": "Dato sintético generado para pruebas"
+      },
+      "date": "2027-01-20",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "unknown",
+        "redistribution": "unknown"
+      },
+      "sensitivity": "synthetic",
+      "locator_included": false,
+      "traceability_status": "DECLARED"
+    }
+  ],
+  "evidence": {
+    "ledger": {
+      "engine": {
+        "name": "evidence-ledger",
+        "version": "0.1.0"
+      },
+      "status": "ok",
+      "by_traceability_status": {
+        "DECLARED": 2,
+        "TRACEABLE": 11,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 2
+      },
+      "by_calculation_status": {
+        "EXACT_MATCH": 1,
+        "ROUNDED_MATCH": 1,
+        "MISMATCH": 0,
+        "NOT_CALCULABLE": 0,
+        "NOT_COMPARED": 0,
+        "NOT_APPLICABLE": 13
+      },
+      "evidence_verification": {
+        "performed": false,
+        "verified_elements": 0,
+        "note": "No existe ningún mecanismo implementado para verificar fuentes, datos ni afirmaciones; el recálculo de una derivación solo comprueba su aritmética."
+      }
+    },
+    "elements": [
+      {
+        "id": "S-01",
+        "kind": "source",
+        "traceability_status": "DECLARED",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "S-02",
+        "kind": "source",
+        "traceability_status": "DECLARED",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "R-01",
+        "kind": "reference",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "D-01",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "D-02",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "D-03",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "D-04",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "D-05",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "D-06",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "V-01",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "ROUNDED_MATCH"
+      },
+      {
+        "id": "V-02",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "EXACT_MATCH"
+      },
+      {
+        "id": "C-01",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-02",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-03",
+        "kind": "claim",
+        "traceability_status": "PENDING",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-04",
+        "kind": "claim",
+        "traceability_status": "PENDING",
+        "calculation_status": "NOT_APPLICABLE"
+      }
+    ],
+    "conventions": {
+      "operand_order": {
+        "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+        "operations": {
+          "delta": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "delta_pp": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "mean": {
+            "ordered": false,
+            "roles": []
+          },
+          "pct_change": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "ratio": {
+            "ordered": true,
+            "roles": [
+              "numerator",
+              "denominator"
+            ]
+          },
+          "sum": {
+            "ordered": false,
+            "roles": []
+          }
+        }
+      },
+      "rounding": {
+        "mode": "ROUND_HALF_UP",
+        "internal_significant_digits": 80,
+        "computed_decimals_shown": 12,
+        "max_declared_decimals": 40,
+        "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+      }
+    }
+  },
+  "omissions": [],
+  "findings": [
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "severity": "WARNING",
+      "path": "$.claims[2]",
+      "element_id": "C-03",
+      "message": "La afirmación «C-03» (interpretation) espera revisión humana.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "severity": "WARNING",
+      "path": "$.claims[3]",
+      "element_id": "C-04",
+      "message": "La afirmación «C-04» (recommendation) espera revisión humana.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "CMP-NOT-VERIFIED",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "El motor organiza la evidencia recibida; no verifica fuentes, datos ni afirmaciones.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "CMP-SYNTHESIS-PROPOSED",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "Nivel de síntesis «balanced» propuesto a partir de criterios explícitos del contrato; pendiente de confirmación.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "EVL-NO-SOURCE-VERIFICATION",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "Ninguna fuente se abrió ni se comprobó: no hay verificación de evidencia; el recálculo de derivaciones no la sustituye.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-CLAIM-TEXT-NOT-CHECKED",
+      "severity": "INFO",
+      "path": "$.claims",
+      "element_id": null,
+      "message": "El texto de las afirmaciones no se compara con las cifras: solo se resuelve su cadena de respaldo.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-ORDER-CONVENTION",
+      "severity": "INFO",
+      "path": "$.derivations",
+      "element_id": null,
+      "message": "El orden de los operandos sigue la convención de FUNC-03 (ver `conventions`): el contrato no la define y no se infiere de etiquetas ni períodos.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-CALC-ROUNDED-MATCH",
+      "severity": "INFO",
+      "path": "$.derivations[0]",
+      "element_id": "V-01",
+      "message": "La derivación «V-01» coincide con lo declarado solo tras redondear el cálculo a 1 decimales: no es una igualdad exacta.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    }
+  ],
+  "pending_actions": [
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "element_id": "C-03",
+      "path": "$.claims[2]",
+      "action": "Revisar y confirmar o rechazar la afirmación.",
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "element_id": "C-04",
+      "path": "$.claims[3]",
+      "action": "Revisar y confirmar o rechazar la afirmación.",
+      "origin": "evidence-ledger"
+    }
+  ],
+  "readiness": {
+    "input_validity": {
+      "state": "valid",
+      "errors": 0,
+      "warnings": 3,
+      "validator_delivery_state": "pending_actions"
+    },
+    "traceability": {
+      "state": "pending_review",
+      "by_status": {
+        "DECLARED": 2,
+        "TRACEABLE": 11,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 2
+      },
+      "evidence_verification_performed": false
+    },
+    "calculations": {
+      "state": "consistent_with_rounding",
+      "by_status": {
+        "EXACT_MATCH": 1,
+        "ROUNDED_MATCH": 1,
+        "MISMATCH": 0,
+        "NOT_CALCULABLE": 0,
+        "NOT_COMPARED": 0
+      }
+    },
+    "editorial_completeness": {
+      "state": "complete",
+      "required": {
+        "title": true,
+        "audience": true,
+        "purpose": true,
+        "period": true,
+        "content": true,
+        "sources": true
+      },
+      "missing": [],
+      "recommended": {
+        "executive_summary": true
+      },
+      "constraints": {
+        "page_limit": {
+          "value": 8,
+          "status": "NOT_EVALUABLE_BEFORE_RENDER"
+        },
+        "word_limit": {
+          "value": null,
+          "status": "NOT_EVALUABLE_BEFORE_RENDER"
+        },
+        "must_include": [
+          {
+            "text": "resumen ejecutivo",
+            "status": "MATCHED",
+            "section_id": "SEC-01"
+          }
+        ]
+      }
+    },
+    "render_readiness": {
+      "state": "semantic_model_ready",
+      "checks": {
+        "unique_section_ids": true,
+        "unique_block_ids": true,
+        "known_block_types": true,
+        "evidence_refs_resolve": true,
+        "claim_text_is_input_text": true,
+        "no_renderer_markup": true,
+        "axes_policy_consistent": true
+      },
+      "renderers": {
+        "html": "NOT_IMPLEMENTED",
+        "pdf": "NOT_IMPLEMENTED"
+      }
+    },
+    "delivery_readiness": {
+      "state": "pending_actions",
+      "approved": false,
+      "blocking_codes": [
+        "CLM-REVIEW-PENDING",
+        "DEC-PENDING",
+        "EVL-REVIEW-PENDING"
+      ]
+    },
+    "human_approval": {
+      "approved": false,
+      "status": "pending",
+      "pending_confirmations": [
+        "synthesis_level"
+      ],
+      "pending_decisions": [
+        "DEC-01"
+      ],
+      "note": "El motor no aprueba informes: la aprobación es siempre humana."
+    }
+  },
+  "agent_interface": {
+    "directives": {
+      "supported_version": "0.1",
+      "keys": [
+        "synthesis_level",
+        "density",
+        "indicator_polarity"
+      ],
+      "applied": {
+        "synthesis_level": false,
+        "density": false,
+        "indicator_polarity": 0
+      }
+    },
+    "agent_inputs_needed": [
+      {
+        "code": "POLARITY-MISSING",
+        "ids": [
+          "V-01",
+          "V-02"
+        ]
+      },
+      {
+        "code": "SYNTHESIS-CONFIRMATION",
+        "ids": []
+      },
+      {
+        "code": "REVIEW-PENDING",
+        "ids": [
+          "C-03",
+          "C-04"
+        ]
+      }
+    ]
+  }
+}

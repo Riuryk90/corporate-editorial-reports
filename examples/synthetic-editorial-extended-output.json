@@ -1,0 +1,4078 @@
+{
+  "engine": {
+    "name": "editorial-composer",
+    "version": "0.1.0"
+  },
+  "model": {
+    "name": "report-semantic",
+    "version": "0.1"
+  },
+  "contract": {
+    "name": "report-input",
+    "version": "0.1"
+  },
+  "status": "ok",
+  "report": {
+    "id": "demo-extendido-operaciones-2026",
+    "title": "Informe integral de operaciones 2022–2026 (ESCENARIO SINTÉTICO FICTICIO)",
+    "organization": "Logística Demo Ficticia S.A. (FICTICIA)",
+    "language": "es",
+    "language_source": "declared",
+    "audience": "Comité ejecutivo (ficticio)",
+    "purpose": "Ejercitar el motor de composición editorial con un escenario sintético completo: series, comparaciones, composición, indicadores, tabla y límites de evidencia.",
+    "period": {
+      "start": "2022-01-01",
+      "end": "2026-12-31",
+      "label": "2022–2026"
+    },
+    "scope": {
+      "must_include": [
+        "resumen ejecutivo"
+      ],
+      "must_avoid": [],
+      "page_limit": 12,
+      "word_limit": null
+    },
+    "confidentiality": "internal",
+    "synthetic": true
+  },
+  "editorial_profile": {
+    "profile_id": "editorial-default",
+    "style_profile_requested": "sobrio-corporativo",
+    "synthesis": {
+      "level": "balanced",
+      "source": "directive",
+      "criteria": [],
+      "confirmation": "requested_by_directive",
+      "approved": false
+    },
+    "density": {
+      "level": "low",
+      "source": "directive",
+      "contract_value": "balanced",
+      "intent_only": true,
+      "approved": false
+    },
+    "sector": "agnostic",
+    "visual_identity": "not_materialized",
+    "principles": [
+      "own-identity",
+      "balanced-density-by-default",
+      "synthesis-proposed-not-imposed",
+      "interpretation-from-evidence",
+      "direction-separate-from-meaning",
+      "visualization-by-data-nature",
+      "visual-consistency",
+      "sector-agnostic",
+      "transparent-limitations"
+    ]
+  },
+  "executive_summary": {
+    "section_id": "SEC-01",
+    "origin": "declared",
+    "claim_ids": [
+      "C-01",
+      "C-02",
+      "C-03",
+      "C-04"
+    ],
+    "present_in_output": true
+  },
+  "sections": [
+    {
+      "id": "SEC-01",
+      "role": "executive_summary",
+      "title": "Resumen ejecutivo",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 1,
+      "blocks": [
+        {
+          "id": "SEC-01.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Resumen ejecutivo",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-01.finding.C-01",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-01",
+            "text": "Los ingresos crecieron 9,5 % en 2026 frente a 2025 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-01",
+            "R-25",
+            "R-26",
+            "R-01",
+            "V-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            },
+            {
+              "code": "LMT-CALC-ROUNDED",
+              "message": "La cifra de «V-01» coincide solo tras redondear; el cálculo es 9.52380952381."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.finding.C-02",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-02",
+            "text": "Los incidentes de seguridad pasaron de 12 a 15 en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-02",
+            "I-25",
+            "I-26",
+            "V-02"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.finding.C-03",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-03",
+            "text": "La tasa de reclamos bajó 0,5 puntos porcentuales en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-03",
+            "Q-25",
+            "Q-26",
+            "V-03"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.finding.C-04",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-04",
+            "text": "La satisfacción de clientes bajó 0,3 puntos en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-04",
+            "P-25",
+            "P-26",
+            "V-04"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "members": [
+              {
+                "id": "V-01",
+                "kind": "change",
+                "op": "pct_change",
+                "unit": "%",
+                "value": "9.5",
+                "value_status": "arithmetic_rounded",
+                "declared": "9.5",
+                "computed": "9.52380952381",
+                "calculation_status": "ROUNDED_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": false,
+                  "computed_rounded_for_comparison": "9.5"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "R-25",
+                    "label": "Ingresos 2025",
+                    "period": "2025",
+                    "value": "84",
+                    "unit": "MUSD"
+                  },
+                  "current": {
+                    "id": "R-26",
+                    "label": "Ingresos 2026",
+                    "period": "2026",
+                    "value": "92",
+                    "unit": "MUSD"
+                  }
+                },
+                "math_direction": "increase",
+                "direction_note": null,
+                "contextual_meaning": "favorable",
+                "meaning_basis": "directive",
+                "polarity": "higher_is_better"
+              },
+              {
+                "id": "V-02",
+                "kind": "change",
+                "op": "delta",
+                "unit": "incidentes",
+                "value": "3",
+                "value_status": "arithmetic_exact",
+                "declared": "3",
+                "computed": "3",
+                "calculation_status": "EXACT_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 0,
+                  "computed_exact": true,
+                  "computed_rounded_for_comparison": "3"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "I-25",
+                    "label": "Incidentes de seguridad 2025",
+                    "period": "2025",
+                    "value": "12",
+                    "unit": "incidentes"
+                  },
+                  "current": {
+                    "id": "I-26",
+                    "label": "Incidentes de seguridad 2026",
+                    "period": "2026",
+                    "value": "15",
+                    "unit": "incidentes"
+                  }
+                },
+                "math_direction": "increase",
+                "direction_note": null,
+                "contextual_meaning": "unfavorable",
+                "meaning_basis": "directive",
+                "polarity": "lower_is_better"
+              },
+              {
+                "id": "V-03",
+                "kind": "change",
+                "op": "delta_pp",
+                "unit": "pp",
+                "value": "-0.5",
+                "value_status": "arithmetic_exact",
+                "declared": "-0.5",
+                "computed": "-0.5",
+                "calculation_status": "EXACT_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": true,
+                  "computed_rounded_for_comparison": "-0.5"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "Q-25",
+                    "label": "Tasa de reclamos 2025",
+                    "period": "2025",
+                    "value": "2.4",
+                    "unit": "%"
+                  },
+                  "current": {
+                    "id": "Q-26",
+                    "label": "Tasa de reclamos 2026",
+                    "period": "2026",
+                    "value": "1.9",
+                    "unit": "%"
+                  }
+                },
+                "math_direction": "decrease",
+                "direction_note": null,
+                "contextual_meaning": "favorable",
+                "meaning_basis": "directive",
+                "polarity": "lower_is_better"
+              },
+              {
+                "id": "V-04",
+                "kind": "change",
+                "op": "delta",
+                "unit": "puntos (0-10)",
+                "value": "-0.3",
+                "value_status": "arithmetic_exact",
+                "declared": "-0.3",
+                "computed": "-0.3",
+                "calculation_status": "EXACT_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": true,
+                  "computed_rounded_for_comparison": "-0.3"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "P-25",
+                    "label": "Satisfacción de clientes 2025",
+                    "period": "2025",
+                    "value": "8.4",
+                    "unit": "puntos (0-10)"
+                  },
+                  "current": {
+                    "id": "P-26",
+                    "label": "Satisfacción de clientes 2026",
+                    "period": "2026",
+                    "value": "8.1",
+                    "unit": "puntos (0-10)"
+                  }
+                },
+                "math_direction": "decrease",
+                "direction_note": null,
+                "contextual_meaning": "unfavorable",
+                "meaning_basis": "directive",
+                "polarity": "higher_is_better"
+              }
+            ]
+          },
+          "evidence": [
+            "V-01",
+            "R-25",
+            "R-26",
+            "V-02",
+            "I-25",
+            "I-26",
+            "V-03",
+            "Q-25",
+            "Q-26",
+            "V-04",
+            "P-25",
+            "P-26"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-CALC-ROUNDED",
+              "message": "La cifra de «V-01» coincide solo tras redondear; el cálculo es 9.52380952381."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-01.table.values",
+          "type": "table",
+          "purpose": "exact_values",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "columns": [
+              {
+                "key": "label",
+                "title": "Indicador"
+              },
+              {
+                "key": "period",
+                "title": "Período"
+              },
+              {
+                "key": "value",
+                "title": "Valor"
+              },
+              {
+                "key": "unit",
+                "title": "Unidad"
+              },
+              {
+                "key": "nature",
+                "title": "Naturaleza"
+              }
+            ],
+            "rows": [
+              {
+                "data_id": "R-26",
+                "label": "Ingresos 2026",
+                "period": "2026",
+                "value": "92",
+                "unit": "MUSD",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "I-26",
+                "label": "Incidentes de seguridad 2026",
+                "period": "2026",
+                "value": "15",
+                "unit": "incidentes",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "P-26",
+                "label": "Satisfacción de clientes 2026",
+                "period": "2026",
+                "value": "8.1",
+                "unit": "puntos (0-10)",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              },
+              {
+                "data_id": "L-26",
+                "label": "Tiempo medio de entrega 2026",
+                "period": "2026",
+                "value": "2.4",
+                "unit": "días",
+                "nature": "measured",
+                "evidence_state": "INSUFFICIENT"
+              },
+              {
+                "data_id": "F-26",
+                "label": "Utilización de flota 2026",
+                "period": "2026",
+                "value": "78.5",
+                "unit": "%",
+                "nature": "measured",
+                "evidence_state": "TRACEABLE"
+              }
+            ],
+            "selection": {
+              "rule": "TBL-BRIEF-ESSENTIAL",
+              "rows": 5,
+              "columns": 5,
+              "varying_dimensions": [
+                "label",
+                "unit"
+              ],
+              "comparable_units": false,
+              "brief": true,
+              "section_role": "executive_summary",
+              "rows_with_evidence_limits": [
+                "L-26"
+              ]
+            }
+          },
+          "evidence": [
+            "R-26",
+            "I-26",
+            "P-26",
+            "L-26",
+            "F-26"
+          ],
+          "evidence_state": "INSUFFICIENT",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            },
+            {
+              "code": "LMT-FIGURE-INSUFFICIENT",
+              "message": "Cifra con respaldo insuficiente."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "role": "findings",
+      "title": "Puntualidad de las entregas 2022–2026",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 2,
+      "blocks": [
+        {
+          "id": "SEC-02.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Puntualidad de las entregas 2022–2026",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-02.finding.C-05",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-05",
+            "text": "La puntualidad de las entregas pasó de 91,2 % en 2022 a 94,8 % en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-05",
+            "T-2022",
+            "T-2023",
+            "T-2024",
+            "T-2025",
+            "T-2026"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-02.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "members": [
+              {
+                "id": "T-2022",
+                "kind": "value",
+                "label": "Entregas a tiempo",
+                "period": "2022",
+                "unit": "%",
+                "nature": "measured",
+                "value": "91.2",
+                "declared": "91.2",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "T-2023",
+                "kind": "value",
+                "label": "Entregas a tiempo",
+                "period": "2023",
+                "unit": "%",
+                "nature": "measured",
+                "value": "92",
+                "declared": "92",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "T-2024",
+                "kind": "value",
+                "label": "Entregas a tiempo",
+                "period": "2024",
+                "unit": "%",
+                "nature": "measured",
+                "value": "93.5",
+                "declared": "93.5",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "T-2025",
+                "kind": "value",
+                "label": "Entregas a tiempo",
+                "period": "2025",
+                "unit": "%",
+                "nature": "measured",
+                "value": "93.1",
+                "declared": "93.1",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "T-2026",
+                "kind": "value",
+                "label": "Entregas a tiempo",
+                "period": "2026",
+                "unit": "%",
+                "nature": "measured",
+                "value": "94.8",
+                "declared": "94.8",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              }
+            ]
+          },
+          "evidence": [
+            "T-2022",
+            "T-2023",
+            "T-2024",
+            "T-2025",
+            "T-2026"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-02.chart_spec.line-T-2022",
+          "type": "chart_spec",
+          "purpose": "visualize",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "communicative_goal": "trend",
+            "suggested_type": "line",
+            "orientation": "not_applicable",
+            "data_ids": [
+              "T-2022",
+              "T-2023",
+              "T-2024",
+              "T-2025",
+              "T-2026"
+            ],
+            "unit": "%",
+            "axes_policy": "line_zero_or_adjusted",
+            "axes": {
+              "value_axis": {
+                "scale": "linear",
+                "baseline_policy": "zero_or_adjusted",
+                "adjusted_range_must_be_identified": true,
+                "decided_by": "renderer",
+                "zero_within_data_range": false,
+                "data_range": {
+                  "min": "91.2",
+                  "max": "94.8"
+                }
+              }
+            },
+            "composition_basis": null,
+            "points": [
+              {
+                "data_id": "T-2022",
+                "label": "Entregas a tiempo",
+                "period": "2022",
+                "value": "91.2",
+                "nature": "measured"
+              },
+              {
+                "data_id": "T-2023",
+                "label": "Entregas a tiempo",
+                "period": "2023",
+                "value": "92",
+                "nature": "measured"
+              },
+              {
+                "data_id": "T-2024",
+                "label": "Entregas a tiempo",
+                "period": "2024",
+                "value": "93.5",
+                "nature": "measured"
+              },
+              {
+                "data_id": "T-2025",
+                "label": "Entregas a tiempo",
+                "period": "2025",
+                "value": "93.1",
+                "nature": "measured"
+              },
+              {
+                "data_id": "T-2026",
+                "label": "Entregas a tiempo",
+                "period": "2026",
+                "value": "94.8",
+                "nature": "measured"
+              }
+            ],
+            "order": {
+              "by": "period",
+              "direction": "ascending"
+            },
+            "total": null,
+            "math_direction": "increase",
+            "contextual_meaning": "favorable",
+            "meaning_basis": "directive",
+            "warnings": [],
+            "tabular_alternative": {
+              "columns": [
+                {
+                  "key": "label",
+                  "title": "Indicador"
+                },
+                {
+                  "key": "period",
+                  "title": "Período"
+                },
+                {
+                  "key": "value",
+                  "title": "Valor"
+                },
+                {
+                  "key": "unit",
+                  "title": "Unidad"
+                },
+                {
+                  "key": "nature",
+                  "title": "Naturaleza"
+                }
+              ],
+              "rows": [
+                {
+                  "data_id": "T-2022",
+                  "label": "Entregas a tiempo",
+                  "period": "2022",
+                  "value": "91.2",
+                  "unit": "%",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "T-2023",
+                  "label": "Entregas a tiempo",
+                  "period": "2023",
+                  "value": "92",
+                  "unit": "%",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "T-2024",
+                  "label": "Entregas a tiempo",
+                  "period": "2024",
+                  "value": "93.5",
+                  "unit": "%",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "T-2025",
+                  "label": "Entregas a tiempo",
+                  "period": "2025",
+                  "value": "93.1",
+                  "unit": "%",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "T-2026",
+                  "label": "Entregas a tiempo",
+                  "period": "2026",
+                  "value": "94.8",
+                  "unit": "%",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                }
+              ]
+            }
+          },
+          "evidence": [
+            "T-2022",
+            "T-2023",
+            "T-2024",
+            "T-2025",
+            "T-2026"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "role": "findings",
+      "title": "Costo por envío por región",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 3,
+      "blocks": [
+        {
+          "id": "SEC-03.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Costo por envío por región",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-03.finding.C-06",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-06",
+            "text": "El costo por envío es mayor en la región Centro y menor en la región Este (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-06",
+            "RG-01",
+            "RG-02",
+            "RG-03",
+            "RG-04",
+            "RG-05"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-03.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "members": [
+              {
+                "id": "RG-01",
+                "kind": "value",
+                "label": "Región Norte",
+                "period": "2026",
+                "unit": "USD por envío",
+                "nature": "measured",
+                "value": "4.1",
+                "declared": "4.1",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "RG-02",
+                "kind": "value",
+                "label": "Región Sur",
+                "period": "2026",
+                "unit": "USD por envío",
+                "nature": "measured",
+                "value": "3.8",
+                "declared": "3.8",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "RG-03",
+                "kind": "value",
+                "label": "Región Centro",
+                "period": "2026",
+                "unit": "USD por envío",
+                "nature": "measured",
+                "value": "4.6",
+                "declared": "4.6",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "RG-04",
+                "kind": "value",
+                "label": "Región Este",
+                "period": "2026",
+                "unit": "USD por envío",
+                "nature": "measured",
+                "value": "3.5",
+                "declared": "3.5",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "RG-05",
+                "kind": "value",
+                "label": "Región Oeste",
+                "period": "2026",
+                "unit": "USD por envío",
+                "nature": "measured",
+                "value": "4",
+                "declared": "4",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              }
+            ]
+          },
+          "evidence": [
+            "RG-01",
+            "RG-02",
+            "RG-03",
+            "RG-04",
+            "RG-05"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-03.chart_spec.bar-RG-03",
+          "type": "chart_spec",
+          "purpose": "visualize",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "communicative_goal": "comparison",
+            "suggested_type": "bar",
+            "orientation": "vertical",
+            "data_ids": [
+              "RG-03",
+              "RG-01",
+              "RG-05",
+              "RG-02",
+              "RG-04"
+            ],
+            "unit": "USD por envío",
+            "axes_policy": "bar_zero_baseline",
+            "axes": {
+              "value_axis": {
+                "scale": "linear",
+                "baseline": "zero",
+                "truncation": "not_allowed",
+                "includes_negative_values": false
+              }
+            },
+            "composition_basis": null,
+            "points": [
+              {
+                "data_id": "RG-03",
+                "label": "Región Centro",
+                "period": "2026",
+                "value": "4.6",
+                "nature": "measured"
+              },
+              {
+                "data_id": "RG-01",
+                "label": "Región Norte",
+                "period": "2026",
+                "value": "4.1",
+                "nature": "measured"
+              },
+              {
+                "data_id": "RG-05",
+                "label": "Región Oeste",
+                "period": "2026",
+                "value": "4",
+                "nature": "measured"
+              },
+              {
+                "data_id": "RG-02",
+                "label": "Región Sur",
+                "period": "2026",
+                "value": "3.8",
+                "nature": "measured"
+              },
+              {
+                "data_id": "RG-04",
+                "label": "Región Este",
+                "period": "2026",
+                "value": "3.5",
+                "nature": "measured"
+              }
+            ],
+            "order": {
+              "by": "value",
+              "direction": "descending"
+            },
+            "total": null,
+            "math_direction": null,
+            "contextual_meaning": "unknown",
+            "meaning_basis": "none",
+            "warnings": [],
+            "tabular_alternative": {
+              "columns": [
+                {
+                  "key": "label",
+                  "title": "Indicador"
+                },
+                {
+                  "key": "period",
+                  "title": "Período"
+                },
+                {
+                  "key": "value",
+                  "title": "Valor"
+                },
+                {
+                  "key": "unit",
+                  "title": "Unidad"
+                },
+                {
+                  "key": "nature",
+                  "title": "Naturaleza"
+                }
+              ],
+              "rows": [
+                {
+                  "data_id": "RG-03",
+                  "label": "Región Centro",
+                  "period": "2026",
+                  "value": "4.6",
+                  "unit": "USD por envío",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "RG-01",
+                  "label": "Región Norte",
+                  "period": "2026",
+                  "value": "4.1",
+                  "unit": "USD por envío",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "RG-05",
+                  "label": "Región Oeste",
+                  "period": "2026",
+                  "value": "4",
+                  "unit": "USD por envío",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "RG-02",
+                  "label": "Región Sur",
+                  "period": "2026",
+                  "value": "3.8",
+                  "unit": "USD por envío",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "RG-04",
+                  "label": "Región Este",
+                  "period": "2026",
+                  "value": "3.5",
+                  "unit": "USD por envío",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                }
+              ]
+            }
+          },
+          "evidence": [
+            "RG-03",
+            "RG-01",
+            "RG-05",
+            "RG-02",
+            "RG-04"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-04",
+      "role": "findings",
+      "title": "Tiempo de entrega por tipo de servicio",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 4,
+      "blocks": [
+        {
+          "id": "SEC-04.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Tiempo de entrega por tipo de servicio",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-04.finding.C-07",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-07",
+            "text": "El tiempo de entrega varía según el tipo de servicio (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-07",
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04",
+            "H-05",
+            "H-06"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-04.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "members": [
+              {
+                "id": "H-01",
+                "kind": "value",
+                "label": "Entrega estándar",
+                "period": "2026",
+                "unit": "días",
+                "nature": "measured",
+                "value": "3.2",
+                "declared": "3.2",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "H-02",
+                "kind": "value",
+                "label": "Entrega exprés",
+                "period": "2026",
+                "unit": "días",
+                "nature": "measured",
+                "value": "1.4",
+                "declared": "1.4",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "H-03",
+                "kind": "value",
+                "label": "Entrega programada con cita previa",
+                "period": "2026",
+                "unit": "días",
+                "nature": "measured",
+                "value": "2.9",
+                "declared": "2.9",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "H-04",
+                "kind": "value",
+                "label": "Retiro en sucursal",
+                "period": "2026",
+                "unit": "días",
+                "nature": "measured",
+                "value": "1.1",
+                "declared": "1.1",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "H-05",
+                "kind": "value",
+                "label": "Logística inversa",
+                "period": "2026",
+                "unit": "días",
+                "nature": "measured",
+                "value": "4.5",
+                "declared": "4.5",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              },
+              {
+                "id": "H-06",
+                "kind": "value",
+                "label": "Carga consolidada",
+                "period": "2026",
+                "unit": "días",
+                "nature": "measured",
+                "value": "5.3",
+                "declared": "5.3",
+                "value_status": "declared",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "TRACEABLE"
+              }
+            ]
+          },
+          "evidence": [
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04",
+            "H-05",
+            "H-06"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-04.chart_spec.bar-H-06",
+          "type": "chart_spec",
+          "purpose": "visualize",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "communicative_goal": "comparison",
+            "suggested_type": "bar",
+            "orientation": "horizontal",
+            "data_ids": [
+              "H-06",
+              "H-05",
+              "H-01",
+              "H-03",
+              "H-02",
+              "H-04"
+            ],
+            "unit": "días",
+            "axes_policy": "bar_zero_baseline",
+            "axes": {
+              "value_axis": {
+                "scale": "linear",
+                "baseline": "zero",
+                "truncation": "not_allowed",
+                "includes_negative_values": false
+              }
+            },
+            "composition_basis": null,
+            "points": [
+              {
+                "data_id": "H-06",
+                "label": "Carga consolidada",
+                "period": "2026",
+                "value": "5.3",
+                "nature": "measured"
+              },
+              {
+                "data_id": "H-05",
+                "label": "Logística inversa",
+                "period": "2026",
+                "value": "4.5",
+                "nature": "measured"
+              },
+              {
+                "data_id": "H-01",
+                "label": "Entrega estándar",
+                "period": "2026",
+                "value": "3.2",
+                "nature": "measured"
+              },
+              {
+                "data_id": "H-03",
+                "label": "Entrega programada con cita previa",
+                "period": "2026",
+                "value": "2.9",
+                "nature": "measured"
+              },
+              {
+                "data_id": "H-02",
+                "label": "Entrega exprés",
+                "period": "2026",
+                "value": "1.4",
+                "nature": "measured"
+              },
+              {
+                "data_id": "H-04",
+                "label": "Retiro en sucursal",
+                "period": "2026",
+                "value": "1.1",
+                "nature": "measured"
+              }
+            ],
+            "order": {
+              "by": "value",
+              "direction": "descending"
+            },
+            "total": null,
+            "math_direction": null,
+            "contextual_meaning": "unknown",
+            "meaning_basis": "none",
+            "warnings": [],
+            "tabular_alternative": {
+              "columns": [
+                {
+                  "key": "label",
+                  "title": "Indicador"
+                },
+                {
+                  "key": "period",
+                  "title": "Período"
+                },
+                {
+                  "key": "value",
+                  "title": "Valor"
+                },
+                {
+                  "key": "unit",
+                  "title": "Unidad"
+                },
+                {
+                  "key": "nature",
+                  "title": "Naturaleza"
+                }
+              ],
+              "rows": [
+                {
+                  "data_id": "H-06",
+                  "label": "Carga consolidada",
+                  "period": "2026",
+                  "value": "5.3",
+                  "unit": "días",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "H-05",
+                  "label": "Logística inversa",
+                  "period": "2026",
+                  "value": "4.5",
+                  "unit": "días",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "H-01",
+                  "label": "Entrega estándar",
+                  "period": "2026",
+                  "value": "3.2",
+                  "unit": "días",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "H-03",
+                  "label": "Entrega programada con cita previa",
+                  "period": "2026",
+                  "value": "2.9",
+                  "unit": "días",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "H-02",
+                  "label": "Entrega exprés",
+                  "period": "2026",
+                  "value": "1.4",
+                  "unit": "días",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "H-04",
+                  "label": "Retiro en sucursal",
+                  "period": "2026",
+                  "value": "1.1",
+                  "unit": "días",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                }
+              ]
+            }
+          },
+          "evidence": [
+            "H-06",
+            "H-05",
+            "H-01",
+            "H-03",
+            "H-02",
+            "H-04"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-05",
+      "role": "findings",
+      "title": "Composición de los ingresos de 2026",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 5,
+      "blocks": [
+        {
+          "id": "SEC-05.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Composición de los ingresos de 2026",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-05.finding.C-08",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-08",
+            "text": "El transporte terrestre aportó más de la mitad de los ingresos de 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-08",
+            "M-01",
+            "M-02",
+            "M-03",
+            "M-04",
+            "T-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-05.metric.T-01",
+          "type": "metric",
+          "purpose": "quantify",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "id": "T-01",
+            "kind": "aggregate",
+            "op": "sum",
+            "unit": "MUSD",
+            "value": "92",
+            "value_status": "arithmetic_exact",
+            "declared": "92",
+            "computed": "92",
+            "calculation_status": "EXACT_MATCH",
+            "reason": null,
+            "precision": {
+              "declared_decimals": 1,
+              "computed_exact": true,
+              "computed_rounded_for_comparison": "92"
+            },
+            "traceability_status": "TRACEABLE",
+            "inputs": [
+              "M-01",
+              "M-02",
+              "M-03",
+              "M-04"
+            ]
+          },
+          "evidence": [
+            "T-01",
+            "M-01",
+            "M-02",
+            "M-03",
+            "M-04"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-05.chart_spec.sum-T-01",
+          "type": "chart_spec",
+          "purpose": "visualize",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "communicative_goal": "composition",
+            "suggested_type": "proportional",
+            "orientation": "horizontal",
+            "data_ids": [
+              "M-01",
+              "M-02",
+              "M-03",
+              "M-04"
+            ],
+            "unit": "MUSD",
+            "axes_policy": "proportional_no_axes",
+            "axes": null,
+            "composition_basis": "absolute",
+            "points": [
+              {
+                "data_id": "M-01",
+                "label": "Transporte terrestre",
+                "period": "2026",
+                "value": "52",
+                "nature": "measured"
+              },
+              {
+                "data_id": "M-02",
+                "label": "Almacenaje",
+                "period": "2026",
+                "value": "21.5",
+                "nature": "measured"
+              },
+              {
+                "data_id": "M-03",
+                "label": "Última milla",
+                "period": "2026",
+                "value": "14",
+                "nature": "measured"
+              },
+              {
+                "data_id": "M-04",
+                "label": "Servicios digitales",
+                "period": "2026",
+                "value": "4.5",
+                "nature": "measured"
+              }
+            ],
+            "order": {
+              "by": "value",
+              "direction": "descending"
+            },
+            "total": {
+              "derivation_id": "T-01",
+              "value": "92",
+              "unit": "MUSD",
+              "calculation_status": "EXACT_MATCH"
+            },
+            "math_direction": null,
+            "contextual_meaning": "unknown",
+            "meaning_basis": "none",
+            "warnings": [
+              {
+                "code": "CHT-TOTAL-DECLARED",
+                "message": "El total es el resultado declarado de una derivación: consúltese su estado de cálculo."
+              }
+            ],
+            "tabular_alternative": {
+              "columns": [
+                {
+                  "key": "label",
+                  "title": "Indicador"
+                },
+                {
+                  "key": "period",
+                  "title": "Período"
+                },
+                {
+                  "key": "value",
+                  "title": "Valor"
+                },
+                {
+                  "key": "unit",
+                  "title": "Unidad"
+                },
+                {
+                  "key": "nature",
+                  "title": "Naturaleza"
+                }
+              ],
+              "rows": [
+                {
+                  "data_id": "M-01",
+                  "label": "Transporte terrestre",
+                  "period": "2026",
+                  "value": "52",
+                  "unit": "MUSD",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "M-02",
+                  "label": "Almacenaje",
+                  "period": "2026",
+                  "value": "21.5",
+                  "unit": "MUSD",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "M-03",
+                  "label": "Última milla",
+                  "period": "2026",
+                  "value": "14",
+                  "unit": "MUSD",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                },
+                {
+                  "data_id": "M-04",
+                  "label": "Servicios digitales",
+                  "period": "2026",
+                  "value": "4.5",
+                  "unit": "MUSD",
+                  "nature": "measured",
+                  "evidence_state": "TRACEABLE"
+                }
+              ]
+            }
+          },
+          "evidence": [
+            "M-01",
+            "M-02",
+            "M-03",
+            "M-04",
+            "T-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-06",
+      "role": "findings",
+      "title": "Otros indicadores",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 6,
+      "blocks": [
+        {
+          "id": "SEC-06.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Otros indicadores",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-06.finding.C-09",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-09",
+            "text": "El volumen de envíos creció 7,5 % en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "supported",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-09",
+            "W-25",
+            "W-26",
+            "V-05"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-06.callout.C-10",
+          "type": "callout",
+          "purpose": "warn_evidence",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-10",
+            "text": "La utilidad operativa subió 1,2 MUSD en 2026 (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "contested",
+            "review_status": "pending",
+            "kind": "conflict",
+            "reasons": [
+              "EVL-DEP-CONFLICTING"
+            ]
+          },
+          "evidence": [
+            "C-10",
+            "U-25",
+            "U-26",
+            "V-06"
+          ],
+          "evidence_state": "CONFLICTING",
+          "limitations": [
+            {
+              "code": "LMT-CONFLICT",
+              "message": "Evidencia contradictoria: la afirmación está en disputa."
+            },
+            {
+              "code": "LMT-CALC-MISMATCH",
+              "message": "La cifra declarada de «V-06» (1.2) no coincide con el cálculo (0.8): no está confirmada."
+            }
+          ]
+        },
+        {
+          "id": "SEC-06.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "members": [
+              {
+                "id": "V-05",
+                "kind": "change",
+                "op": "pct_change",
+                "unit": "%",
+                "value": "7.5",
+                "value_status": "arithmetic_exact",
+                "declared": "7.5",
+                "computed": "7.5",
+                "calculation_status": "EXACT_MATCH",
+                "reason": null,
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": true,
+                  "computed_rounded_for_comparison": "7.5"
+                },
+                "traceability_status": "TRACEABLE",
+                "compares": {
+                  "reference": {
+                    "id": "W-25",
+                    "label": "Volumen de envíos 2025",
+                    "period": "2025",
+                    "value": "1200",
+                    "unit": "miles de envíos"
+                  },
+                  "current": {
+                    "id": "W-26",
+                    "label": "Volumen de envíos 2026",
+                    "period": "2026",
+                    "value": "1290",
+                    "unit": "miles de envíos"
+                  }
+                },
+                "math_direction": "increase",
+                "direction_note": null,
+                "contextual_meaning": "unknown",
+                "meaning_basis": "none",
+                "polarity": null
+              },
+              {
+                "id": "V-06",
+                "kind": "change",
+                "op": "delta",
+                "unit": "MUSD",
+                "value": null,
+                "value_status": "unconfirmed",
+                "declared": "1.2",
+                "computed": "0.8",
+                "calculation_status": "MISMATCH",
+                "reason": "EVL-CALC-MISMATCH",
+                "precision": {
+                  "declared_decimals": 1,
+                  "computed_exact": true,
+                  "computed_rounded_for_comparison": "0.8"
+                },
+                "traceability_status": "CONFLICTING",
+                "compares": {
+                  "reference": {
+                    "id": "U-25",
+                    "label": "Utilidad operativa 2025",
+                    "period": "2025",
+                    "value": "10.2",
+                    "unit": "MUSD"
+                  },
+                  "current": {
+                    "id": "U-26",
+                    "label": "Utilidad operativa 2026",
+                    "period": "2026",
+                    "value": "11",
+                    "unit": "MUSD"
+                  }
+                },
+                "math_direction": "unknown",
+                "direction_note": null,
+                "contextual_meaning": "unknown",
+                "meaning_basis": "withheld",
+                "polarity": "higher_is_better"
+              }
+            ]
+          },
+          "evidence": [
+            "V-05",
+            "W-25",
+            "W-26",
+            "V-06",
+            "U-25",
+            "U-26"
+          ],
+          "evidence_state": "CONFLICTING",
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            },
+            {
+              "code": "LMT-CALC-MISMATCH",
+              "message": "La cifra declarada de «V-06» (1.2) no coincide con el cálculo (0.8): no está confirmada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-07",
+      "role": "analysis",
+      "title": "Calidad de la evidencia",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 7,
+      "blocks": [
+        {
+          "id": "SEC-07.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Calidad de la evidencia",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-07.callout.C-11",
+          "type": "callout",
+          "purpose": "warn_evidence",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-11",
+            "text": "El tiempo medio de entrega de 2026 fue de 2,4 días (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "hypothesis",
+            "review_status": "pending",
+            "kind": "hypothesis",
+            "reasons": [
+              "EVL-DEP-INSUFFICIENT"
+            ]
+          },
+          "evidence": [
+            "C-11",
+            "L-26"
+          ],
+          "evidence_state": "INSUFFICIENT",
+          "limitations": [
+            {
+              "code": "LMT-INSUFFICIENT",
+              "message": "Respaldo insuficiente: no es un hecho comprobado."
+            }
+          ]
+        },
+        {
+          "id": "SEC-07.callout.C-12",
+          "type": "callout",
+          "purpose": "warn_evidence",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-12",
+            "text": "La capacidad de almacenamiento de 2026 fue de 480 o de 520 miles de m², según la fuente (dato ficticio).",
+            "claim_type": "fact",
+            "assertion_level": "contested",
+            "review_status": "pending",
+            "kind": "conflict",
+            "reasons": [
+              "EVL-DEP-CONFLICTING"
+            ]
+          },
+          "evidence": [
+            "C-12",
+            "K-A",
+            "K-B"
+          ],
+          "evidence_state": "CONFLICTING",
+          "limitations": [
+            {
+              "code": "LMT-CONFLICT",
+              "message": "Evidencia contradictoria: la afirmación está en disputa."
+            }
+          ]
+        },
+        {
+          "id": "SEC-07.metric_group.g1",
+          "type": "metric_group",
+          "purpose": "compare_indicators",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "members": [
+              {
+                "id": "K-A",
+                "kind": "value",
+                "label": "Capacidad de almacenamiento 2026",
+                "period": "2026",
+                "unit": "miles de m²",
+                "nature": "measured",
+                "value": null,
+                "declared": "480",
+                "value_status": "contested",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "CONFLICTING"
+              },
+              {
+                "id": "K-B",
+                "kind": "value",
+                "label": "Capacidad de almacenamiento 2026",
+                "period": "2026",
+                "unit": "miles de m²",
+                "nature": "measured",
+                "value": null,
+                "declared": "520",
+                "value_status": "contested",
+                "calculation_status": "NOT_APPLICABLE",
+                "traceability_status": "CONFLICTING"
+              }
+            ]
+          },
+          "evidence": [
+            "K-A",
+            "K-B"
+          ],
+          "evidence_state": "CONFLICTING",
+          "limitations": [
+            {
+              "code": "LMT-FIGURE-CONFLICT",
+              "message": "Cifra con evidencia contradictoria: no se presenta como valor."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-08",
+      "role": "implications",
+      "title": "Interpretación",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 8,
+      "blocks": [
+        {
+          "id": "SEC-08.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Interpretación",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-08.finding.C-13",
+          "type": "finding",
+          "purpose": "state_finding",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-13",
+            "text": "El crecimiento de los ingresos y la mayor puntualidad sugieren un mejor desempeño comercial (interpretación ficticia).",
+            "claim_type": "interpretation",
+            "assertion_level": "pending_review",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-13",
+            "C-01",
+            "C-05"
+          ],
+          "evidence_state": "PENDING",
+          "limitations": [
+            {
+              "code": "LMT-REVIEW-PENDING",
+              "message": "Pendiente de revisión humana."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-09",
+      "role": "recommendations",
+      "title": "Recomendación",
+      "title_source": "declared",
+      "origin": "declared",
+      "order": 9,
+      "blocks": [
+        {
+          "id": "SEC-09.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Recomendación",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-09.recommendation.C-14",
+          "type": "recommendation",
+          "purpose": "propose_action",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "claim_id": "C-14",
+            "text": "Revisar la causa del aumento de incidentes antes de ampliar la operación (recomendación ficticia).",
+            "claim_type": "recommendation",
+            "assertion_level": "pending_review",
+            "review_status": "pending"
+          },
+          "evidence": [
+            "C-14",
+            "C-02",
+            "C-13"
+          ],
+          "evidence_state": "PENDING",
+          "limitations": [
+            {
+              "code": "LMT-REVIEW-PENDING",
+              "message": "Pendiente de revisión humana."
+            },
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-AUTO-methodology",
+      "role": "methodology",
+      "title": "Metodología y limitaciones",
+      "title_source": "auto",
+      "origin": "auto",
+      "order": 10,
+      "blocks": [
+        {
+          "id": "SEC-AUTO-methodology.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Metodología y limitaciones",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-methodology.methodology.method",
+          "type": "methodology",
+          "purpose": "explain_method",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "steps": [
+              {
+                "id": "M01",
+                "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica."
+              },
+              {
+                "id": "M02",
+                "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación."
+              },
+              {
+                "id": "M03",
+                "text": "Las derivaciones se recalculan con aritmética decimal y se comparan con el resultado declarado; el recálculo comprueba la aritmética, no la veracidad de las entradas."
+              },
+              {
+                "id": "M04",
+                "text": "La composición ordena bloques con reglas deterministas; no redacta interpretaciones ni recomendaciones propias."
+              },
+              {
+                "id": "M05",
+                "text": "El nivel de síntesis y la densidad son propuestas editoriales: no constan como aprobadas por el propietario."
+              }
+            ],
+            "calculation_conventions": {
+              "operand_order": {
+                "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+                "operations": {
+                  "delta": {
+                    "ordered": true,
+                    "roles": [
+                      "reference",
+                      "current"
+                    ]
+                  },
+                  "delta_pp": {
+                    "ordered": true,
+                    "roles": [
+                      "reference",
+                      "current"
+                    ]
+                  },
+                  "mean": {
+                    "ordered": false,
+                    "roles": []
+                  },
+                  "pct_change": {
+                    "ordered": true,
+                    "roles": [
+                      "reference",
+                      "current"
+                    ]
+                  },
+                  "ratio": {
+                    "ordered": true,
+                    "roles": [
+                      "numerator",
+                      "denominator"
+                    ]
+                  },
+                  "sum": {
+                    "ordered": false,
+                    "roles": []
+                  }
+                }
+              },
+              "rounding": {
+                "mode": "ROUND_HALF_UP",
+                "internal_significant_digits": 80,
+                "computed_decimals_shown": 12,
+                "max_declared_decimals": 40,
+                "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+              }
+            },
+            "evidence_verification_performed": false
+          },
+          "evidence": [
+            "V-01",
+            "V-02",
+            "V-03",
+            "V-04",
+            "V-05",
+            "V-06",
+            "T-01"
+          ],
+          "evidence_state": "CONFLICTING",
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-methodology.bullet_list.limitations",
+          "type": "bullet_list",
+          "purpose": "list_limitations",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "items": [
+              {
+                "id": "LIM-01",
+                "text": "Respaldo trazable, no verificado: ninguna fuente fue contrastada.",
+                "element_ids": []
+              },
+              {
+                "id": "LIM-02",
+                "text": "El motor organiza el contenido recibido: no elabora interpretaciones ni recomendaciones propias.",
+                "element_ids": []
+              },
+              {
+                "id": "LIM-03",
+                "text": "Hay afirmaciones con respaldo insuficiente: se presentan como hipótesis.",
+                "element_ids": [
+                  "C-11"
+                ]
+              },
+              {
+                "id": "LIM-04",
+                "text": "Hay afirmaciones con evidencia contradictoria: se presentan como controvertidas.",
+                "element_ids": [
+                  "C-10",
+                  "C-12"
+                ]
+              },
+              {
+                "id": "LIM-05",
+                "text": "Hay afirmaciones pendientes de revisión humana.",
+                "element_ids": [
+                  "C-13",
+                  "C-14"
+                ]
+              },
+              {
+                "id": "LIM-06",
+                "text": "Hay cifras declaradas que no coinciden con su recálculo: no están confirmadas.",
+                "element_ids": [
+                  "V-06"
+                ]
+              },
+              {
+                "id": "LIM-07",
+                "text": "Hay cifras que coinciden con su recálculo solo tras redondear.",
+                "element_ids": [
+                  "V-01"
+                ]
+              },
+              {
+                "id": "LIM-08",
+                "text": "No hay datos anteriores a 2022 en este escenario.",
+                "element_ids": []
+              }
+            ]
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-methodology.note.assumptions",
+          "type": "note",
+          "purpose": "disclose_assumption",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "kind": "assumptions_unconfirmed",
+            "items": [
+              "Las cifras del registro ficticio se consideran definitivas."
+            ]
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": [
+            {
+              "code": "LMT-NOT-VERIFIED",
+              "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SEC-AUTO-sources_annexes",
+      "role": "sources_annexes",
+      "title": "Fuentes",
+      "title_source": "auto",
+      "origin": "auto",
+      "order": 11,
+      "blocks": [
+        {
+          "id": "SEC-AUTO-sources_annexes.heading.title",
+          "type": "heading",
+          "purpose": "structure",
+          "priority": "essential",
+          "appears_from": "executive",
+          "content": {
+            "text": "Fuentes",
+            "level": 1
+          },
+          "evidence": [],
+          "evidence_state": null,
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-sources_annexes.source_reference.S-01",
+          "type": "source_reference",
+          "purpose": "cite_source",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "id": "S-01",
+            "kind": "spreadsheet",
+            "title": "Registro operativo (ficticio)",
+            "provenance": {
+              "publisher": "Logística Demo Ficticia S.A.",
+              "author": null,
+              "origin": "Dato sintético generado para pruebas"
+            },
+            "date": "2027-02-01",
+            "permissions": {
+              "internal_analysis": "granted",
+              "excerpt_inclusion": "granted",
+              "redistribution": "granted"
+            },
+            "sensitivity": "synthetic",
+            "locator_included": false,
+            "traceability_status": "DECLARED"
+          },
+          "evidence": [
+            "S-01",
+            "R-01"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": []
+        },
+        {
+          "id": "SEC-AUTO-sources_annexes.source_reference.S-02",
+          "type": "source_reference",
+          "purpose": "cite_source",
+          "priority": "important",
+          "appears_from": "balanced",
+          "content": {
+            "id": "S-02",
+            "kind": "document",
+            "title": "Encuesta interna de clientes (ficticia)",
+            "provenance": {
+              "publisher": null,
+              "author": null,
+              "origin": "Dato sintético generado para pruebas"
+            },
+            "date": "2027-02-05",
+            "permissions": {
+              "internal_analysis": "granted",
+              "excerpt_inclusion": "denied",
+              "redistribution": "denied"
+            },
+            "sensitivity": "synthetic",
+            "locator_included": false,
+            "traceability_status": "DECLARED"
+          },
+          "evidence": [
+            "S-02"
+          ],
+          "evidence_state": "TRACEABLE",
+          "limitations": [
+            {
+              "code": "LMT-SOURCE-REDISTRIBUTION",
+              "message": "La redistribución de esta fuente no está concedida (denied)."
+            },
+            {
+              "code": "LMT-SOURCE-EXCERPT",
+              "message": "La incorporación de fragmentos de esta fuente no está concedida (denied)."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "indicators": [
+    {
+      "id": "R-25",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "84",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "R-26",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "92",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-01.table.values"
+      ]
+    },
+    {
+      "id": "I-25",
+      "kind": "value",
+      "op": null,
+      "unit": "incidentes",
+      "value": "12",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "I-26",
+      "kind": "value",
+      "op": null,
+      "unit": "incidentes",
+      "value": "15",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-01.table.values"
+      ]
+    },
+    {
+      "id": "Q-25",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "2.4",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "Q-26",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "1.9",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "P-25",
+      "kind": "value",
+      "op": null,
+      "unit": "puntos (0-10)",
+      "value": "8.4",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "P-26",
+      "kind": "value",
+      "op": null,
+      "unit": "puntos (0-10)",
+      "value": "8.1",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-01.table.values"
+      ]
+    },
+    {
+      "id": "W-25",
+      "kind": "value",
+      "op": null,
+      "unit": "miles de envíos",
+      "value": "1200",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "W-26",
+      "kind": "value",
+      "op": null,
+      "unit": "miles de envíos",
+      "value": "1290",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "U-25",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "10.2",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "U-26",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "11",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "F-26",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "78.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-01.table.values"
+      ]
+    },
+    {
+      "id": "L-26",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "2.4",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "INSUFFICIENT",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-01.table.values"
+      ]
+    },
+    {
+      "id": "T-2022",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "91.2",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.metric_group.g1"
+      ]
+    },
+    {
+      "id": "T-2023",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "92",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.metric_group.g1"
+      ]
+    },
+    {
+      "id": "T-2024",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "93.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.metric_group.g1"
+      ]
+    },
+    {
+      "id": "T-2025",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "93.1",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.metric_group.g1"
+      ]
+    },
+    {
+      "id": "T-2026",
+      "kind": "value",
+      "op": null,
+      "unit": "%",
+      "value": "94.8",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-02.metric_group.g1"
+      ]
+    },
+    {
+      "id": "RG-01",
+      "kind": "value",
+      "op": null,
+      "unit": "USD por envío",
+      "value": "4.1",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-03.metric_group.g1"
+      ]
+    },
+    {
+      "id": "RG-02",
+      "kind": "value",
+      "op": null,
+      "unit": "USD por envío",
+      "value": "3.8",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-03.metric_group.g1"
+      ]
+    },
+    {
+      "id": "RG-03",
+      "kind": "value",
+      "op": null,
+      "unit": "USD por envío",
+      "value": "4.6",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-03.metric_group.g1"
+      ]
+    },
+    {
+      "id": "RG-04",
+      "kind": "value",
+      "op": null,
+      "unit": "USD por envío",
+      "value": "3.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-03.metric_group.g1"
+      ]
+    },
+    {
+      "id": "RG-05",
+      "kind": "value",
+      "op": null,
+      "unit": "USD por envío",
+      "value": "4",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-03.metric_group.g1"
+      ]
+    },
+    {
+      "id": "H-01",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "3.2",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-04.metric_group.g1"
+      ]
+    },
+    {
+      "id": "H-02",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "1.4",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-04.metric_group.g1"
+      ]
+    },
+    {
+      "id": "H-03",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "2.9",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-04.metric_group.g1"
+      ]
+    },
+    {
+      "id": "H-04",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "1.1",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-04.metric_group.g1"
+      ]
+    },
+    {
+      "id": "H-05",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "4.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-04.metric_group.g1"
+      ]
+    },
+    {
+      "id": "H-06",
+      "kind": "value",
+      "op": null,
+      "unit": "días",
+      "value": "5.3",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-04.metric_group.g1"
+      ]
+    },
+    {
+      "id": "M-01",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "52",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "M-02",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "21.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "M-03",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "14",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "M-04",
+      "kind": "value",
+      "op": null,
+      "unit": "MUSD",
+      "value": "4.5",
+      "value_status": "declared",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": []
+    },
+    {
+      "id": "K-A",
+      "kind": "value",
+      "op": null,
+      "unit": "miles de m²",
+      "value": null,
+      "value_status": "contested",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "CONFLICTING",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-07.metric_group.g1"
+      ]
+    },
+    {
+      "id": "K-B",
+      "kind": "value",
+      "op": null,
+      "unit": "miles de m²",
+      "value": null,
+      "value_status": "contested",
+      "calculation_status": "NOT_APPLICABLE",
+      "traceability_status": "CONFLICTING",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-07.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-01",
+      "kind": "change",
+      "op": "pct_change",
+      "unit": "%",
+      "value": "9.5",
+      "value_status": "arithmetic_rounded",
+      "calculation_status": "ROUNDED_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "increase",
+      "contextual_meaning": "favorable",
+      "block_ids": [
+        "SEC-01.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-02",
+      "kind": "change",
+      "op": "delta",
+      "unit": "incidentes",
+      "value": "3",
+      "value_status": "arithmetic_exact",
+      "calculation_status": "EXACT_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "increase",
+      "contextual_meaning": "unfavorable",
+      "block_ids": [
+        "SEC-01.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-03",
+      "kind": "change",
+      "op": "delta_pp",
+      "unit": "pp",
+      "value": "-0.5",
+      "value_status": "arithmetic_exact",
+      "calculation_status": "EXACT_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "decrease",
+      "contextual_meaning": "favorable",
+      "block_ids": [
+        "SEC-01.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-04",
+      "kind": "change",
+      "op": "delta",
+      "unit": "puntos (0-10)",
+      "value": "-0.3",
+      "value_status": "arithmetic_exact",
+      "calculation_status": "EXACT_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "decrease",
+      "contextual_meaning": "unfavorable",
+      "block_ids": [
+        "SEC-01.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-05",
+      "kind": "change",
+      "op": "pct_change",
+      "unit": "%",
+      "value": "7.5",
+      "value_status": "arithmetic_exact",
+      "calculation_status": "EXACT_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": "increase",
+      "contextual_meaning": "unknown",
+      "block_ids": [
+        "SEC-06.metric_group.g1"
+      ]
+    },
+    {
+      "id": "V-06",
+      "kind": "change",
+      "op": "delta",
+      "unit": "MUSD",
+      "value": null,
+      "value_status": "unconfirmed",
+      "calculation_status": "MISMATCH",
+      "traceability_status": "CONFLICTING",
+      "math_direction": "unknown",
+      "contextual_meaning": "unknown",
+      "block_ids": [
+        "SEC-06.metric_group.g1"
+      ]
+    },
+    {
+      "id": "T-01",
+      "kind": "aggregate",
+      "op": "sum",
+      "unit": "MUSD",
+      "value": "92",
+      "value_status": "arithmetic_exact",
+      "calculation_status": "EXACT_MATCH",
+      "traceability_status": "TRACEABLE",
+      "math_direction": null,
+      "contextual_meaning": null,
+      "block_ids": [
+        "SEC-05.metric.T-01"
+      ]
+    }
+  ],
+  "visualizations": {
+    "proposed": [
+      "SEC-02.chart_spec.line-T-2022",
+      "SEC-03.chart_spec.bar-RG-03",
+      "SEC-04.chart_spec.bar-H-06",
+      "SEC-05.chart_spec.sum-T-01"
+    ],
+    "not_proposed": [
+      {
+        "section_id": "SEC-01",
+        "code": "CHT-NO-RELATION",
+        "message": "Los datos no comparten unidad y período, ni forman una serie ni una composición declarada: se muestran como cifras o tabla.",
+        "data_ids": [
+          "R-26",
+          "I-26",
+          "P-26",
+          "L-26",
+          "F-26"
+        ]
+      },
+      {
+        "section_id": "SEC-07",
+        "code": "CHT-CONFLICTING-DATA",
+        "message": "Hay datos con evidencia contradictoria: un gráfico sería engañoso.",
+        "data_ids": [
+          "K-A",
+          "K-B"
+        ]
+      }
+    ]
+  },
+  "interpretations": [
+    {
+      "claim_id": "C-13",
+      "assertion_level": "pending_review",
+      "review_status": "pending",
+      "traceability_status": "PENDING",
+      "supports": [
+        "C-01",
+        "C-05"
+      ],
+      "block_ids": [
+        "SEC-08.finding.C-13"
+      ],
+      "placed": true
+    }
+  ],
+  "recommendations": [
+    {
+      "claim_id": "C-14",
+      "assertion_level": "pending_review",
+      "review_status": "pending",
+      "traceability_status": "PENDING",
+      "supports": [
+        "C-02",
+        "C-13"
+      ],
+      "block_ids": [
+        "SEC-09.recommendation.C-14"
+      ],
+      "placed": true
+    }
+  ],
+  "limitations": [
+    {
+      "id": "LIM-01",
+      "code": "LMT-NOT-VERIFIED",
+      "scope": "report",
+      "message": "Respaldo trazable, no verificado: ninguna fuente fue contrastada.",
+      "element_ids": []
+    },
+    {
+      "id": "LIM-02",
+      "code": "LMT-ENGINE-ORGANIZES",
+      "scope": "report",
+      "message": "El motor organiza el contenido recibido: no elabora interpretaciones ni recomendaciones propias.",
+      "element_ids": []
+    },
+    {
+      "id": "LIM-03",
+      "code": "LMT-INSUFFICIENT",
+      "scope": "elements",
+      "message": "Hay afirmaciones con respaldo insuficiente: se presentan como hipótesis.",
+      "element_ids": [
+        "C-11"
+      ]
+    },
+    {
+      "id": "LIM-04",
+      "code": "LMT-CONFLICT",
+      "scope": "elements",
+      "message": "Hay afirmaciones con evidencia contradictoria: se presentan como controvertidas.",
+      "element_ids": [
+        "C-10",
+        "C-12"
+      ]
+    },
+    {
+      "id": "LIM-05",
+      "code": "LMT-REVIEW-PENDING",
+      "scope": "elements",
+      "message": "Hay afirmaciones pendientes de revisión humana.",
+      "element_ids": [
+        "C-13",
+        "C-14"
+      ]
+    },
+    {
+      "id": "LIM-06",
+      "code": "LMT-CALC-MISMATCH",
+      "scope": "elements",
+      "message": "Hay cifras declaradas que no coinciden con su recálculo: no están confirmadas.",
+      "element_ids": [
+        "V-06"
+      ]
+    },
+    {
+      "id": "LIM-07",
+      "code": "LMT-CALC-ROUNDED",
+      "scope": "elements",
+      "message": "Hay cifras que coinciden con su recálculo solo tras redondear.",
+      "element_ids": [
+        "V-01"
+      ]
+    },
+    {
+      "id": "LIM-08",
+      "code": "LMT-KNOWN-GAP",
+      "scope": "report",
+      "message": "No hay datos anteriores a 2022 en este escenario.",
+      "element_ids": []
+    }
+  ],
+  "methodology": {
+    "steps": [
+      {
+        "id": "M01",
+        "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica."
+      },
+      {
+        "id": "M02",
+        "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación."
+      },
+      {
+        "id": "M03",
+        "text": "Las derivaciones se recalculan con aritmética decimal y se comparan con el resultado declarado; el recálculo comprueba la aritmética, no la veracidad de las entradas."
+      },
+      {
+        "id": "M04",
+        "text": "La composición ordena bloques con reglas deterministas; no redacta interpretaciones ni recomendaciones propias."
+      },
+      {
+        "id": "M05",
+        "text": "El nivel de síntesis y la densidad son propuestas editoriales: no constan como aprobadas por el propietario."
+      }
+    ],
+    "calculation_conventions": {
+      "operand_order": {
+        "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+        "operations": {
+          "delta": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "delta_pp": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "mean": {
+            "ordered": false,
+            "roles": []
+          },
+          "pct_change": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "ratio": {
+            "ordered": true,
+            "roles": [
+              "numerator",
+              "denominator"
+            ]
+          },
+          "sum": {
+            "ordered": false,
+            "roles": []
+          }
+        }
+      },
+      "rounding": {
+        "mode": "ROUND_HALF_UP",
+        "internal_significant_digits": 80,
+        "computed_decimals_shown": 12,
+        "max_declared_decimals": 40,
+        "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+      }
+    },
+    "evidence_verification_performed": false
+  },
+  "sources": [
+    {
+      "id": "S-01",
+      "kind": "spreadsheet",
+      "title": "Registro operativo (ficticio)",
+      "provenance": {
+        "publisher": "Logística Demo Ficticia S.A.",
+        "author": null,
+        "origin": "Dato sintético generado para pruebas"
+      },
+      "date": "2027-02-01",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "granted",
+        "redistribution": "granted"
+      },
+      "sensitivity": "synthetic",
+      "locator_included": false,
+      "traceability_status": "DECLARED"
+    },
+    {
+      "id": "S-02",
+      "kind": "document",
+      "title": "Encuesta interna de clientes (ficticia)",
+      "provenance": {
+        "publisher": null,
+        "author": null,
+        "origin": "Dato sintético generado para pruebas"
+      },
+      "date": "2027-02-05",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "denied",
+        "redistribution": "denied"
+      },
+      "sensitivity": "synthetic",
+      "locator_included": false,
+      "traceability_status": "DECLARED"
+    }
+  ],
+  "evidence": {
+    "ledger": {
+      "engine": {
+        "name": "evidence-ledger",
+        "version": "0.1.0"
+      },
+      "status": "ok",
+      "by_traceability_status": {
+        "DECLARED": 2,
+        "TRACEABLE": 49,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 2,
+        "CONFLICTING": 5,
+        "PENDING": 2
+      },
+      "by_calculation_status": {
+        "EXACT_MATCH": 5,
+        "ROUNDED_MATCH": 1,
+        "MISMATCH": 1,
+        "NOT_CALCULABLE": 0,
+        "NOT_COMPARED": 0,
+        "NOT_APPLICABLE": 53
+      },
+      "evidence_verification": {
+        "performed": false,
+        "verified_elements": 0,
+        "note": "No existe ningún mecanismo implementado para verificar fuentes, datos ni afirmaciones; el recálculo de una derivación solo comprueba su aritmética."
+      }
+    },
+    "elements": [
+      {
+        "id": "S-01",
+        "kind": "source",
+        "traceability_status": "DECLARED",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "S-02",
+        "kind": "source",
+        "traceability_status": "DECLARED",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "R-01",
+        "kind": "reference",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "R-25",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "R-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "I-25",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "I-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "Q-25",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "Q-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "P-25",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "P-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "W-25",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "W-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "U-25",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "U-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "F-26",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "L-26",
+        "kind": "data",
+        "traceability_status": "INSUFFICIENT",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "T-2022",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "T-2023",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "T-2024",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "T-2025",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "T-2026",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "RG-01",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "RG-02",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "RG-03",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "RG-04",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "RG-05",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "H-01",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "H-02",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "H-03",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "H-04",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "H-05",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "H-06",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "M-01",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "M-02",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "M-03",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "M-04",
+        "kind": "data",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "K-A",
+        "kind": "data",
+        "traceability_status": "CONFLICTING",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "K-B",
+        "kind": "data",
+        "traceability_status": "CONFLICTING",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "V-01",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "ROUNDED_MATCH"
+      },
+      {
+        "id": "V-02",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "EXACT_MATCH"
+      },
+      {
+        "id": "V-03",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "EXACT_MATCH"
+      },
+      {
+        "id": "V-04",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "EXACT_MATCH"
+      },
+      {
+        "id": "V-05",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "EXACT_MATCH"
+      },
+      {
+        "id": "V-06",
+        "kind": "derivation",
+        "traceability_status": "CONFLICTING",
+        "calculation_status": "MISMATCH"
+      },
+      {
+        "id": "T-01",
+        "kind": "derivation",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "EXACT_MATCH"
+      },
+      {
+        "id": "C-01",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-02",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-03",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-04",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-05",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-06",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-07",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-08",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-09",
+        "kind": "claim",
+        "traceability_status": "TRACEABLE",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-10",
+        "kind": "claim",
+        "traceability_status": "CONFLICTING",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-11",
+        "kind": "claim",
+        "traceability_status": "INSUFFICIENT",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-12",
+        "kind": "claim",
+        "traceability_status": "CONFLICTING",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-13",
+        "kind": "claim",
+        "traceability_status": "PENDING",
+        "calculation_status": "NOT_APPLICABLE"
+      },
+      {
+        "id": "C-14",
+        "kind": "claim",
+        "traceability_status": "PENDING",
+        "calculation_status": "NOT_APPLICABLE"
+      }
+    ],
+    "conventions": {
+      "operand_order": {
+        "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+        "operations": {
+          "delta": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "delta_pp": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "mean": {
+            "ordered": false,
+            "roles": []
+          },
+          "pct_change": {
+            "ordered": true,
+            "roles": [
+              "reference",
+              "current"
+            ]
+          },
+          "ratio": {
+            "ordered": true,
+            "roles": [
+              "numerator",
+              "denominator"
+            ]
+          },
+          "sum": {
+            "ordered": false,
+            "roles": []
+          }
+        }
+      },
+      "rounding": {
+        "mode": "ROUND_HALF_UP",
+        "internal_significant_digits": 80,
+        "computed_decimals_shown": 12,
+        "max_declared_decimals": 40,
+        "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+      }
+    }
+  },
+  "omissions": [],
+  "findings": [
+    {
+      "code": "CMP-PRESENTED-AS-HYPOTHESIS",
+      "severity": "WARNING",
+      "path": "$.claims[10]",
+      "element_id": "C-11",
+      "message": "La afirmación «C-11» tiene respaldo insuficiente: se presenta como hipótesis, no como hecho comprobado.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "CMP-PRESENTED-AS-CONFLICT",
+      "severity": "WARNING",
+      "path": "$.claims[11]",
+      "element_id": "C-12",
+      "message": "La afirmación «C-12» tiene evidencia contradictoria: se presenta como controvertida.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "severity": "WARNING",
+      "path": "$.claims[12]",
+      "element_id": "C-13",
+      "message": "La afirmación «C-13» (interpretation) espera revisión humana.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "severity": "WARNING",
+      "path": "$.claims[13]",
+      "element_id": "C-14",
+      "message": "La afirmación «C-14» (recommendation) espera revisión humana.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "CMP-PRESENTED-AS-CONFLICT",
+      "severity": "WARNING",
+      "path": "$.claims[9]",
+      "element_id": "C-10",
+      "message": "La afirmación «C-10» tiene evidencia contradictoria: se presenta como controvertida.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "EVL-DATA-NO-SOURCE",
+      "severity": "WARNING",
+      "path": "$.data[13]",
+      "element_id": "L-26",
+      "message": "El dato «L-26» no declara la fuente de la que procede.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-DATA-CONFLICT",
+      "severity": "WARNING",
+      "path": "$.data[34]",
+      "element_id": "K-A",
+      "message": "Los datos «K-A», «K-B» representan la misma magnitud y contexto pero tienen valores distintos.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "CMP-FIGURE-UNCONFIRMED",
+      "severity": "WARNING",
+      "path": "$.derivations[5]",
+      "element_id": "V-06",
+      "message": "La cifra de «V-06» no está confirmada (unconfirmed): no se presenta como valor.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "EVL-CALC-MISMATCH",
+      "severity": "WARNING",
+      "path": "$.derivations[5]",
+      "element_id": "V-06",
+      "message": "La derivación «V-06» declara 1.2 pero el cálculo da 0.8 al redondearlo a 1 decimales.",
+      "action_required": true,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "CMP-NOT-VERIFIED",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "El motor organiza la evidencia recibida; no verifica fuentes, datos ni afirmaciones.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "CMP-SYNTHESIS-DIRECTIVE",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "Nivel de síntesis «balanced» solicitado por directiva; no consta aprobación del propietario.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "EVL-NO-SOURCE-VERIFICATION",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "Ninguna fuente se abrió ni se comprobó: no hay verificación de evidencia; el recálculo de derivaciones no la sustituye.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-CLAIM-TEXT-NOT-CHECKED",
+      "severity": "INFO",
+      "path": "$.claims",
+      "element_id": null,
+      "message": "El texto de las afirmaciones no se compara con las cifras: solo se resuelve su cadena de respaldo.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-ORDER-CONVENTION",
+      "severity": "INFO",
+      "path": "$.derivations",
+      "element_id": null,
+      "message": "El orden de los operandos sigue la convención de FUNC-03 (ver `conventions`): el contrato no la define y no se infiere de etiquetas ni períodos.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-CALC-ROUNDED-MATCH",
+      "severity": "INFO",
+      "path": "$.derivations[0]",
+      "element_id": "V-01",
+      "message": "La derivación «V-01» coincide con lo declarado solo tras redondear el cálculo a 1 decimales: no es una igualdad exacta.",
+      "action_required": false,
+      "origin": "evidence-ledger"
+    }
+  ],
+  "pending_actions": [
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "element_id": "C-13",
+      "path": "$.claims[12]",
+      "action": "Revisar y confirmar o rechazar la afirmación.",
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "element_id": "C-14",
+      "path": "$.claims[13]",
+      "action": "Revisar y confirmar o rechazar la afirmación.",
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-DATA-NO-SOURCE",
+      "element_id": "L-26",
+      "path": "$.data[13]",
+      "action": "Indicar `source_id`.",
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-DATA-CONFLICT",
+      "element_id": "K-A",
+      "path": "$.data[34]",
+      "action": "Determinar el valor correcto o distinguir sus contextos.",
+      "origin": "evidence-ledger"
+    },
+    {
+      "code": "EVL-CALC-MISMATCH",
+      "element_id": "V-06",
+      "path": "$.derivations[5]",
+      "action": "Corregir el resultado declarado o las entradas.",
+      "origin": "evidence-ledger"
+    }
+  ],
+  "readiness": {
+    "input_validity": {
+      "state": "valid",
+      "errors": 0,
+      "warnings": 4,
+      "validator_delivery_state": "pending_actions"
+    },
+    "traceability": {
+      "state": "conflicting",
+      "by_status": {
+        "DECLARED": 2,
+        "TRACEABLE": 49,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 2,
+        "CONFLICTING": 5,
+        "PENDING": 2
+      },
+      "evidence_verification_performed": false
+    },
+    "calculations": {
+      "state": "inconsistent",
+      "by_status": {
+        "EXACT_MATCH": 5,
+        "ROUNDED_MATCH": 1,
+        "MISMATCH": 1,
+        "NOT_CALCULABLE": 0,
+        "NOT_COMPARED": 0
+      }
+    },
+    "editorial_completeness": {
+      "state": "complete",
+      "required": {
+        "title": true,
+        "audience": true,
+        "purpose": true,
+        "period": true,
+        "content": true,
+        "sources": true
+      },
+      "missing": [],
+      "recommended": {
+        "executive_summary": true
+      },
+      "constraints": {
+        "page_limit": {
+          "value": 12,
+          "status": "NOT_EVALUABLE_BEFORE_RENDER"
+        },
+        "word_limit": {
+          "value": null,
+          "status": "NOT_EVALUABLE_BEFORE_RENDER"
+        },
+        "must_include": [
+          {
+            "text": "resumen ejecutivo",
+            "status": "MATCHED",
+            "section_id": "SEC-01"
+          }
+        ]
+      }
+    },
+    "render_readiness": {
+      "state": "semantic_model_ready",
+      "checks": {
+        "unique_section_ids": true,
+        "unique_block_ids": true,
+        "known_block_types": true,
+        "evidence_refs_resolve": true,
+        "claim_text_is_input_text": true,
+        "no_renderer_markup": true,
+        "axes_policy_consistent": true
+      },
+      "renderers": {
+        "html": "NOT_IMPLEMENTED",
+        "pdf": "NOT_IMPLEMENTED"
+      }
+    },
+    "delivery_readiness": {
+      "state": "pending_actions",
+      "approved": false,
+      "blocking_codes": [
+        "CLM-REVIEW-PENDING",
+        "DEC-PENDING",
+        "EVL-CALC-MISMATCH",
+        "EVL-DATA-CONFLICT",
+        "EVL-DATA-NO-SOURCE",
+        "EVL-REVIEW-PENDING"
+      ]
+    },
+    "human_approval": {
+      "approved": false,
+      "status": "pending",
+      "pending_confirmations": [],
+      "pending_decisions": [
+        "DEC-01"
+      ],
+      "note": "El motor no aprueba informes: la aprobación es siempre humana."
+    }
+  },
+  "agent_interface": {
+    "directives": {
+      "supported_version": "0.1",
+      "keys": [
+        "synthesis_level",
+        "density",
+        "indicator_polarity"
+      ],
+      "applied": {
+        "synthesis_level": true,
+        "density": true,
+        "indicator_polarity": 10
+      }
+    },
+    "agent_inputs_needed": [
+      {
+        "code": "POLARITY-MISSING",
+        "ids": [
+          "V-05"
+        ]
+      },
+      {
+        "code": "REVIEW-PENDING",
+        "ids": [
+          "C-13",
+          "C-14"
+        ]
+      },
+      {
+        "code": "EVIDENCE-GAPS",
+        "ids": [
+          "C-10",
+          "C-11",
+          "C-12"
+        ]
+      }
+    ]
+  }
+}
