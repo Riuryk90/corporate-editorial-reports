@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-**Estado: conceptual.** Nada de lo siguiente está implementado. Las decisiones detalladas (DA41–DA110) están pendientes de transcribir desde los informes fuente (ver `DECISIONS.md`).
+**Estado: mayormente conceptual.** Solo está implementado el primer componente funcional (FUNC-02: contrato `report-input` v0.1, validador, CLI y pruebas; ver `docs/CONTRACT.md`). Todo lo demás está **[NO IMPLEMENTADO]**. Las decisiones detalladas (DA41–DA110) están pendientes de transcribir desde los informes fuente (ver `DECISIONS.md`).
 
 ## Estructura conceptual
 
@@ -9,15 +9,25 @@ canonical/   fuentes canónicas del contenido y de la documentación de la Skill
 skills/      empaquetado de la Skill por host                                    [NO IMPLEMENTADO]
 engines/     adaptadores de motor de salida (candidatos: Tectonic, LuaLaTeX,
              WeasyPrint, Typst; referencia/QA: Chromium+Playwright)             [NO IMPLEMENTADO]
-schemas/     esquemas de datos de informes                                       [NO IMPLEMENTADO]
-examples/    ejemplos sintéticos rotulados como ficticios                        [NO IMPLEMENTADO]
-tests/       pruebas y QA (PASS/FAIL/BLOCKED/NOT TESTED/N/A)                     [NO IMPLEMENTADO]
-tools/       utilidades de desarrollo                                            [NO IMPLEMENTADO]
+schemas/     esquemas de datos de informes                                       [PARCIAL: report-input v0.1]
+examples/    ejemplos sintéticos rotulados como ficticios                        [PARCIAL: un ejemplo]
+tests/       pruebas y QA (PASS/FAIL/BLOCKED/NOT TESTED/N/A)                     [PARCIAL: pruebas del validador]
+tools/       utilidades de desarrollo                                            [PARCIAL: validate_input.py]
 docs/        documentación y expediente de publicación (separado del producto)
 .github/     configuración de GitHub                                             [NO IMPLEMENTADO]
 experiments/ evidencia experimental aislada (excluida de Git y de la distribución)
 _private/    contenido confidencial futuro (NO CREADA; ignorada por Git)
 ```
+
+## Estado funcional
+
+| Situación | Elementos |
+|---|---|
+| **Implementado** (FUNC-02, **[PROPUESTO]** preliminar) | Contrato `report-input` v0.1 y JSON Schema 2020-12; validador determinista en Python 3; CLI con salida de texto y JSON y modo `--strict`; hallazgos `ERROR`/`WARNING`/`INFO`; separación entre validez estructural y preparación para entrega; ejemplo sintético; 109 pruebas |
+| **Diseñado, no implementado** | Arquitectura editorial por etapas (diseño funcional FUNC-01, **[PROPUESTO]**, entregado en el chat y no versionado); libro de evidencia y trazabilidad (FUNC-03); composición editorial; renderizado HTML; adaptador PDF; QA editorial y visual integral |
+| **Pendiente** | Selección del motor PDF; licencias y redistribución (LIC-01); compatibilidad multiplataforma; pruebas con documentos reales; validación independiente adicional, si se requiere; verificación autenticada de la visibilidad del repositorio |
+
+El contrato no depende del motor PDF. Especificación, severidades, límites y limitaciones: `docs/CONTRACT.md`.
 
 ## Principios aprobados
 
@@ -33,11 +43,12 @@ El expediente de publicación (`docs/publication-dossier/`) no forma parte del p
 
 ## Clasificación de contenido (Community / Professional)
 
-Clasificación **propuesta** [PROPUESTO]. Estado verificable: la migración de archivos a la raíz oficial está **completada** (PATH-01-M1); Git se inicializó en GIT-02A; el primer commit local se creó en GIT-02B y el segundo en GIT-02C; GIT-02D permanece **pendiente de cierre** hasta que se realice y valide su commit. **No hay remotos configurados ni push realizado.** Excluir de Git no equivale a excluir del empaquetado: el empaquetado necesitará su propia regla de exclusión.
+Clasificación **propuesta** [PROPUESTO]. Estado verificable: la migración de archivos a la raíz oficial está **completada** (PATH-01-M1); Git se inicializó en GIT-02A; el primer commit local se creó en GIT-02B, el segundo en GIT-02C y el tercero en GIT-02D-R1; el remoto `origin` se configuró en GIT-03B y se hizo un push inicial en GIT-03C; el primer componente funcional (FUNC-02) se versionó en un commit posterior. Excluir de Git no equivale a excluir del empaquetado: el empaquetado necesitará su propia regla de exclusión.
 
 | Clase | Contenido | Tratamiento |
 |---|---|---|
 | Publicable (Community) | `README`, `AGENTS`, `ARCHITECTURE`, `ROADMAP`, `COMPATIBILITY`, `CONTRIBUTING`, `SECURITY`, `CHANGELOG`, `THIRD_PARTY_NOTICES`, `.gitignore`, `.gitattributes`, READMEs de carpetas conceptuales, `docs/README.md`, `docs/EXPERIMENTS.md` | Versionados desde el primer commit local (GIT-02B); sin datos confidenciales; aún no publicados |
+| Primer componente funcional (FUNC-02) | `schemas/report-input.schema.json`, `examples/synthetic-report-input.json`, `tools/validate_input.py`, `tests/test_validate_input.py`, `docs/CONTRACT.md` | Versionados; solo datos sintéticos rotulados como ficticios; estado **[PROPUESTO]**, preliminar |
 | Gobernanza compartida | `CLAUDE.md`, `DECISIONS.md` (y `AGENTS.md`) | Versionados desde el primer commit local (GIT-02B); revisar antes de cualquier publicación |
 | Documentación interna local | `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` | **Excluida del repositorio** (`.gitignore`; ausente de todos los commits); se conserva localmente |
 | Licencia provisional | `LICENSE` (borrador, LIC-01) | **Excluida del repositorio** (`.gitignore`; ausente de todos los commits); Community sin licencia oficial |

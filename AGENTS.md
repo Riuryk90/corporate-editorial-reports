@@ -29,7 +29,7 @@ Resultados de verificación: solo **PASS / FAIL / BLOCKED / NOT TESTED / N/A**. 
 |---|---|---|
 | **PATH-01** | La **única raíz oficial** es `C:\Proyectos\Corporate Editorial Reports Skill`. Ningún agente crea nuevas raíces de trabajo, repositorios paralelos ni directorios experimentales externos sin autorización explícita del propietario. Experimentos: `experiments\` dentro de la raíz. Contenido privado futuro: `_private\` dentro de la raíz. | [APROBADO] |
 | **GIT-01** | Identidad de commits: autor y committer **`Riuryk90`**; correo **privado `noreply` de GitHub** de la cuenta del propietario, **confirmado por el propietario** y configurado **solo a nivel local** del repositorio (la configuración global de Git no se modifica). **Prohibido añadir trailers `Co-Authored-By`** (de ningún asistente) o cualquier otro trailer automático. | [APROBADO] · configurada y comprobada |
-| **GIT-02** | **Estado:** repositorio Git local **inicializado** (rama `main`, SHA-1) y **primer commit local completado** (`daa10d2e141daf78937922470d4f4594ce893d15`). **Sin remoto y sin push.** Cada commit nuevo, la configuración de remoto y cualquier push **requieren autorización explícita y separada del propietario**. Nunca `git add .`: listas explícitas de archivos. | [APROBADO] hasta el primer commit · resto [PENDIENTE] de autorización |
+| **GIT-02** | **Estado:** repositorio Git inicializado (rama `main`, SHA-1); primer commit local `daa10d2e141daf78937922470d4f4594ce893d15`. El remoto `origin` está configurado y ya se realizó un push inicial (GIT-03B y GIT-03C). Cada commit nuevo, cualquier cambio de remoto y cualquier push **requieren autorización explícita y separada del propietario**. Nunca `git add .`: listas explícitas de archivos. | [APROBADO] · cada operación nueva [PENDIENTE] de autorización |
 | **LIC-01** | La licencia Community está **pendiente de revisión**. El archivo `LICENSE` es un borrador provisional, **no autoriza** publicar bajo MIT ni bajo otra licencia y **permanece excluido del repositorio** (ignorado en `.gitignore`; no está en el primer commit). No modificarlo sin autorización. | [APROBADO] regla · licencia [PENDIENTE] |
 | **MIG-01** | Migración física a la raíz oficial: **completada** (bloque PATH-01-M1, 619 archivos verificados con SHA-256, manifiesto histórico en `experiments\05B1\env\migration-manifest-sha256.txt`, no modificar). Las carpetas de origen **no se eliminaron** ni se retiran sin autorización. | [APROBADO] · ejecutada |
 
@@ -39,7 +39,7 @@ Se **conservan localmente** pero no se versionan (están en `.gitignore`):
 `LICENSE` (provisional) · `HANDOFF.md` · `PROJECT_STATUS.md` · `TASKS.md` · `docs/publication-dossier/` · `experiments/` (evidencia, caché y artefactos generados) · `_private/` · `.claude/`.
 Los asistentes siguen usando `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` como estado operativo **local**; no dependen de que existan en el repositorio. `AGENTS.md`, `CLAUDE.md` y `DECISIONS.md` **sí** son candidatos a versionarse.
 
-**Visibilidad del remoto** (`Riuryk90/corporate-editorial-reports`): **Private, confirmada directamente por el propietario.** La verificación técnica mediante API autenticada **todavía no se ha realizado** y los permisos de escritura **no están verificados**. No hay remoto configurado y no se ha hecho ningún push; ambos requieren autorización (GIT-02).
+**Visibilidad del remoto** (`Riuryk90/corporate-editorial-reports`): **Private, confirmada directamente por el propietario.** La verificación técnica mediante API autenticada **todavía no se ha realizado** y los permisos de escritura **no están verificados**. El remoto `origin` está configurado, lo cual no demuestra la visibilidad; cada push nuevo requiere autorización (GIT-02).
 
 ## 4. Decisiones aprobadas (por identificador)
 
@@ -83,8 +83,8 @@ Resumen operativo (expresado en el propio handoff):
 
 Al terminar cada actividad autorizada, actualizar los documentos **locales** (no versionados) `HANDOFF.md` (asistente, actividad, decisiones, cambios, archivos, validaciones, resultados, problemas, pendientes, próximo paso, estado Git, restricciones, costos), `PROJECT_STATUS.md` y `TASKS.md`, y detenerse hasta nueva autorización.
 Una compilación exitosa no equivale a un informe editorial aprobado.
-Esos tres archivos de estado son **locales** (excluidos del repositorio, ver §3.1).
+Esos tres archivos de estado son **locales** (excluidos del repositorio, ver §3.1). Un código de salida `0` del validador tampoco equivale a un informe aprobado.
 
 ## 8. Estructura (dentro de la raíz oficial)
 
-`canonical/` fuentes canónicas · `skills/` empaquetado de la Skill · `engines/` adaptadores de motor · `schemas/` esquemas · `examples/` ejemplos sintéticos · `tests/` pruebas y QA · `tools/` utilidades · `docs/` documentación · `.github/` configuración de GitHub · `experiments/` evidencia experimental (**conservada localmente; excluida de Git y de la distribución**). Salvo `experiments/`, todo es **estructura conceptual** sin implementación funcional.
+`canonical/` fuentes canónicas · `skills/` empaquetado de la Skill · `engines/` adaptadores de motor · `schemas/` esquemas · `examples/` ejemplos sintéticos · `tests/` pruebas y QA · `tools/` utilidades · `docs/` documentación · `.github/` configuración de GitHub · `experiments/` evidencia experimental (**conservada localmente; excluida de Git y de la distribución**). Salvo `experiments/` y el primer componente funcional (FUNC-02: `schemas/report-input.schema.json`, `examples/synthetic-report-input.json`, `tools/validate_input.py`, `tests/test_validate_input.py` y `docs/CONTRACT.md`, **[PROPUESTO]**), todo es **estructura conceptual** sin implementación funcional.
