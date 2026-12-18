@@ -33,14 +33,14 @@ El expediente de publicación (`docs/publication-dossier/`) no forma parte del p
 
 ## Clasificación de contenido (Community / Professional)
 
-Clasificación **propuesta** [PROPUESTO]; ningún archivo se ha movido ni se ha inicializado Git (GIT-02). Excluir de Git no equivale a excluir del empaquetado: el empaquetado necesitará su propia regla de exclusión.
+Clasificación **propuesta** [PROPUESTO]. Estado verificable: la migración de archivos a la raíz oficial está **completada** (PATH-01-M1); Git se inicializó en GIT-02A; el primer commit local se creó en GIT-02B y el segundo en GIT-02C; GIT-02D permanece **pendiente de cierre** hasta que se realice y valide su commit. **No hay remotos configurados ni push realizado.** Excluir de Git no equivale a excluir del empaquetado: el empaquetado necesitará su propia regla de exclusión.
 
 | Clase | Contenido | Tratamiento |
 |---|---|---|
-| Publicable (Community) | `README`, `AGENTS`, `ARCHITECTURE`, `ROADMAP`, `COMPATIBILITY`, `CONTRIBUTING`, `SECURITY`, `CHANGELOG`, `THIRD_PARTY_NOTICES`, `.gitignore`, `.gitattributes`, READMEs de carpetas conceptuales, `docs/README.md`, `docs/EXPERIMENTS.md` | Versionables en el primer commit tras revisión; sin datos confidenciales |
-| Gobernanza compartida | `CLAUDE.md`, `DECISIONS.md` (y `AGENTS.md`) | Versionables en el primer commit; revisar antes de cualquier publicación |
-| Documentación interna local | `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` | **Excluida del primer commit** (`.gitignore`); se conserva localmente |
-| Licencia provisional | `LICENSE` (borrador, LIC-01) | **Excluida del primer commit** (`.gitignore`); Community sin licencia oficial |
+| Publicable (Community) | `README`, `AGENTS`, `ARCHITECTURE`, `ROADMAP`, `COMPATIBILITY`, `CONTRIBUTING`, `SECURITY`, `CHANGELOG`, `THIRD_PARTY_NOTICES`, `.gitignore`, `.gitattributes`, READMEs de carpetas conceptuales, `docs/README.md`, `docs/EXPERIMENTS.md` | Versionados desde el primer commit local (GIT-02B); sin datos confidenciales; aún no publicados |
+| Gobernanza compartida | `CLAUDE.md`, `DECISIONS.md` (y `AGENTS.md`) | Versionados desde el primer commit local (GIT-02B); revisar antes de cualquier publicación |
+| Documentación interna local | `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` | **Excluida del repositorio** (`.gitignore`; ausente de todos los commits); se conserva localmente |
+| Licencia provisional | `LICENSE` (borrador, LIC-01) | **Excluida del repositorio** (`.gitignore`; ausente de todos los commits); Community sin licencia oficial |
 | Evidencia experimental | `experiments\05B1\` (PDF, PNG, logs, QA, manifiestos, scripts, datos sintéticos) | Conservada localmente; excluida de Git (`/experiments/`) y de la distribución. Candidatos a versionar en el futuro (decisión del propietario): scripts y datos sintéticos reproducibles, nunca PDFs/PNG/logs generados |
 | Información confidencial | Titularidad, informes originales, rutas de usuario, credenciales | **Fuera de Git**; destino futuro `_private\` (no creada). No escribirla en documentos versionables |
 | Material de terceros | Caché de Tectonic (`experiments\05B1\tectonic-cache`, 501 archivos), binario de Tectonic, fuentes del sistema Noto Sans y DejaVu Sans | **Nunca versionar**. Licencias **no verificadas**; ver `THIRD_PARTY_NOTICES.md` (pendiente de revisión) |
