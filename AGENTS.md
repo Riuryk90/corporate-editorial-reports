@@ -28,18 +28,18 @@ Resultados de verificación: solo **PASS / FAIL / BLOCKED / NOT TESTED / N/A**. 
 | ID | Regla | Estado |
 |---|---|---|
 | **PATH-01** | La **única raíz oficial** es `C:\Proyectos\Corporate Editorial Reports Skill`. Ningún agente crea nuevas raíces de trabajo, repositorios paralelos ni directorios experimentales externos sin autorización explícita del propietario. Experimentos: `experiments\` dentro de la raíz. Contenido privado futuro: `_private\` dentro de la raíz. | [APROBADO] |
-| **GIT-01** | Identidad de commits: autor **`Riuryk90`**; correo **privado `noreply` de GitHub** de la cuenta del propietario. Valor exacto del correo **aún no confirmado ni configurado**; no inventarlo ni modificar la configuración global de Git. **Prohibido añadir trailers automáticos `Co-Authored-By`** (de ningún asistente). | [APROBADO] regla y autor · correo [PENDIENTE] |
-| **GIT-02** | `git init`, `git add`, el primer commit y cualquier push **no están autorizados todavía**. Requieren autorizaciones separadas. | [PENDIENTE] de autorización |
-| **LIC-01** | La licencia Community está **pendiente de revisión**. El archivo `LICENSE` es un borrador provisional, **no autoriza** publicar bajo MIT ni bajo otra licencia y **queda excluido del primer commit** (ignorado en `.gitignore`). No modificarlo sin autorización. | [APROBADO] regla · licencia [PENDIENTE] |
+| **GIT-01** | Identidad de commits: autor y committer **`Riuryk90`**; correo **privado `noreply` de GitHub** de la cuenta del propietario, **confirmado por el propietario** y configurado **solo a nivel local** del repositorio (la configuración global de Git no se modifica). **Prohibido añadir trailers `Co-Authored-By`** (de ningún asistente) o cualquier otro trailer automático. | [APROBADO] · configurada y comprobada |
+| **GIT-02** | **Estado:** repositorio Git local **inicializado** (rama `main`, SHA-1) y **primer commit local completado** (`daa10d2e141daf78937922470d4f4594ce893d15`). **Sin remoto y sin push.** Cada commit nuevo, la configuración de remoto y cualquier push **requieren autorización explícita y separada del propietario**. Nunca `git add .`: listas explícitas de archivos. | [APROBADO] hasta el primer commit · resto [PENDIENTE] de autorización |
+| **LIC-01** | La licencia Community está **pendiente de revisión**. El archivo `LICENSE` es un borrador provisional, **no autoriza** publicar bajo MIT ni bajo otra licencia y **permanece excluido del repositorio** (ignorado en `.gitignore`; no está en el primer commit). No modificarlo sin autorización. | [APROBADO] regla · licencia [PENDIENTE] |
 | **MIG-01** | Migración física a la raíz oficial: **completada** (bloque PATH-01-M1, 619 archivos verificados con SHA-256, manifiesto histórico en `experiments\05B1\env\migration-manifest-sha256.txt`, no modificar). Las carpetas de origen **no se eliminaron** ni se retiran sin autorización. | [APROBADO] · ejecutada |
 
-### 3.1 Exclusiones del primer commit (decisión del propietario, bloque GIT-01A)
+### 3.1 Exclusiones del repositorio (decisión del propietario, bloque GIT-01A; vigentes tras el primer commit)
 
-Se **conservan localmente** pero no se versionan en el primer commit (están en `.gitignore`):
+Se **conservan localmente** pero no se versionan (están en `.gitignore`):
 `LICENSE` (provisional) · `HANDOFF.md` · `PROJECT_STATUS.md` · `TASKS.md` · `docs/publication-dossier/` · `experiments/` (evidencia, caché y artefactos generados) · `_private/` · `.claude/`.
 Los asistentes siguen usando `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` como estado operativo **local**; no dependen de que existan en el repositorio. `AGENTS.md`, `CLAUDE.md` y `DECISIONS.md` **sí** son candidatos a versionarse.
 
-**Visibilidad del remoto** (`Riuryk90/corporate-editorial-reports`): **Private, confirmada directamente por el propietario.** La verificación técnica mediante API autenticada **todavía no se ha realizado** y los permisos de escritura **no están verificados**. El primer commit y cualquier push siguen pendientes de autorización (GIT-02).
+**Visibilidad del remoto** (`Riuryk90/corporate-editorial-reports`): **Private, confirmada directamente por el propietario.** La verificación técnica mediante API autenticada **todavía no se ha realizado** y los permisos de escritura **no están verificados**. No hay remoto configurado y no se ha hecho ningún push; ambos requieren autorización (GIT-02).
 
 ## 4. Decisiones aprobadas (por identificador)
 
@@ -64,7 +64,7 @@ Resumen operativo (expresado en el propio handoff):
 2. No instalar dependencias ni descargar paquetes o binarios.
 3. No implementar la Skill definitiva ni seleccionar el motor PDF definitivo.
 4. No publicar repositorios; no crear el repositorio Professional.
-5. **No ejecutar `git init`, `git add`, `git commit` ni `git push`** sin autorización posterior del propietario (GIT-02). Nunca `git add .`: usar listas explícitas de archivos.
+5. **No ejecutar nuevos `git add` ni `git commit`, no configurar remotos y no ejecutar `git push`, `fetch` ni `pull`** sin autorización explícita y posterior del propietario (GIT-02). Nunca `git add .`: usar listas explícitas de archivos. Sin `--amend`, `rebase` ni reescritura de historial.
 6. No usar APIs facturables, no comprar créditos, no activar consumo de pago. **Costo variable adicional obligatorio: USD 0.** Ante cualquier duda de cobro, detenerse y consultar.
 7. No utilizar documentos confidenciales en pruebas; usar solo datos sintéticos, rotulados como ficticios.
 8. No presentar solicitudes a directorios ni declarar compatibilidad con un host sin validación.
@@ -75,7 +75,7 @@ Resumen operativo (expresado en el propio handoff):
 
 - No incluir en este repositorio componentes propietarios, licencias comerciales, claves, secretos ni código de Professional/Studio/Teams.
 - No implementar pagos, servidores de licencias, DRM ni servicios remotos.
-- Documentación administrativa **confidencial**: fuera de Git. Destino futuro: `_private\` en la raíz oficial (**no creada**; ya ignorada en `.gitignore`). El expediente `docs/publication-dossier/` también queda fuera del primer commit.
+- Documentación administrativa **confidencial**: fuera de Git. Destino futuro: `_private\` en la raíz oficial (**no creada**; ya ignorada en `.gitignore`). El expediente `docs/publication-dossier/` también queda fuera del repositorio.
 - Todo archivo versionable debe poder ser público algún día: **no escribir en él nada confidencial** (titularidad, rutas de usuario, credenciales, información de terceros).
 - Clasificación de contenido (publicable / interno / evidencia experimental / confidencial / terceros / futuro Professional): ver `ARCHITECTURE.md`.
 
@@ -83,7 +83,7 @@ Resumen operativo (expresado en el propio handoff):
 
 Al terminar cada actividad autorizada, actualizar los documentos **locales** (no versionados) `HANDOFF.md` (asistente, actividad, decisiones, cambios, archivos, validaciones, resultados, problemas, pendientes, próximo paso, estado Git, restricciones, costos), `PROJECT_STATUS.md` y `TASKS.md`, y detenerse hasta nueva autorización.
 Una compilación exitosa no equivale a un informe editorial aprobado.
-Esos tres archivos de estado son **locales** (excluidos del primer commit, ver §3.1).
+Esos tres archivos de estado son **locales** (excluidos del repositorio, ver §3.1).
 
 ## 8. Estructura (dentro de la raíz oficial)
 

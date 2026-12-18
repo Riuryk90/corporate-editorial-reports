@@ -42,14 +42,19 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 | ID | Regla | Estado | Fecha |
 |---|---|---|---|
 | PATH-01 | Única raíz oficial `C:\Proyectos\Corporate Editorial Reports Skill`; no crear raíces, repositorios paralelos ni directorios experimentales externos sin autorización. | [APROBADO] | 2026-12-17 |
-| GIT-01 | Commits con el correo privado `noreply` de GitHub de la cuenta del propietario. Valor **no confirmado ni configurado**; no inventarlo; no tocar la configuración global. Ampliada en GIT-01A: **autor `Riuryk90`**; **sin trailers automáticos `Co-Authored-By`**. | [APROBADO] regla y autor · correo [PENDIENTE] | 2026-12-17 |
-| GIT-02 | `git init`, commits y push **no autorizados todavía**; requieren autorización explícita y separada. | [PENDIENTE] de autorización | 2026-12-17 |
-| LIC-01 | Licencia Community pendiente de revisión; `LICENSE` es borrador provisional, no autoriza publicar bajo MIT y **no se versiona en el primer commit**. Community **no está oficialmente licenciada bajo MIT**. No modificar el borrador. | [APROBADO] regla · licencia [PENDIENTE] | 2026-12-17 |
+| GIT-01 | Commits con el correo privado `noreply` de GitHub de la cuenta del propietario; no tocar la configuración global. Ampliada en GIT-01A: **autor `Riuryk90`**; **sin trailers automáticos `Co-Authored-By`**. Actualizada en GIT-02B: correo **confirmado por el propietario** y configurado a nivel **local**. | [APROBADO] · configurada y comprobada | 2026-12-17 |
+| GIT-02 | `git init` y primer commit local **ejecutados** (GIT-02A, GIT-02B). Cada commit nuevo, el remoto y cualquier push **requieren autorización explícita y separada**. | [APROBADO] hasta el primer commit · resto [PENDIENTE] de autorización | 2026-12-17 / 2026-12-18 |
+| LIC-01 | Licencia Community pendiente de revisión; `LICENSE` es borrador provisional, no autoriza publicar bajo MIT y **no está versionado** (ignorado; ausente del primer commit). Community **no está oficialmente licenciada bajo MIT**. No modificar el borrador. | [APROBADO] regla · licencia [PENDIENTE] | 2026-12-17 |
 | MIG-01 | Alcance original: solo preflight y planificación. Migración física **ejecutada y verificada** en PATH-01-M1 bajo autorización expresa y separada (619/619 archivos con SHA-256; manifiesto histórico en `experiments\05B1\env\migration-manifest-sha256.txt`, **no modificar**). Carpetas de origen (obsoletas, **no operativas**): `C:\Proyectos\Corporate_Editorial_Reports` y `C:\Proyectos\Corporate_Editorial_Reports_Experiments`; **no eliminadas**, retiro sujeto a autorización. | [APROBADO] · ejecutada | 2026-12-17 |
 | M2-DOC | Saneamiento documental autorizado (PATH-01-M2): corregir rutas, gobernanza y estado sin reconstruir información no verificada. | [APROBADO] · ejecutada | 2026-12-17 |
-| GIT-01A-EXCL | **Exclusiones del primer commit**: `LICENSE` (provisional), `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` (completo), `experiments/` (evidencia, caché y artefactos), `_private/`, `.claude/`. Se conservan localmente; quedan en `.gitignore`. `AGENTS.md`, `CLAUDE.md` y `DECISIONS.md` **no** se excluyen. | [APROBADO] | 2026-12-17 |
+| GIT-01A-EXCL | **Exclusiones del repositorio (primer commit y siguientes)**: `LICENSE` (provisional), `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` (completo), `experiments/` (evidencia, caché y artefactos), `_private/`, `.claude/`. Se conservan localmente; quedan en `.gitignore`. `AGENTS.md`, `CLAUDE.md` y `DECISIONS.md` **no** se excluyen. | [APROBADO] | 2026-12-17 |
 | GIT-01A-LF | Política de saltos de línea LF para texto (`.gitattributes`); binarios sin conversión. | [APROBADO] | 2026-12-17 |
-| GIT-01A-VIS | Visibilidad **Private** de `Riuryk90/corporate-editorial-reports` **confirmada directamente por el propietario**. Verificación técnica mediante API autenticada **no realizada**; permisos de escritura **no verificados**. No hacer push sin autorización (GIT-02). | [APROBADO] · verificación técnica [PENDIENTE] | 2026-12-17 |
+| GIT-01A-VIS | Visibilidad **Private** de `Riuryk90/corporate-editorial-reports` **confirmada por el propietario**. Verificación técnica mediante API autenticada **no realizada**; permisos de escritura **no verificados**. No hacer push sin autorización (GIT-02). | [APROBADO] · verificación técnica [PENDIENTE] | 2026-12-17 |
+| GIT-02A | Evidencia: `git init -b main --object-format=sha1` solo en la raíz oficial; rama `main`, formato SHA-1, 0 commits, 0 remotos. `git check-ignore -v` confirmó la exclusión de `LICENSE`, `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` y los 592 archivos de `experiments/`; `git add -n` propuso exactamente los 23 candidatos. | [APROBADO] · ejecutada | 2026-12-18 |
+| GIT-02B | Evidencia: identidad **local** `Riuryk90` + correo `noreply` confirmado por el propietario (configuración global sin cambios); staging explícito de 23 archivos; validaciones previas (`diff --cached --check`, `ls-files --eol`, barrido de secretos) sin hallazgos; primer commit local `daa10d2e141daf78937922470d4f4594ce893d15` (árbol `36fb4774f8e1a939207128af3db2efa4ed4db02f`), sin trailers, `git fsck --full` limpio. | [APROBADO] · ejecutada | 2026-12-18 |
+| GIT-02C | Segundo commit local exclusivamente documental que sincroniza `CHANGELOG`, `README`, `AGENTS` y `DECISIONS` con el estado real. No reescribe el primer commit; sin trailers; sin remoto ni push. | [APROBADO] · ejecución en este commit | 2026-12-18 |
+
+**Resumen de estado (GIT-02C).** Identidad Git local: configurada y comprobada. Correo `noreply`: confirmado por el propietario. GitHub Private: confirmado por el propietario. Verificación autenticada de permisos de escritura: **pendiente**. Remoto: **no configurado**. Push: **no autorizado**. LIC-01: **pendiente**.
 
 ## D. Pendientes de decisión
 
@@ -57,8 +62,8 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 - Identidad gráfica definitiva. [PENDIENTE]
 - Licencia Community definitiva y titular legal del copyright (LIC-01). [PENDIENTE]
 - Licencia propietaria de Professional. [PENDIENTE]
-- Correo `noreply` exacto para los commits (GIT-01; el autor `Riuryk90` ya está decidido). [PENDIENTE]
-- Autorización de `git init` y primer commit (GIT-02). [PENDIENTE]
+- Configuración del remoto `origin` y autorización del primer push (GIT-02). [PENDIENTE]
+- Verificación autenticada de la visibilidad y de los permisos de escritura del repositorio GitHub. [PENDIENTE]
 - Canal de reporte de vulnerabilidades (`SECURITY.md`). [PENDIENTE]
 - Política del caché experimental (conservar o regenerar) y qué fuentes sintéticas se versionarían en el futuro. [PENDIENTE]
 - Retiro de las carpetas de origen de la migración. [PENDIENTE]

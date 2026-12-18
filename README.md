@@ -22,11 +22,19 @@ Corporate Editorial Reports (nombre técnico provisional: `editorial-report-buil
 
 - Skill instalable, motor PDF seleccionado, adaptador de diagramas, paquetes por host, ejemplos finales.
 - Declaración de compatibilidad con ningún host (ver `COMPATIBILITY.md`).
-- Repositorio Git local inicializado (GIT-02).
+- Remoto configurado, push ni publicación: **no hay remoto y no se ha hecho ningún push**. La Skill no está publicada, terminada ni disponible para instalación.
+
+## Estado de Git
+
+- Repositorio Git **local inicializado**, rama `main`, objetos SHA-1.
+- **Primer commit local completado** (`daa10d2e141daf78937922470d4f4594ce893d15`).
+- Identidad de commits: autor `Riuryk90` y correo privado `noreply` de GitHub, **confirmado por el propietario**. Sin trailers `Co-Authored-By`.
+- Los documentos internos de estado (`HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`), el expediente de publicación, el borrador de licencia y `experiments/` están **excluidos** del repositorio.
+- **Sin remoto configurado y sin push.** Nuevos commits y cualquier push requieren autorización explícita del propietario.
 
 ## Visibilidad y licencia
 
-Repositorio remoto `Riuryk90/corporate-editorial-reports`: visibilidad **Private, confirmada directamente por el propietario**. La verificación técnica mediante API autenticada todavía no se ha realizado y los permisos de escritura no están verificados. El primer commit y cualquier push siguen pendientes de autorización.
+Repositorio GitHub `Riuryk90/corporate-editorial-reports`: visibilidad **Private, confirmada por el propietario**. La verificación técnica mediante API autenticada todavía no se ha realizado y los permisos de escritura no están verificados.
 
 **Licencia:** Community **no está licenciada oficialmente** (ni bajo MIT ni bajo otra licencia). La licencia definitiva está pendiente de revisión del propietario (LIC-01). Existe un borrador provisional local que **no se incluye** en el repositorio y no autoriza ningún uso ni publicación. Hasta que se decida, rigen los derechos reservados por defecto.
 
