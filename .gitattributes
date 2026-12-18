@@ -1,0 +1,46 @@
+# Política de saltos de línea: LF en el repositorio y en la copia de trabajo.
+# `eol=lf` prevalece sobre core.autocrlf del sistema.
+* text=auto eol=lf
+
+# Texto explícito (LF)
+*.md   text eol=lf
+*.txt  text eol=lf
+*.json text eol=lf
+*.yml  text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.py   text eol=lf
+*.tex  text eol=lf
+*.sty  text eol=lf
+*.svg  text eol=lf
+*.html text eol=lf
+*.css  text eol=lf
+*.js   text eol=lf
+*.ps1  text eol=lf
+*.sh   text eol=lf
+.gitignore     text eol=lf
+.gitattributes text eol=lf
+LICENSE        text eol=lf
+
+# Scripts de Windows que requieren CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binarios: sin conversión de saltos de línea ni diffs de texto
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.otf  binary
+*.ttf  binary
+*.woff binary
+*.woff2 binary
+*.pfb  binary
+*.tfm  binary
+*.fmt  binary
+*.zip  binary
+*.tar  binary
+*.gz   binary
