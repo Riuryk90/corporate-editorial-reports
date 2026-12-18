@@ -1,0 +1,717 @@
+{
+  "engine": {
+    "name": "evidence-ledger",
+    "version": "0.1.0"
+  },
+  "contract": {
+    "name": "report-input",
+    "version": "0.1"
+  },
+  "status": "ok",
+  "conventions": {
+    "operand_order": {
+      "source": "FUNC-03; no definido por el contrato report-input v0.1; no se infiere de etiquetas, períodos ni ejemplos: se usa la posición en `inputs`",
+      "operations": {
+        "delta": {
+          "ordered": true,
+          "roles": [
+            "reference",
+            "current"
+          ]
+        },
+        "delta_pp": {
+          "ordered": true,
+          "roles": [
+            "reference",
+            "current"
+          ]
+        },
+        "mean": {
+          "ordered": false,
+          "roles": []
+        },
+        "pct_change": {
+          "ordered": true,
+          "roles": [
+            "reference",
+            "current"
+          ]
+        },
+        "ratio": {
+          "ordered": true,
+          "roles": [
+            "numerator",
+            "denominator"
+          ]
+        },
+        "sum": {
+          "ordered": false,
+          "roles": []
+        }
+      }
+    },
+    "rounding": {
+      "mode": "ROUND_HALF_UP",
+      "internal_significant_digits": 80,
+      "computed_decimals_shown": 12,
+      "max_declared_decimals": 40,
+      "note": "`computed` es el cálculo redondeado a `computed_decimals_shown` decimales solo si `precision.computed_exact` es false; el redondeo de comparación usa los decimales declarados"
+    }
+  },
+  "input_validation": {
+    "validator": {
+      "name": "report-input-validator",
+      "version": "0.1.0"
+    },
+    "structure": {
+      "valid": true,
+      "errors": 0,
+      "warnings": 3,
+      "infos": 9
+    },
+    "delivery_readiness": {
+      "state": "pending_actions",
+      "approved": false,
+      "blocking_codes": [
+        "CLM-REVIEW-PENDING",
+        "DEC-PENDING"
+      ]
+    },
+    "note": "El libro no aprueba informes ni altera la preparación para entrega calculada por el validador."
+  },
+  "summary": {
+    "elements": {
+      "source": 2,
+      "reference": 1,
+      "data": 6,
+      "derivation": 2,
+      "claim": 4
+    },
+    "by_traceability_status": {
+      "DECLARED": 2,
+      "TRACEABLE": 11,
+      "VERIFIED": 0,
+      "INSUFFICIENT": 0,
+      "CONFLICTING": 0,
+      "PENDING": 2
+    },
+    "by_calculation_status": {
+      "EXACT_MATCH": 1,
+      "ROUNDED_MATCH": 1,
+      "MISMATCH": 0,
+      "NOT_CALCULABLE": 0,
+      "NOT_COMPARED": 0,
+      "NOT_APPLICABLE": 13
+    },
+    "evidence_verification": {
+      "performed": false,
+      "verified_elements": 0,
+      "note": "No existe ningún mecanismo implementado para verificar fuentes, datos ni afirmaciones; el recálculo de una derivación solo comprueba su aritmética."
+    },
+    "findings": {
+      "ERROR": 0,
+      "WARNING": 2,
+      "INFO": 4
+    },
+    "pending_actions": 2,
+    "all_claims_traceable": false
+  },
+  "elements": [
+    {
+      "id": "S-01",
+      "kind": "source",
+      "subtype": "spreadsheet",
+      "path": "$.sources[0]",
+      "depends_on": [],
+      "used_by": [
+        "R-01",
+        "D-01",
+        "D-02",
+        "D-03",
+        "D-04",
+        "D-06"
+      ],
+      "traceability_status": "DECLARED",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 0
+    },
+    {
+      "id": "S-02",
+      "kind": "source",
+      "subtype": "document",
+      "path": "$.sources[1]",
+      "depends_on": [],
+      "used_by": [
+        "D-05"
+      ],
+      "traceability_status": "DECLARED",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 0
+    },
+    {
+      "id": "R-01",
+      "kind": "reference",
+      "subtype": null,
+      "path": "$.references[0]",
+      "depends_on": [
+        "S-01"
+      ],
+      "used_by": [
+        "C-01"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "D-01",
+      "kind": "data",
+      "subtype": "indicator",
+      "path": "$.data[0]",
+      "depends_on": [
+        "S-01"
+      ],
+      "used_by": [
+        "V-01",
+        "C-01"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "D-02",
+      "kind": "data",
+      "subtype": "indicator",
+      "path": "$.data[1]",
+      "depends_on": [
+        "S-01"
+      ],
+      "used_by": [
+        "V-01",
+        "C-01"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "D-03",
+      "kind": "data",
+      "subtype": "indicator",
+      "path": "$.data[2]",
+      "depends_on": [
+        "S-01"
+      ],
+      "used_by": [
+        "V-02",
+        "C-02"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "D-04",
+      "kind": "data",
+      "subtype": "indicator",
+      "path": "$.data[3]",
+      "depends_on": [
+        "S-01"
+      ],
+      "used_by": [
+        "V-02",
+        "C-02"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "D-05",
+      "kind": "data",
+      "subtype": "indicator",
+      "path": "$.data[4]",
+      "depends_on": [
+        "S-02"
+      ],
+      "used_by": [],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "D-06",
+      "kind": "data",
+      "subtype": "version",
+      "path": "$.data[5]",
+      "depends_on": [
+        "S-01"
+      ],
+      "used_by": [],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 1
+    },
+    {
+      "id": "V-01",
+      "kind": "derivation",
+      "subtype": "pct_change",
+      "path": "$.derivations[0]",
+      "depends_on": [
+        "D-01",
+        "D-02"
+      ],
+      "used_by": [
+        "C-01"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [
+        "EVL-CALC-ROUNDED-MATCH"
+      ],
+      "calculation_status": "ROUNDED_MATCH",
+      "upstream_count": 3
+    },
+    {
+      "id": "V-02",
+      "kind": "derivation",
+      "subtype": "delta_pp",
+      "path": "$.derivations[1]",
+      "depends_on": [
+        "D-03",
+        "D-04"
+      ],
+      "used_by": [
+        "C-02"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "EXACT_MATCH",
+      "upstream_count": 3
+    },
+    {
+      "id": "C-01",
+      "kind": "claim",
+      "subtype": "fact",
+      "path": "$.claims[0]",
+      "depends_on": [
+        "D-01",
+        "D-02",
+        "R-01",
+        "V-01"
+      ],
+      "used_by": [
+        "C-03"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 5,
+      "review_status": "pending"
+    },
+    {
+      "id": "C-02",
+      "kind": "claim",
+      "subtype": "fact",
+      "path": "$.claims[1]",
+      "depends_on": [
+        "D-03",
+        "D-04",
+        "V-02"
+      ],
+      "used_by": [
+        "C-03"
+      ],
+      "traceability_status": "TRACEABLE",
+      "status_reasons": [],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 4,
+      "review_status": "pending"
+    },
+    {
+      "id": "C-03",
+      "kind": "claim",
+      "subtype": "interpretation",
+      "path": "$.claims[2]",
+      "depends_on": [
+        "C-01",
+        "C-02"
+      ],
+      "used_by": [
+        "C-04"
+      ],
+      "traceability_status": "PENDING",
+      "status_reasons": [
+        "EVL-REVIEW-PENDING"
+      ],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 10,
+      "review_status": "pending"
+    },
+    {
+      "id": "C-04",
+      "kind": "claim",
+      "subtype": "recommendation",
+      "path": "$.claims[3]",
+      "depends_on": [
+        "C-03"
+      ],
+      "used_by": [],
+      "traceability_status": "PENDING",
+      "status_reasons": [
+        "EVL-DEP-PENDING",
+        "EVL-REVIEW-PENDING"
+      ],
+      "calculation_status": "NOT_APPLICABLE",
+      "upstream_count": 11,
+      "review_status": "pending"
+    }
+  ],
+  "relations": [
+    {
+      "from": "R-01",
+      "to": "S-01",
+      "type": "reference.source",
+      "position": 0
+    },
+    {
+      "from": "D-01",
+      "to": "S-01",
+      "type": "data.source",
+      "position": 0
+    },
+    {
+      "from": "D-02",
+      "to": "S-01",
+      "type": "data.source",
+      "position": 0
+    },
+    {
+      "from": "D-03",
+      "to": "S-01",
+      "type": "data.source",
+      "position": 0
+    },
+    {
+      "from": "D-04",
+      "to": "S-01",
+      "type": "data.source",
+      "position": 0
+    },
+    {
+      "from": "D-05",
+      "to": "S-02",
+      "type": "data.source",
+      "position": 0
+    },
+    {
+      "from": "D-06",
+      "to": "S-01",
+      "type": "data.source",
+      "position": 0
+    },
+    {
+      "from": "V-01",
+      "to": "D-01",
+      "type": "derivation.input",
+      "position": 0
+    },
+    {
+      "from": "V-01",
+      "to": "D-02",
+      "type": "derivation.input",
+      "position": 1
+    },
+    {
+      "from": "V-02",
+      "to": "D-03",
+      "type": "derivation.input",
+      "position": 0
+    },
+    {
+      "from": "V-02",
+      "to": "D-04",
+      "type": "derivation.input",
+      "position": 1
+    },
+    {
+      "from": "C-01",
+      "to": "D-01",
+      "type": "claim.data",
+      "position": 0
+    },
+    {
+      "from": "C-01",
+      "to": "D-02",
+      "type": "claim.data",
+      "position": 1
+    },
+    {
+      "from": "C-01",
+      "to": "R-01",
+      "type": "claim.reference",
+      "position": 0
+    },
+    {
+      "from": "C-01",
+      "to": "V-01",
+      "type": "claim.derivation",
+      "position": 0
+    },
+    {
+      "from": "C-02",
+      "to": "D-03",
+      "type": "claim.data",
+      "position": 0
+    },
+    {
+      "from": "C-02",
+      "to": "D-04",
+      "type": "claim.data",
+      "position": 1
+    },
+    {
+      "from": "C-02",
+      "to": "V-02",
+      "type": "claim.derivation",
+      "position": 0
+    },
+    {
+      "from": "C-03",
+      "to": "C-01",
+      "type": "claim.supports",
+      "position": 0
+    },
+    {
+      "from": "C-03",
+      "to": "C-02",
+      "type": "claim.supports",
+      "position": 1
+    },
+    {
+      "from": "C-04",
+      "to": "C-03",
+      "type": "claim.supports",
+      "position": 0
+    }
+  ],
+  "derivations": [
+    {
+      "id": "V-01",
+      "op": "pct_change",
+      "inputs": [
+        {
+          "id": "D-01",
+          "role": "reference",
+          "value": "84",
+          "unit": "MUSD"
+        },
+        {
+          "id": "D-02",
+          "role": "current",
+          "value": "91.5",
+          "unit": "MUSD"
+        }
+      ],
+      "formula": "(actual − referencia) / referencia × 100",
+      "unit": "%",
+      "calculation_status": "ROUNDED_MATCH",
+      "reason": null,
+      "computed": "8.928571428571",
+      "declared": "8.9",
+      "computed_rounded_for_comparison": "8.9",
+      "exact_match": false,
+      "rounded_match": true,
+      "difference": "0.028571428571",
+      "difference_after_rounding": "0",
+      "precision": {
+        "computed_exact": false,
+        "computed_decimals_shown": 12,
+        "computed_rounding": "ROUND_HALF_UP",
+        "internal_significant_digits": 80,
+        "declared_decimals": 1,
+        "comparison_rounding": "ROUND_HALF_UP"
+      }
+    },
+    {
+      "id": "V-02",
+      "op": "delta_pp",
+      "inputs": [
+        {
+          "id": "D-03",
+          "role": "reference",
+          "value": "5.8",
+          "unit": "%"
+        },
+        {
+          "id": "D-04",
+          "role": "current",
+          "value": "5.1",
+          "unit": "%"
+        }
+      ],
+      "formula": "actual − referencia (puntos porcentuales)",
+      "unit": "pp",
+      "calculation_status": "EXACT_MATCH",
+      "reason": null,
+      "computed": "-0.7",
+      "declared": "-0.7",
+      "computed_rounded_for_comparison": "-0.7",
+      "exact_match": true,
+      "rounded_match": true,
+      "difference": "0",
+      "difference_after_rounding": "0",
+      "precision": {
+        "computed_exact": true,
+        "computed_decimals_shown": 12,
+        "computed_rounding": null,
+        "internal_significant_digits": 80,
+        "declared_decimals": 1,
+        "comparison_rounding": "ROUND_HALF_UP"
+      }
+    }
+  ],
+  "findings": [
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "severity": "WARNING",
+      "path": "$.claims[2]",
+      "element_id": "C-03",
+      "message": "La afirmación «C-03» (interpretation) espera revisión humana.",
+      "action_required": true
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "severity": "WARNING",
+      "path": "$.claims[3]",
+      "element_id": "C-04",
+      "message": "La afirmación «C-04» (recommendation) espera revisión humana.",
+      "action_required": true
+    },
+    {
+      "code": "EVL-NO-SOURCE-VERIFICATION",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "Ninguna fuente se abrió ni se comprobó: no hay verificación de evidencia; el recálculo de derivaciones no la sustituye.",
+      "action_required": false
+    },
+    {
+      "code": "EVL-CLAIM-TEXT-NOT-CHECKED",
+      "severity": "INFO",
+      "path": "$.claims",
+      "element_id": null,
+      "message": "El texto de las afirmaciones no se compara con las cifras: solo se resuelve su cadena de respaldo.",
+      "action_required": false
+    },
+    {
+      "code": "EVL-ORDER-CONVENTION",
+      "severity": "INFO",
+      "path": "$.derivations",
+      "element_id": null,
+      "message": "El orden de los operandos sigue la convención de FUNC-03 (ver `conventions`): el contrato no la define y no se infiere de etiquetas ni períodos.",
+      "action_required": false
+    },
+    {
+      "code": "EVL-CALC-ROUNDED-MATCH",
+      "severity": "INFO",
+      "path": "$.derivations[0]",
+      "element_id": "V-01",
+      "message": "La derivación «V-01» coincide con lo declarado solo tras redondear el cálculo a 1 decimales: no es una igualdad exacta.",
+      "action_required": false
+    }
+  ],
+  "traceability": {
+    "by_status": {
+      "DECLARED": [
+        "S-01",
+        "S-02"
+      ],
+      "TRACEABLE": [
+        "C-01",
+        "C-02",
+        "D-01",
+        "D-02",
+        "D-03",
+        "D-04",
+        "D-05",
+        "D-06",
+        "R-01",
+        "V-01",
+        "V-02"
+      ],
+      "VERIFIED": [],
+      "INSUFFICIENT": [],
+      "CONFLICTING": [],
+      "PENDING": [
+        "C-03",
+        "C-04"
+      ]
+    },
+    "counts_by_kind": {
+      "source": {
+        "DECLARED": 2,
+        "TRACEABLE": 0,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 0
+      },
+      "reference": {
+        "DECLARED": 0,
+        "TRACEABLE": 1,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 0
+      },
+      "data": {
+        "DECLARED": 0,
+        "TRACEABLE": 6,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 0
+      },
+      "derivation": {
+        "DECLARED": 0,
+        "TRACEABLE": 2,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 0
+      },
+      "claim": {
+        "DECLARED": 0,
+        "TRACEABLE": 2,
+        "VERIFIED": 0,
+        "INSUFFICIENT": 0,
+        "CONFLICTING": 0,
+        "PENDING": 2
+      }
+    }
+  },
+  "pending_actions": [
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "element_id": "C-03",
+      "path": "$.claims[2]",
+      "action": "Revisar y confirmar o rechazar la afirmación."
+    },
+    {
+      "code": "EVL-REVIEW-PENDING",
+      "element_id": "C-04",
+      "path": "$.claims[3]",
+      "action": "Revisar y confirmar o rechazar la afirmación."
+    }
+  ]
+}
