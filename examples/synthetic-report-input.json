@@ -1,0 +1,107 @@
+{
+  "schema_version": "0.1",
+  "report": {
+    "id": "demo-informe-trimestral-2026",
+    "title": "Informe de desempeño 2026 (EJEMPLO FICTICIO)",
+    "organization": "Empresa Ficticia Demo S.A. (FICTICIA)",
+    "audience": "Comité de dirección (ficticio)",
+    "purpose": "Resumir el desempeño de 2026 frente a 2025 con datos sintéticos.",
+    "period": { "start": "2026-01-01", "end": "2026-12-31", "label": "Ejercicio 2026" },
+    "confidentiality": "internal",
+    "synthetic": true
+  },
+  "request": {
+    "instructions": "Prepara un informe ejecutivo breve para el comité con los resultados de 2026 frente a 2025 y una recomendación. TODOS LOS DATOS DE ESTE EJEMPLO SON FICTICIOS."
+  },
+  "locale": { "language": "es" },
+  "sources": [
+    {
+      "id": "S-01",
+      "kind": "spreadsheet",
+      "title": "Hoja de resultados anuales (ficticia)",
+      "locator": "synthetic://demo/resultados-anuales",
+      "provenance": { "publisher": "Empresa Ficticia Demo S.A.", "origin": "Dato sintético generado para pruebas" },
+      "date": "2027-01-15",
+      "permissions": { "internal_analysis": "granted", "excerpt_inclusion": "granted", "redistribution": "denied" },
+      "usage_basis": "Datos sintéticos creados para este repositorio; sin restricciones de terceros.",
+      "sensitivity": "synthetic"
+    },
+    {
+      "id": "S-02",
+      "kind": "document",
+      "title": "Nota interna de satisfacción (ficticia)",
+      "locator": "synthetic://demo/nota-satisfaccion",
+      "provenance": { "origin": "Dato sintético generado para pruebas" },
+      "date": "2027-01-20",
+      "permissions": { "internal_analysis": "granted" },
+      "usage_basis": "Datos sintéticos creados para este repositorio.",
+      "sensitivity": "synthetic"
+    }
+  ],
+  "data": [
+    { "id": "D-01", "source_id": "S-01", "label": "Ingresos 2025", "value": 84.0, "unit": "MUSD", "period": "2025", "kind": "measured" },
+    { "id": "D-02", "source_id": "S-01", "label": "Ingresos 2026", "value": 91.5, "unit": "MUSD", "period": "2026", "kind": "measured" },
+    { "id": "D-03", "source_id": "S-01", "label": "Abandono 2025", "value": 5.8, "unit": "%", "period": "2025", "kind": "measured" },
+    { "id": "D-04", "source_id": "S-01", "label": "Abandono 2026", "value": 5.1, "unit": "%", "period": "2026", "kind": "measured" },
+    { "id": "D-05", "source_id": "S-02", "label": "Satisfacción 2026", "value": 8.2, "unit": "puntos (0-10)", "period": "2026", "kind": "measured" },
+    { "id": "D-06", "source_id": "S-01", "label": "Versión del conjunto de datos", "value": "v3", "role": "version" }
+  ],
+  "references": [
+    { "id": "R-01", "source_id": "S-01", "locator": "hoja «Ingresos», filas 2-3", "note": "Valores anuales de ingresos." }
+  ],
+  "derivations": [
+    { "id": "V-01", "op": "pct_change", "inputs": ["D-01", "D-02"], "declared_result": 8.9 },
+    { "id": "V-02", "op": "delta_pp", "inputs": ["D-03", "D-04"], "declared_result": -0.7 }
+  ],
+  "claims": [
+    {
+      "id": "C-01",
+      "text": "Los ingresos crecieron 8,9 % en 2026 (dato ficticio).",
+      "type": "fact",
+      "data_refs": ["D-01", "D-02"],
+      "reference_ids": ["R-01"],
+      "derivation_ids": ["V-01"]
+    },
+    {
+      "id": "C-02",
+      "text": "El abandono bajó 0,7 puntos porcentuales (dato ficticio).",
+      "type": "fact",
+      "data_refs": ["D-03", "D-04"],
+      "derivation_ids": ["V-02"]
+    },
+    {
+      "id": "C-03",
+      "text": "La mejora conjunta sugiere que la retención aportó al crecimiento (interpretación ficticia).",
+      "type": "interpretation",
+      "supports": ["C-01", "C-02"]
+    },
+    {
+      "id": "C-04",
+      "text": "Mantener la inversión en retención durante 2027 (recomendación ficticia).",
+      "type": "recommendation",
+      "supports": ["C-03"],
+      "review_status": "pending"
+    }
+  ],
+  "suggested_sections": [
+    { "id": "SEC-01", "role": "executive_summary", "title": "Resumen ejecutivo", "claim_ids": ["C-01", "C-02", "C-03"] },
+    { "id": "SEC-02", "role": "findings", "title": "Resultados", "claim_ids": ["C-01", "C-02"], "data_ids": ["D-01", "D-02", "D-03", "D-04", "D-05"] },
+    { "id": "SEC-03", "role": "recommendations", "title": "Recomendación", "claim_ids": ["C-04"] }
+  ],
+  "visual_preferences": {
+    "style_profile": "sobrio-corporativo",
+    "density": "balanced",
+    "palette": { "primary": "#1F3A5F", "accent": "#C8553D" },
+    "notes": "Estilo ficticio de ejemplo; no remite a ninguna marca real."
+  },
+  "outputs": { "formats": ["html", "pdf"] },
+  "constraints": {
+    "page_limit": 8,
+    "must_include": ["resumen ejecutivo"],
+    "known_gaps": ["No hay datos de 2024 en este ejemplo."],
+    "assumptions": ["Las cifras de la hoja ficticia se consideran definitivas."]
+  },
+  "decisions": [
+    { "id": "DEC-01", "path": "report.confidentiality", "question": "¿Confirma que la confidencialidad «internal» es la correcta?", "status": "pending" }
+  ]
+}

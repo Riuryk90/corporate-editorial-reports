@@ -1,5 +1,15 @@
 # schemas
 
-**[NO IMPLEMENTADO]** Estructura conceptual. Esquemas de datos de informes.
+**[PROPUESTO]** Estructura conceptual con un primer esquema preliminar (FUNC-02). Todo lo demás en esta carpeta sigue **[NO IMPLEMENTADO]**.
 
-No añadir implementaciones funcionales definitivas sin autorización del propietario.
+| Archivo | Estado | Contenido |
+|---|---|---|
+| `report-input.schema.json` | **[PROPUESTO]** v0.1, preliminar | Descripción verificable del contrato de entrada `report-input`: independiente del motor PDF, con cuatro campos de primer nivel obligatorios (`schema_version`, `report`, `request`, `sources`) más el idioma, que tiene valor por defecto `es`. Borrador JSON Schema 2020-12. |
+
+- El esquema **se genera** desde la especificación declarativa de `tools/validate_input.py`; una prueba automática comprueba que el archivo coincide con lo que genera el validador. Para regenerarlo: `python tools/validate_input.py --print-schema` (solo escribe en la salida estándar).
+- **No depende de `jsonschema` ni de paquetes externos.** El validador del repositorio no lo interpreta con una biblioteca: aplica las mismas reglas en Python estándar. El identificador `$schema` no se descarga.
+- Qué comprueba el esquema y qué comprueba solo el validador: ver [`docs/CONTRACT.md`](../docs/CONTRACT.md) y las claves `x-checked-by-schema` / `x-checked-only-by-validator` del propio archivo.
+- Cada campo lleva `x-agent-policy` (`user`, `infer`, `propose`, `confirm`): qué puede completar el agente y qué exige confirmación humana.
+- Un documento estructuralmente válido **no** equivale a un informe aprobado ni a fuentes fiables.
+
+Las versiones del contrato son preliminares y pueden cambiar sin compatibilidad hacia atrás hasta que el propietario las apruebe. No añadir implementaciones funcionales definitivas sin autorización del propietario.
