@@ -14,11 +14,17 @@ Orientativo; cada bloque requiere autorización explícita del propietario. No h
 | GIT-02A | `git init` y auditoría de exclusiones con Git real | Ejecutado |
 | GIT-02B | Identidad local (autor `Riuryk90`, correo privado `noreply` confirmado por el propietario, sin trailers `Co-Authored-By`) y primer commit local | Ejecutado |
 | GIT-02C | Segundo commit local: sincronización documental | Ejecutado |
-| GIT-02D | Cierre documental de consistencia (`CLAUDE.md`, `ROADMAP.md`, `CONTRIBUTING.md`) | En ejecución |
-| Remoto y push | Configurar el remoto y primer push a GitHub (Private confirmada por el propietario; verificación autenticada y permisos de escritura pendientes) | **[PENDIENTE]** de autorización explícita; sin remoto ni push |
+| GIT-02D / GIT-02D-R1 | Cierre documental de consistencia (tercer commit local) | Ejecutado |
+| GIT-03A | Verificación autenticada de visibilidad y permisos del repositorio GitHub | Intentada: **NO VERIFICABLE** (sin `gh`, sin tokens, navegador sin sesión); sigue **[PENDIENTE]** |
+| GIT-03B / GIT-03C | Configuración de `origin` y primer push de `main` | Ejecutado (visibilidad Private declarada por el propietario; sin verificación autenticada) |
+| FUNC-01 | Diseño funcional de la Skill | Entregado en el chat, no versionado; **[PROPUESTO]** |
+| FUNC-02 (R1, R2, C) | Contrato `report-input` v0.1, validador, CLI y 109 pruebas; ver `docs/CONTRACT.md` | Ejecutado, **[PROPUESTO]**, preliminar; probado solo con Python 3.12.3 en Windows 11 |
+| GIT-04 | Push de FUNC-02 a `origin/main` | Ejecutado |
+| DOC-05 | Corrección documental final antes de FUNC-03 | Ejecutado |
+| FUNC-03 | Libro de evidencia y trazabilidad | **[NO IMPLEMENTADO]**; no iniciar sin autorización |
 | 05B.2 | (por definir por el propietario) | **No iniciar sin autorización** |
 | E01–E09 | Experimentos declarados aprobados; contenido en informes fuente | **[PENDIENTE DE EVIDENCIA]** |
-| Futuro | Selección de motor PDF; Skill funcional Community; adaptador Diagram Design; paquetes por host; publicación; licencia definitiva (LIC-01) | [PENDIENTE] |
+| Futuro | Selección de motor PDF; composición editorial y renderizado HTML; adaptador PDF; Skill instalable Community; adaptador Diagram Design; paquetes por host; publicación; licencia definitiva (LIC-01); compatibilidad multiplataforma; validación técnica independiente | [PENDIENTE] |
 | Futuro | Edición Professional (repo separado), Studio, Teams | [NO IMPLEMENTADO] |
 
 Nota: `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` son archivos de estado **locales**; no forman parte del repositorio: están excluidos e ignorados por Git. Ver `AGENTS.md`.

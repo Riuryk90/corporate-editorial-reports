@@ -4,7 +4,7 @@ Formato basado en Keep a Changelog. Versionado semántico cuando exista una prim
 
 ## [Sin publicar]
 
-Estado de Git: repositorio local inicializado (rama `main`, SHA-1), con el primer commit `daa10d2e141daf78937922470d4f4594ce893d15`. **Sin remoto configurado y sin push.** Identidad local confirmada: autor `Riuryk90` y correo privado `noreply` de GitHub; sin trailers `Co-Authored-By`. No existe ninguna versión publicada.
+Estado de Git: repositorio inicializado (rama `main`, SHA-1), con el primer commit `daa10d2e141daf78937922470d4f4594ce893d15`. El remoto `origin` está configurado y `main` se ha publicado en GitHub (visibilidad Private declarada por el propietario; sin verificación autenticada). Identidad local confirmada: autor `Riuryk90` y correo privado `noreply` de GitHub; sin trailers `Co-Authored-By`. No existe ninguna versión publicada.
 
 ### Añadido
 - 2026-12-17 — Bootstrap local (EDITORIAL-SKILL-05B.0-R): documentos de gobernanza y estructura conceptual. Sin funcionalidad.
@@ -12,14 +12,24 @@ Estado de Git: repositorio local inicializado (rama `main`, SHA-1), con el prime
 - 2026-12-17 — Preparación de Git (GIT-01A): `.gitattributes` (saltos de línea LF) y reglas de exclusión reforzadas en `.gitignore`.
 - 2026-12-18 — GIT-02A: inicialización de Git (`git init -b main --object-format=sha1`) y validación de las exclusiones con Git real (`git check-ignore`, `git add -n`). Sin commits en ese bloque.
 - 2026-12-18 — GIT-02B: **primer commit local** `daa10d2e141daf78937922470d4f4594ce893d15` (23 archivos), con identidad local `Riuryk90`.
+- 2026-12-18 — GIT-03B: remoto `origin` configurado (`https://github.com/Riuryk90/corporate-editorial-reports.git`), sin push.
+- 2026-12-18 — GIT-03C: primer push de `main` (`f17b06a237897090b3397217217f348fadab3bd2`), sin `--force`.
+- 2026-12-18 — FUNC-02 **[PROPUESTO]**, preliminar: contrato `report-input` v0.1 (JSON Schema 2020-12), validador determinista en Python, CLI de texto y JSON con modo `--strict`, ejemplo sintético y 109 pruebas aprobadas (Python 3.12.3, Windows 11; otras plataformas NOT TESTED). Política de salida `0/1/2/3/4`; exit `0` no equivale a un informe aprobado. Especificación en `docs/CONTRACT.md`. Commit `a08dd396294eb89e53af2680e40dd046205a9fd9`.
+- 2026-12-18 — GIT-04: FUNC-02 publicado en `origin/main` (commits `a08dd39` y `460943a`), sin `--force`.
 
 ### Cambiado
 - 2026-12-17 — Migración física (PATH-01-M1, MIG-01): consolidación en la única raíz oficial; 619 archivos verificados con SHA-256; orígenes antiguos intactos.
 - 2026-12-17 — Saneamiento documental (PATH-01-M2): reglas PATH-01, GIT-01, GIT-02, LIC-01 y MIG-01; rutas unificadas; estado experimental corregido.
 - 2026-12-17 — GIT-00 (auditoría previa al commit, solo lectura), GIT-01A, GIT-01B y GIT-01C: `SECURITY.md` distingue controles reales de objetivos; `THIRD_PARTY_NOTICES.md` registra el uso experimental de terceros; referencias a documentos locales corregidas en `ROADMAP.md`, `CONTRIBUTING.md`, `README.md` y `AGENTS.md`; textos de visibilidad actualizados (Private confirmada por el propietario).
 - 2026-12-18 — GIT-02C: sincronización documental de `CHANGELOG.md`, `README.md`, `AGENTS.md` y `DECISIONS.md` con el estado real del repositorio (segundo commit local, solo documentación).
+- 2026-12-18 — GIT-03A: la verificación autenticada de visibilidad y permisos resultó **NO VERIFICABLE** (sin `gh`, sin tokens, navegador sin sesión); se mantiene pendiente.
+- 2026-12-18 — FUNC-02-R1 (auditoría, no independiente) y FUNC-02-R2: se corrigieron excepciones por tipos inesperados, caracteres Unicode sustitutos aislados y el código de salida de errores internos (ahora `4`).
+- 2026-12-18 — Sincronización documental (FUNC-02-DOC y DOC-05) de `README.md`, `AGENTS.md`, `ARCHITECTURE.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `DECISIONS.md` y `ROADMAP.md` con el estado real.
 
 ### Pendiente
-- Configuración de remoto y push (requieren autorización explícita y separada).
+- Cada push nuevo requiere autorización explícita y separada.
+- FUNC-03 (evidencia y trazabilidad), composición editorial, renderizado HTML y adaptador PDF: **[NO IMPLEMENTADO]**.
+- Selección del motor PDF; compatibilidad multiplataforma (NOT TESTED); validación técnica independiente del validador.
+- Deuda menor de FUNC-02: evidencia de mutaciones reproducible (H-8) y simplificación de lógica duplicada (H-10).
 - Verificación autenticada de la visibilidad y de los permisos de escritura en GitHub.
 - Licencia Community definitiva (LIC-01) y verificación de licencias de terceros.
