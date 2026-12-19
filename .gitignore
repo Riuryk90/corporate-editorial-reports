@@ -29,6 +29,7 @@ credentials*
 # Nota: para versionar en el futuro fuentes sintéticas reproducibles habrá
 # que cambiar esta regla a /experiments/* y añadir excepciones (!) explícitas.
 /experiments/
+/assets-reference/
 
 # --- Defensa adicional: cachés de motores y artefactos de compilación ---
 # (redundante con /experiments/; protege si el contenido se mueve)
