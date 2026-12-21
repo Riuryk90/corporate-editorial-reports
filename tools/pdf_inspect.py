@@ -79,7 +79,12 @@ def _ref(body: bytes, key: bytes) -> int | None:
 
 def _num_list(body: bytes, key: bytes) -> list[float] | None:
     m = re.search(rb"/" + key + rb"\s*\[([^\]]*)\]", body)
-    return [float(x) for x in m.group(1).split()] if m else None
+    if not m:
+        return None
+    try:
+        return [float(x) for x in m.group(1).split()]
+    except ValueError:  # p. ej. `[0 0 abc 842]`: se trata como «sin MediaBox válida», no como defecto interno
+        return None
 
 
 def _kids(body: bytes) -> list[int]:
@@ -240,9 +245,17 @@ def inspect_pdf(data: bytes) -> dict:
     if cat is None:
         raise PdfInspectError("sin catálogo")
     root = _ref(objs[cat][0], b"Pages")
+    if root is None:
+        raise PdfInspectError("catálogo sin árbol de páginas")
     order: list[int] = []
+    seen: set[int] = set()
 
     def walk(n: int):
+        if n not in objs:
+            raise PdfInspectError(f"el árbol de páginas apunta al objeto inexistente {n}")
+        if n in seen:
+            raise PdfInspectError("árbol de páginas cíclico")
+        seen.add(n)
         body = objs[n][0]
         if re.search(rb"/Type\s*/Pages\b", body):
             for k in _kids(body):

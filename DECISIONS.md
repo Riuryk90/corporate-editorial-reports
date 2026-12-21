@@ -57,10 +57,13 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 | GIT-03B / GIT-03C | Remoto `origin` configurado (`https://github.com/Riuryk90/corporate-editorial-reports.git`) y primer push de `main` (`f17b06a237897090b3397217217f348fadab3bd2`), sin `--force`, bajo autorización expresa del propietario. | [APROBADO] · ejecutada | 2026-12-18 |
 | FUNC-02 | Contrato `report-input` v0.1 preliminar (JSON Schema 2020-12), validador determinista Python, CLI con `--strict` y 109 pruebas (Python 3.12.3, Windows 11). Política de códigos de salida `0/1/2/3/4`, **aprobada por el propietario**; exit `0` no significa informe aprobado. El resto del contrato v0.1 **no está ratificado formalmente**. Auditoría R1 no independiente. Commits `a08dd39` y `460943a`. | [PROPUESTO] · ejecutada; política de salida [APROBADO] | 2026-12-18 |
 | GIT-04 | Push de FUNC-02 a `origin/main` (`f17b06a..460943a`), fast-forward, sin `--force`. | [APROBADO] · ejecutada | 2026-12-18 |
+| FUNC-03 | Libro de evidencia y trazabilidad (`tools/evidence_ledger.py`): recálculo decimal exacto, estados de cálculo y de evidencia; todo «trazable, no verificado». Commit `9ba641d`. El orden de operandos de las derivaciones se toma de la posición en `inputs` y **no está ratificado por el contrato**. | [PROPUESTO] · preliminar | 2026-12 |
+| FUNC-04 | Composición editorial y modelo semántico `report-semantic` v0.1 (`tools/editorial_composer.py`); no redacta interpretaciones ni recomendaciones propias. Commit `21f3826`. | [PROPUESTO] · preliminar | 2026-12 |
+| FUNC-05 | Plan de página, HTML multipágina autónomo, PDF con Edge headless local como herramienta de desarrollo (**no** se elige motor definitivo) e inspección independiente del PDF. Commit `9fbee90`, publicado en `origin/main`. Tolerancia A4 de 1 pt provisional; impresión, accesibilidad, otros visores y plataformas **NOT TESTED**. | [PROPUESTO] · preliminar | 2026-12 |
 
 **Resumen de estado (GIT-02C, histórico; ver el resumen vigente más abajo).** Identidad Git local: configurada y comprobada. Correo `noreply`: confirmado por el propietario. GitHub Private: confirmado por el propietario. Verificación autenticada de permisos de escritura: **pendiente**. Remoto: **no configurado**. Push: **no autorizado**. LIC-01: **pendiente**.
 
-**Resumen de estado vigente (DOC-05).** Remoto `origin` configurado; `main` publicado en `origin/main`, incluido FUNC-02 (GIT-04). GitHub Private: **declarado por el propietario; verificación autenticada pendiente**. FUNC-02: preliminar, probado solo en Windows 11 con Python 3.12.3, sin validación técnica independiente. LIC-01: **pendiente**.
+**Resumen de estado vigente.** Remoto `origin` configurado; `main` publicado en `origin/main`, incluidos FUNC-02 a FUNC-05. GitHub Private: **declarado por el propietario; la existencia de acceso anónimo denegado y autenticado permitido es evidencia indirecta, no certificación**. FUNC-02 a FUNC-05: preliminares, probados solo en Windows 11 con Python 3.12.3 (y Edge 159 para el PDF), sin validación técnica independiente. LIC-01: **pendiente**.
 
 ## D. Pendientes de decisión
 
@@ -70,7 +73,10 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 - Licencia propietaria de Professional. [PENDIENTE]
 - Cada push posterior al inicial requiere autorización explícita (GIT-02); el remoto y el primer push ya se ejecutaron. [PENDIENTE por operación]
 - Ratificación formal del contrato `report-input` v0.1 y alcance de FUNC-03 (evidencia y trazabilidad). [PENDIENTE]
-- Validación técnica independiente y compatibilidad multiplataforma de FUNC-02. [PENDIENTE]
+- Validación técnica independiente y compatibilidad multiplataforma de FUNC-02 a FUNC-05. [PENDIENTE]
+- Revisión editorial humana de las cuatro figuras del escenario extendido y política numérica por unidad (decimales). [PENDIENTE]
+- Ratificación del orden de operandos de FUNC-03. [PENDIENTE]
+- Identidad corporativa configurable (logotipo opcional, colores del cliente, paleta sugerida) y su relación con la identidad propia. [PENDIENTE]
 - Deuda menor de FUNC-02: evidencia de mutaciones reproducible (H-8) y lógica duplicada (H-10). [PENDIENTE]
 - Verificación autenticada de la visibilidad y de los permisos de escritura del repositorio GitHub. [PENDIENTE]
 - Canal de reporte de vulnerabilidades (`SECURITY.md`). [PENDIENTE]

@@ -499,6 +499,48 @@ class CliEdge(TmpCase):
         self.assertTrue(os.path.exists(os.path.join(out, "report.pdf")))
 
 
+class EdgeProfileCleanup(unittest.TestCase):
+    """AUDIT-01: el perfil temporal de Edge no debe quedar como residuo silencioso (sin necesitar Edge)."""
+
+    def _fake_run(self, profiles):
+        def run(cmd, **kw):
+            pdf = next(c for c in cmd if c.startswith("--print-to-pdf=")).split("=", 1)[1]
+            profiles.append(next(c for c in cmd if c.startswith("--user-data-dir=")).split("=", 1)[1])
+            with open(pdf, "wb") as fh:
+                fh.write(b"%PDF-1.4\n" + b"x" * 100 + b"\n%%EOF\n")
+            return mock.Mock(returncode=0)
+        return run
+
+    @staticmethod
+    def _locked(path, ignore_errors=False, **kw):
+        """Simula un directorio bloqueado por Edge: falla siempre; con `ignore_errors` no lanza (como el real)."""
+        if not ignore_errors:
+            raise OSError("bloqueado")
+
+    def test_el_perfil_se_elimina_en_el_caso_normal(self):
+        profiles, work = [], tempfile.mkdtemp(prefix="audit01-t-")
+        try:
+            with mock.patch.object(pb.subprocess, "run", self._fake_run(profiles)), mock.patch.object(pb.time, "sleep"):
+                pb.print_to_pdf("edge", os.path.join(work, "a.html"), os.path.join(work, "a.pdf"), timeout=5)
+            self.assertEqual(len(profiles), 1)
+            self.assertFalse(os.path.exists(profiles[0]))
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def test_si_no_se_puede_borrar_se_avisa_por_stderr(self):
+        profiles, work, err = [], tempfile.mkdtemp(prefix="audit01-t-"), io.StringIO()
+        try:
+            with mock.patch.object(pb.subprocess, "run", self._fake_run(profiles)), mock.patch.object(pb.time, "sleep"), \
+                    mock.patch.object(pb.shutil, "rmtree", side_effect=self._locked), redirect_stderr(err):
+                pb.print_to_pdf("edge", os.path.join(work, "a.html"), os.path.join(work, "a.pdf"), timeout=5)
+            self.assertTrue(os.path.isdir(profiles[0]))  # el simulacro dejó el residuo
+            self.assertIn(os.path.basename(profiles[0]), err.getvalue())
+            self.assertNotIn(os.path.dirname(profiles[0]), err.getvalue())  # solo el nombre, no la ruta del usuario
+        finally:
+            shutil.rmtree(profiles[0], ignore_errors=True)
+            shutil.rmtree(work, ignore_errors=True)
+
+
 class Isolation(unittest.TestCase):
     NAMES = ("pdf_inspect.py", "pdf_build.py")
 

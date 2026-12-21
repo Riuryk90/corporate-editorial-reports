@@ -39,16 +39,16 @@ Desde FUNC-04-R1 también: política de ejes por tipo de gráfico (barras y barr
 
 ## Pruebas de FUNC-05 (maquetación y PDF) **[PROPUESTO]** · preliminar
 
-Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **617 pruebas** (400 de FUNC-02/03/04 y 217 de FUNC-05).
+Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **630 pruebas** (400 de FUNC-02/03/04 y 230 de FUNC-05).
 
 | Archivo | Pruebas | Qué cubre |
 |---|---|---|
 | `test_number_format.py` | 13 | Formato es-CL: separadores, negativos entre paréntesis, unidad aparte, sin `float`, cadenas inválidas. |
 | `test_layout_plan.py` | 44 | Plan de páginas: cobertura de bloques, absorción de títulos de figura, presupuesto único por página y escala por densidad (monótonos), geometría y coste de figuras, límite del índice, determinismo, entradas rechazadas. |
-| `test_layout_html.py` | 59 | HTML: oráculos de aceptación (cifras, unidades, totales, estados de evidencia, figuras, avisos) con **controles negativos** que deben detectar la alteración; período, aviso de eje y estado de cálculo visibles en cada figura; HTML de oro comparado byte a byte. |
+| `test_layout_html.py` | 65 | HTML: oráculos de aceptación (cifras, unidades, totales, estados de evidencia, figuras, avisos) con **controles negativos** que deben detectar la alteración; período, aviso de eje y estado de cálculo visibles en cada figura; escape de contenido hostil (sin elementos ni atributos activos) y etiquetas «Ref.»/«Nota» sin separarse de su primer dato; HTML de oro comparado byte a byte. |
 | `test_report_build.py` | 26 | Orquestador JSON → HTML: archivos escritos, códigos de salida, `--out`, `--strict`, entrada inválida sin escritura. |
-| `test_pdf_inspect.py` | 17 | Inspector de PDF sobre PDF generados en memoria; rechazo de lo que no entiende. |
-| `test_pdf_build.py` | 58 | HTML → PDF con Edge: 8 páginas en las tres densidades, tamaño de página, fuentes, conservación de texto y cifras, casos límite, controles negativos (incluido sobre-presupuesto de página) y CLI. |
+| `test_pdf_inspect.py` | 22 | Inspector de PDF sobre PDF generados en memoria; rechazo de lo que no entiende, incluidas estructuras malformadas (árbol de páginas cíclico, referencias inexistentes, MediaBox no numérica). |
+| `test_pdf_build.py` | 60 | HTML → PDF con Edge: 8 páginas en las tres densidades, tamaño de página, fuentes, conservación de texto y cifras, casos límite, controles negativos (incluido sobre-presupuesto de página), limpieza del perfil temporal de Edge (con simulacro, sin Edge) y CLI. |
 | `_pdf_fixture.py` | — | Ayuda compartida (no es una prueba): imprime el HTML de oro una sola vez por proceso. |
 
 - Las pruebas que imprimen PDF requieren Edge instalado; sin él **se omiten** y se informan como omitidas (NOT TESTED), nunca como PASS. Pueden indicar la ruta con la variable `REPORT_EDGE`.

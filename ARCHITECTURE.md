@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-**Estado: mayormente conceptual.** Solo está implementado el primer componente funcional (FUNC-02: contrato `report-input` v0.1, validador, CLI y pruebas; ver `docs/CONTRACT.md`). Todo lo demás está **[NO IMPLEMENTADO]**. Las decisiones detalladas (DA41–DA110) están pendientes de transcribir desde los informes fuente (ver `DECISIONS.md`).
+**Estado: cadena técnica preliminar implementada; Skill, empaquetado y motor definitivo sin implementar.** Hay cuatro componentes funcionales **[PROPUESTO]** (FUNC-02 contrato y validador, ver `docs/CONTRACT.md`; FUNC-03 libro de evidencia; FUNC-04 composición editorial; FUNC-05 maquetación HTML/PDF e inspección). Lo demás está **[NO IMPLEMENTADO]**. Las decisiones detalladas (DA41–DA110) están pendientes de transcribir desde los informes fuente (ver `DECISIONS.md`).
 
 ## Estructura conceptual
 
@@ -10,9 +10,9 @@ skills/      empaquetado de la Skill por host                                   
 engines/     adaptadores de motor de salida (candidatos: Tectonic, LuaLaTeX,
              WeasyPrint, Typst; referencia/QA: Chromium+Playwright)             [NO IMPLEMENTADO]
 schemas/     esquemas de datos de informes                                       [PARCIAL: report-input v0.1]
-examples/    ejemplos sintéticos rotulados como ficticios                        [PARCIAL: un ejemplo]
-tests/       pruebas y QA (PASS/FAIL/BLOCKED/NOT TESTED/N/A)                     [PARCIAL: pruebas del validador]
-tools/       utilidades de desarrollo                                            [PARCIAL: validate_input.py]
+examples/    ejemplos sintéticos rotulados como ficticios                        [PARCIAL: escenarios base y extendido]
+tests/       pruebas y QA (PASS/FAIL/BLOCKED/NOT TESTED/N/A)                     [PARCIAL: pruebas de FUNC-02 a FUNC-05]
+tools/       herramientas de la cadena (ver tools/README.md)                     [PARCIAL: validación, evidencia, composición, maquetación, PDF]
 docs/        documentación y expediente de publicación (separado del producto)
 .github/     configuración de GitHub                                             [NO IMPLEMENTADO]
 experiments/ evidencia experimental aislada (excluida de Git y de la distribución)
@@ -23,9 +23,9 @@ _private/    contenido confidencial futuro (NO CREADA; ignorada por Git)
 
 | Situación | Elementos |
 |---|---|
-| **Implementado** (FUNC-02, **[PROPUESTO]** preliminar) | Contrato `report-input` v0.1 y JSON Schema 2020-12; validador determinista en Python 3; CLI con salida de texto y JSON y modo `--strict`; hallazgos `ERROR`/`WARNING`/`INFO`; separación entre validez estructural y preparación para entrega; ejemplo sintético; 109 pruebas |
-| **Diseñado, no implementado** | Arquitectura editorial por etapas (diseño funcional FUNC-01, **[PROPUESTO]**, entregado en el chat y no versionado); libro de evidencia y trazabilidad (FUNC-03); composición editorial; renderizado HTML; adaptador PDF; QA editorial y visual integral |
-| **Pendiente** | Selección del motor PDF; licencias y redistribución (LIC-01); compatibilidad multiplataforma; pruebas con documentos reales; validación independiente adicional, si se requiere; verificación autenticada de la visibilidad del repositorio |
+| **Implementado** (FUNC-02 a FUNC-05, **[PROPUESTO]** preliminar) | FUNC-02: contrato `report-input` v0.1 (JSON Schema 2020-12), validador, CLI `--strict`. FUNC-03: libro de evidencia y recálculo decimal exacto. FUNC-04: modelo semántico `report-semantic` v0.1 y propuestas de visualización con límites. FUNC-05: plan de página, HTML A4 autónomo, PDF con Edge headless local (herramienta de desarrollo, sin elegir motor definitivo) e inspección independiente del PDF. Pruebas de las cuatro etapas (630 aprobadas en Windows 11 / Python 3.12.3 / Edge 159) |
+| **Diseñado, no implementado** | Arquitectura editorial por etapas (diseño funcional FUNC-01, **[PROPUESTO]**, entregado en el chat y no versionado); identidad corporativa configurable; fotografías en el informe; tablas e índices de varias páginas; QA editorial y visual integral con revisión humana |
+| **Pendiente** | Selección del motor PDF definitivo; licencias y redistribución (LIC-01); compatibilidad multiplataforma; pruebas con documentos reales; validación independiente adicional, si se requiere; verificación autenticada de la visibilidad del repositorio |
 
 El contrato no depende del motor PDF. Especificación, severidades, límites y limitaciones: `docs/CONTRACT.md`.
 

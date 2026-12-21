@@ -17,6 +17,10 @@ Estado de Git: repositorio inicializado (rama `main`, SHA-1), con el primer comm
 - 2026-12-18 — FUNC-02 **[PROPUESTO]**, preliminar: contrato `report-input` v0.1 (JSON Schema 2020-12), validador determinista en Python, CLI de texto y JSON con modo `--strict`, ejemplo sintético y 109 pruebas aprobadas (Python 3.12.3, Windows 11; otras plataformas NOT TESTED). Política de salida `0/1/2/3/4`; exit `0` no equivale a un informe aprobado. Especificación en `docs/CONTRACT.md`. Commit `a08dd396294eb89e53af2680e40dd046205a9fd9`.
 - 2026-12-18 — GIT-04: FUNC-02 publicado en `origin/main` (commits `a08dd39` y `460943a`), sin `--force`.
 
+- 2026-12 — FUNC-03 **[PROPUESTO]**, preliminar: libro de evidencia y trazabilidad (`tools/evidence_ledger.py`, commit `9ba641d`).
+- 2026-12 — FUNC-04 **[PROPUESTO]**, preliminar: composición editorial y modelo semántico `report-semantic` v0.1 (`tools/editorial_composer.py`, commit `21f3826`).
+- 2026-12 — FUNC-05 **[PROPUESTO]**, preliminar: plan de página, informe HTML multipágina, PDF con Edge headless local e inspección del PDF (commit `9fbee90`).
+
 ### Cambiado
 - 2026-12-17 — Migración física (PATH-01-M1, MIG-01): consolidación en la única raíz oficial; 619 archivos verificados con SHA-256; orígenes antiguos intactos.
 - 2026-12-17 — Saneamiento documental (PATH-01-M2): reglas PATH-01, GIT-01, GIT-02, LIC-01 y MIG-01; rutas unificadas; estado experimental corregido.
@@ -26,9 +30,11 @@ Estado de Git: repositorio inicializado (rama `main`, SHA-1), con el primer comm
 - 2026-12-18 — FUNC-02-R1 (auditoría, no independiente) y FUNC-02-R2: se corrigieron excepciones por tipos inesperados, caracteres Unicode sustitutos aislados y el código de salida de errores internos (ahora `4`).
 - 2026-12-18 — Sincronización documental (FUNC-02-DOC y DOC-05) de `README.md`, `AGENTS.md`, `ARCHITECTURE.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `DECISIONS.md` y `ROADMAP.md` con el estado real.
 
+- Auditoría integral (cambios locales aún sin commit): el inspector de PDF rechaza con `PdfInspectError` los PDF malformados (árbol de páginas cíclico, referencias inexistentes, MediaBox no numérica) en lugar de lanzar excepciones internas; `pdf_build` avisa si no puede borrar el perfil temporal de Edge; las etiquetas «Ref.:» y «Nota:» de las figuras ya no quedan huérfanas al final de una línea (el HTML de ejemplo se regeneró); pruebas nuevas de escape de HTML, de limpieza de recursos y de robustez del inspector (630 pruebas).
+
 ### Pendiente
 - Cada push nuevo requiere autorización explícita y separada.
-- FUNC-03 (evidencia y trazabilidad), composición editorial, renderizado HTML y adaptador PDF: **[NO IMPLEMENTADO]**.
+- Revisión editorial humana de las figuras del escenario extendido; política numérica por unidad; identidad corporativa configurable; fotografías en el informe; tablas e índices de varias páginas; impresión y accesibilidad verificadas: **[NO IMPLEMENTADO]** o **NOT TESTED**.
 - Selección del motor PDF; compatibilidad multiplataforma (NOT TESTED); validación técnica independiente del validador.
 - Deuda menor de FUNC-02: evidencia de mutaciones reproducible (H-8) y simplificación de lógica duplicada (H-10).
 - Verificación autenticada de la visibilidad y de los permisos de escritura en GitHub.

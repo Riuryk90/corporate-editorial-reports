@@ -834,5 +834,78 @@ class TicksAndScales(unittest.TestCase):
         self.assertEqual(lh._tick_label(Decimal("-0.5")), "(0,5)")
 
 
+class EscapadoDeContenido(unittest.TestCase):
+    """AUDIT-01: el contenido del modelo se escapa; una cadena hostil no genera marcado activo.
+
+    Antes de esta prueba, anular `layout_html.esc` no hacía fallar ninguna prueba (hallazgo de la mutación M03).
+    """
+
+    HOSTIL = '<script>alert(1)</script><img src=x onerror=alert(2)>"\'&amp;</style><svg onload=alert(3)>'
+
+    @classmethod
+    def setUpClass(cls):
+        sem = copy.deepcopy(EXT)
+        sem["report"]["title"] = "T " + cls.HOSTIL
+        sem["report"]["organization"] = "O " + cls.HOSTIL
+        sem["report"]["purpose"] = "P " + cls.HOSTIL
+        for src in sem["sources"]:
+            src["provenance"]["publisher"] = "S " + cls.HOSTIL
+        cls.tocados = 0
+        for sec in sem["sections"]:
+            for block in sec.get("blocks", []):
+                content = block.get("content")
+                if isinstance(content, dict) and isinstance(content.get("text"), str):
+                    content["text"] += " " + cls.HOSTIL
+                    cls.tocados += 1
+        cls.html, _ = render(sem)
+        cls.doc = parse(cls.html)
+
+    def test_se_inyecto_en_varios_campos(self):
+        self.assertGreater(self.tocados, 3)
+
+    def test_no_hay_elementos_ni_atributos_activos(self):
+        class Scan(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.tags, self.on = [], []
+
+            def handle_starttag(self, tag, attrs):
+                self.tags.append(tag)
+                self.on += [a for a, _ in attrs if a.lower().startswith("on")]
+
+        scan = Scan()
+        scan.feed(self.html)
+        self.assertNotIn("script", scan.tags)
+        self.assertNotIn("img", scan.tags)
+        self.assertEqual(scan.on, [])
+
+    def test_el_texto_hostil_aparece_escapado_y_completo(self):
+        escaped = '&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x onerror=alert(2)&gt;&quot;&#x27;&amp;amp;&lt;/style&gt;&lt;svg onload=alert(3)&gt;'
+        self.assertGreater(self.html.count(escaped), 3)
+        self.assertEqual(self.html.count("<script"), 0)
+
+
+class EtiquetasNoHuerfanas(unittest.TestCase):
+    """AUDIT-01: «Ref.:» y «Nota:» no quedan solos al final de una línea (D-04 del diagnóstico de 05.3)."""
+
+    def test_ref_va_unida_al_primer_identificador(self):
+        todas = re.findall(r'<span class="refs">', EXT_HTML)
+        unidas = re.findall(r'<span class="refs"><span style="white-space:nowrap">Ref\.: [^<\s]+</span>', EXT_HTML)
+        self.assertGreater(len(todas), 5)
+        self.assertEqual(len(unidas), len(todas))
+
+    def test_nota_de_figura_une_la_etiqueta_con_la_primera_palabra(self):
+        notas = re.findall(r'<p class="fnote">.*?</p>', EXT_HTML, re.S)
+        con_nota = [n for n in notas if "Nota:" in n]
+        self.assertTrue(con_nota)
+        for n in con_nota:
+            self.assertRegex(n, r'<span style="white-space:nowrap">Nota: \S+( \S+){0,2}</span>')
+
+    def test_el_texto_visible_no_cambia(self):
+        plano = re.sub(r"<[^>]+>", "", EXT_HTML)
+        self.assertIn("Nota: El total es el resultado declarado de una derivación", plano)
+        self.assertIn("Ref.: T-2022, T-2023", plano)
+
+
 if __name__ == "__main__":
     unittest.main()

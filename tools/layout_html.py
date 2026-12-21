@@ -307,8 +307,17 @@ def _refs(ids) -> str:
     ids = [i for i in (ids or []) if isinstance(i, str)]
     if not ids:
         return ""
-    items = ", ".join(f'<span style="white-space:nowrap">{esc(i)}</span>' for i in ids)
-    return f'<span class="refs">{esc(LABELS["refs"])}: {items}</span>'
+    # AUDIT-01: la etiqueta se mantiene unida al primer identificador (sin «Ref.:» huérfano al final de línea).
+    items = [f'<span style="white-space:nowrap">{esc(i)}</span>' for i in ids]
+    items[0] = f'<span style="white-space:nowrap">{esc(LABELS["refs"])}: {esc(ids[0])}</span>'
+    return f'<span class="refs">{", ".join(items)}</span>'
+
+
+def _lead(label: str, text: str, words: int = 3) -> str:
+    """«Etiqueta: primeras palabras» sin corte de línea entre ellas (evita etiquetas huérfanas); el resto fluye."""
+    parts = str(text).split(" ")
+    head, rest = " ".join(parts[:words]), " ".join(parts[words:])
+    return f'<span style="white-space:nowrap">{esc(label)}: {esc(head)}</span>' + (f" {esc(rest)}" if rest else "")
 
 
 def _perm_text(msg: str) -> str:
@@ -837,7 +846,7 @@ def _r_chart(b, ctx):
             f'<figcaption><span data-gen="label">{esc(LABELS["figure"])} {number}.</span> {esc(title)}</figcaption>',
             svg, key,
             f'<p class="fnote">{esc(LABELS["source"])}: {esc(src)}. {_badge(state)}'
-            f'{(" " + esc(LABELS["note"]) + ": " + esc(" ".join(notes))) if notes else ""} {_refs(b.get("evidence"))}</p>',
+            f'{(" " + _lead(LABELS["note"], " ".join(notes))) if notes else ""} {_refs(b.get("evidence"))}</p>',
             _limitations(b, ctx, extra=extra_lims, skip_calc=True), "</figure>"]
     if c.get("total") and (c.get("tabular_alternative") or {}).get("rows"):
         tab = c["tabular_alternative"]

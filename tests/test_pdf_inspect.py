@@ -35,6 +35,42 @@ class Parser(unittest.TestCase):
         with self.assertRaises(pi.PdfInspectError):
             pi.inspect_pdf(data)
 
+    # AUDIT-01: estructuras malformadas deben fallar con PdfInspectError, no con excepciones internas.
+    @staticmethod
+    def _pdf(*objs):
+        body = b"".join(b"%d 0 obj\n%s\nendobj\n" % (n, b) for n, b in objs)
+        return b"%PDF-1.4\n" + body + b"trailer\n<</Root 1 0 R>>\n%%EOF"
+
+    def test_arbol_de_paginas_ciclico(self):
+        data = self._pdf((1, b"<</Type/Catalog/Pages 2 0 R>>"), (2, b"<</Type/Pages/Kids[2 0 R]/Count 1>>"))
+        with self.assertRaisesRegex(pi.PdfInspectError, "cíclico"):
+            pi.inspect_pdf(data)
+
+    def test_hijo_o_raiz_de_paginas_inexistente(self):
+        for kids in (b"<</Type/Pages/Kids[9 0 R]/Count 1>>", None):
+            objs = [(1, b"<</Type/Catalog/Pages %s 0 R>>" % (b"7" if kids is None else b"2"))]
+            if kids:
+                objs.append((2, kids))
+            with self.assertRaisesRegex(pi.PdfInspectError, "inexistente"):
+                pi.inspect_pdf(self._pdf(*objs))
+
+    def test_catalogo_sin_paginas(self):
+        with self.assertRaises(pi.PdfInspectError):
+            pi.inspect_pdf(self._pdf((1, b"<</Type/Catalog>>")))
+
+    def test_mediabox_no_numerica(self):
+        data = self._pdf((1, b"<</Type/Catalog/Pages 2 0 R>>"), (2, b"<</Type/Pages/Kids[3 0 R]/Count 1>>"),
+                         (3, b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 abc 842]>>"))
+        with self.assertRaisesRegex(pi.PdfInspectError, "MediaBox"):
+            pi.inspect_pdf(data)
+
+    def test_mediabox_valida_sigue_funcionando(self):
+        data = self._pdf((1, b"<</Type/Catalog/Pages 2 0 R>>"), (2, b"<</Type/Pages/Kids[3 0 R]/Count 1>>"),
+                         (3, b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.92 841.92]>>"))
+        info = pi.inspect_pdf(data)
+        self.assertEqual(len(info["pages"]), 1)
+        self.assertAlmostEqual(info["pages"][0]["width_pt"], 595.92, places=2)
+
     def test_sin_catalogo(self):
         with self.assertRaises(pi.PdfInspectError):
             pi.inspect_pdf(b"%PDF-1.4\n1 0 obj\n<</Foo 1>>\nendobj\n")

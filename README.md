@@ -1,6 +1,6 @@
 # Corporate Editorial Reports — Community
 
-> **Estado: pre-alfa.** Aún no existe una Skill instalable. Hay gobernanza, estructura conceptual y un primer componente funcional aislado (FUNC-02: contrato de entrada, validador y pruebas). El resto de la Skill sigue sin implementar.
+> **Estado: pre-alfa.** Aún no existe una Skill instalable. Hay gobernanza, estructura conceptual y una cadena técnica preliminar de cuatro componentes funcionales (FUNC-02 a FUNC-05): validación de entrada, libro de evidencia, composición editorial y maquetación HTML/PDF. Todos son **[PROPUESTO]**, preliminares y sin validación técnica independiente; falta la aprobación editorial humana de los informes que producen.
 
 Corporate Editorial Reports (nombre técnico provisional: `editorial-report-build`) busca producir informes editoriales corporativos (PDF/HTML) con control de calidad verificable, empaquetados como Agent Skill.
 
@@ -15,20 +15,23 @@ Corporate Editorial Reports (nombre técnico provisional: `editorial-report-buil
 ## Qué hay hoy
 
 - Documentos de gobernanza (`AGENTS.md`, `CLAUDE.md`, `DECISIONS.md`, …). Los documentos de estado `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` son **exclusivamente locales** y no forman parte del repositorio.
-- Estructura conceptual: `canonical/ skills/ engines/ .github/` (sin implementación) y las carpetas `schemas/ examples/ tests/ tools/ docs/`, que además alojan el primer componente funcional.
+- Estructura conceptual: `canonical/ skills/ engines/ .github/` (sin implementación) y las carpetas `schemas/ examples/ tests/ tools/ docs/`, que además alojan los componentes funcionales.
 - **Primer componente funcional (FUNC-02) [PROPUESTO], preliminar:** contrato interno `report-input` v0.1 (JSON Schema 2020-12), validador determinista en Python 3 (solo biblioteca estándar), CLI con salida de texto y JSON y modo `--strict`, hallazgos `ERROR`/`WARNING`/`INFO`, separación entre validez estructural y preparación para entrega, ejemplo sintético y una suite de 109 pruebas aprobadas (PASS con Python 3.12.3 en Windows 11; otras versiones y sistemas: NOT TESTED). Especificación y límites: [`docs/CONTRACT.md`](docs/CONTRACT.md); uso: [`tools/README.md`](tools/README.md).
+- **Libro de evidencia y trazabilidad (FUNC-03) [PROPUESTO], preliminar:** fuente → dato → derivación → afirmación; recálculo decimal exacto, estados `EXACT_MATCH`/`ROUNDED`/`MISMATCH`/`NOT_CALCULABLE`; todo queda como «trazable, no verificado» (el motor no verifica fuentes). Ver [`docs/EVIDENCE_LEDGER.md`](docs/EVIDENCE_LEDGER.md).
+- **Composición editorial (FUNC-04) [PROPUESTO], preliminar:** modelo semántico `report-semantic` v0.1 con secciones, indicadores, propuestas de visualización con sus límites y advertencias, limitaciones y estado de preparación; no redacta interpretaciones ni recomendaciones. Ver [`docs/EDITORIAL_COMPOSITION.md`](docs/EDITORIAL_COMPOSITION.md).
+- **Maquetación HTML y PDF multipágina (FUNC-05) [PROPUESTO], preliminar:** plan de página determinista, informe HTML autónomo A4 (sin recursos externos, contenido escapado), PDF generado con Edge headless local, e inspección independiente del PDF (texto, cifras y bloques conservados, fuentes incrustadas, tamaño de página, desbordes). El PDF **no** se declara conforme con WCAG, PDF/UA, PDF/A ni PDF/X, y la aprobación del informe es siempre humana. Flujo y límites: [`tools/README.md`](tools/README.md). Probado solo en Windows 11 con Python 3.12.3 y Edge 159; otras plataformas **NOT TESTED**.
 - Un experimento técnico aislado (Tectonic 0.17.0, datos ficticios), resumido en `docs/EXPERIMENTS.md`. Sus artefactos se conservan **localmente** en `experiments/`, que **no se versiona** y no forma parte del producto ni de la distribución.
 
 ## Qué **no** hay todavía
 
-- Skill instalable, motor PDF seleccionado, adaptador de diagramas, paquetes por host, ejemplos finales.
-- Extracción de documentos, composición editorial, libro de evidencia y trazabilidad (FUNC-03), renderizado HTML ni PDF, y QA editorial o visual integral: **[NO IMPLEMENTADO]**.
+- Skill instalable, motor PDF definitivo (el PDF actual usa el navegador local como herramienta de desarrollo, sin declararlo como motor elegido), adaptador de diagramas, paquetes por host, ejemplos finales.
+- Extracción de documentos, identidad corporativa configurable (logotipo, colores del cliente), fotografías en el informe, tablas e índices de más de una página, otros idiomas o escrituras no latinas, impresión verificada, accesibilidad verificada y QA editorial o visual integral con revisión humana: **[NO IMPLEMENTADO]** o **NOT TESTED**.
 - Declaración de compatibilidad con ningún host (ver `COMPATIBILITY.md`).
 - Publicación: la Skill no está publicada, terminada ni disponible para instalación.
 
 ## Estado de Git
 
-- Repositorio Git con rama `main`, objetos SHA-1. Primer commit local: `daa10d2e141daf78937922470d4f4594ce893d15`. El primer componente funcional (FUNC-02) se versionó en el commit `a08dd396294eb89e53af2680e40dd046205a9fd9`.
+- Repositorio Git con rama `main`, objetos SHA-1. Primer commit local: `daa10d2e141daf78937922470d4f4594ce893d15`. Los componentes funcionales se versionaron en commits sucesivos (FUNC-02 `a08dd39`, FUNC-03 `9ba641d`, FUNC-04 `21f3826`, FUNC-05 `9fbee90`); la lista completa está en `git log`.
 - Remoto `origin` configurado hacia el repositorio de la sección siguiente; ya se realizó un push inicial. El estado de sincronización actual con el remoto no se registra aquí: consultar `git status` y los documentos locales.
 - Identidad de commits: autor `Riuryk90` y correo privado `noreply` de GitHub, **confirmado por el propietario**. Sin trailers `Co-Authored-By`.
 - Los documentos internos de estado (`HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`), el expediente de publicación, el borrador de licencia y `experiments/` están **excluidos** del repositorio.

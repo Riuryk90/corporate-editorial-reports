@@ -214,6 +214,11 @@ def print_to_pdf(edge: str, html_path: str, pdf_path: str, timeout: float = EDGE
                 break
             except OSError:
                 time.sleep(0.5)
+        if os.path.isdir(profile):  # AUDIT-01: no dejar un residuo silencioso en el directorio temporal del sistema
+            shutil.rmtree(profile, ignore_errors=True)
+            if os.path.isdir(profile):
+                sys.stderr.write(f"aviso: no se pudo eliminar el perfil temporal de Edge «{os.path.basename(profile)}» "
+                                 "del directorio temporal del sistema; puede borrarse a mano.\n")
 
 
 # ------------------------------------------------------------------ comprobaciones
