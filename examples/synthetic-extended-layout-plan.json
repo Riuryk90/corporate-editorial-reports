@@ -1,0 +1,349 @@
+{
+  "layout_plan_version": "0.1",
+  "status": "proposed",
+  "source": {
+    "model": "report-semantic",
+    "model_version": "0.1",
+    "report_id": "demo-extendido-operaciones-2026"
+  },
+  "page_size": {
+    "name": "A4",
+    "css_width_pt": 595.92,
+    "css_height_pt": 841.92,
+    "strict_width_pt": 595.28,
+    "strict_height_pt": 841.89,
+    "tolerance_pt": 1.0,
+    "tolerance_status": "provisional"
+  },
+  "density": {
+    "level": "low",
+    "capacity_units": 48.0,
+    "status": "provisional"
+  },
+  "pages": [
+    {
+      "n": 1,
+      "id": "PG-01",
+      "kind": "cover",
+      "pattern_ids": [],
+      "section_ids": [],
+      "block_ids": [],
+      "absorbed": [],
+      "cost": 0.0,
+      "capacity": null
+    },
+    {
+      "n": 2,
+      "id": "PG-02",
+      "kind": "index",
+      "pattern_ids": [
+        "PAT-02",
+        "PAT-03"
+      ],
+      "section_ids": [],
+      "block_ids": [],
+      "absorbed": [],
+      "cost": 0.0,
+      "capacity": null
+    },
+    {
+      "n": 3,
+      "id": "PG-03",
+      "kind": "content",
+      "pattern_ids": [
+        "PAT-03",
+        "PAT-06",
+        "PAT-09",
+        "PAT-14",
+        "PAT-16"
+      ],
+      "section_ids": [
+        "SEC-01"
+      ],
+      "block_ids": [
+        "SEC-01.heading.title",
+        "SEC-01.finding.C-01",
+        "SEC-01.finding.C-02",
+        "SEC-01.finding.C-03",
+        "SEC-01.finding.C-04",
+        "SEC-01.metric_group.g1",
+        "SEC-01.table.values"
+      ],
+      "absorbed": [],
+      "cost": 39.7,
+      "capacity": 48.0
+    },
+    {
+      "n": 4,
+      "id": "PG-04",
+      "kind": "content",
+      "pattern_ids": [
+        "PAT-03",
+        "PAT-07",
+        "PAT-16"
+      ],
+      "section_ids": [
+        "SEC-02",
+        "SEC-03"
+      ],
+      "block_ids": [
+        "SEC-02.heading.title",
+        "SEC-02.chart_spec.line-T-2022",
+        "SEC-03.heading.title",
+        "SEC-03.chart_spec.bar-RG-03"
+      ],
+      "absorbed": [
+        "SEC-02.finding.C-05",
+        "SEC-02.metric_group.g1",
+        "SEC-03.finding.C-06",
+        "SEC-03.metric_group.g1"
+      ],
+      "cost": 39.76,
+      "capacity": 48.0
+    },
+    {
+      "n": 5,
+      "id": "PG-05",
+      "kind": "content",
+      "pattern_ids": [
+        "PAT-03",
+        "PAT-07",
+        "PAT-09",
+        "PAT-16"
+      ],
+      "section_ids": [
+        "SEC-04",
+        "SEC-05"
+      ],
+      "block_ids": [
+        "SEC-04.heading.title",
+        "SEC-04.chart_spec.bar-H-06",
+        "SEC-05.heading.title",
+        "SEC-05.chart_spec.sum-T-01"
+      ],
+      "absorbed": [
+        "SEC-04.finding.C-07",
+        "SEC-04.metric_group.g1",
+        "SEC-05.finding.C-08",
+        "SEC-05.metric.T-01"
+      ],
+      "cost": 46.79,
+      "capacity": 48.0
+    },
+    {
+      "n": 6,
+      "id": "PG-06",
+      "kind": "content",
+      "pattern_ids": [
+        "PAT-03",
+        "PAT-06",
+        "PAT-14",
+        "PAT-16"
+      ],
+      "section_ids": [
+        "SEC-06",
+        "SEC-07"
+      ],
+      "block_ids": [
+        "SEC-06.heading.title",
+        "SEC-06.finding.C-09",
+        "SEC-06.callout.C-10",
+        "SEC-06.metric_group.g1",
+        "SEC-07.heading.title",
+        "SEC-07.callout.C-11",
+        "SEC-07.callout.C-12",
+        "SEC-07.metric_group.g1"
+      ],
+      "absorbed": [],
+      "cost": 47.8,
+      "capacity": 48.0
+    },
+    {
+      "n": 7,
+      "id": "PG-07",
+      "kind": "content",
+      "pattern_ids": [
+        "PAT-03",
+        "PAT-14",
+        "PAT-16"
+      ],
+      "section_ids": [
+        "SEC-08",
+        "SEC-09"
+      ],
+      "block_ids": [
+        "SEC-08.heading.title",
+        "SEC-08.finding.C-13",
+        "SEC-09.heading.title",
+        "SEC-09.recommendation.C-14"
+      ],
+      "absorbed": [],
+      "cost": 17.8,
+      "capacity": 48.0
+    },
+    {
+      "n": 8,
+      "id": "PG-08",
+      "kind": "closing",
+      "pattern_ids": [
+        "PAT-03",
+        "PAT-14",
+        "PAT-15",
+        "PAT-16"
+      ],
+      "section_ids": [
+        "SEC-AUTO-methodology",
+        "SEC-AUTO-sources_annexes"
+      ],
+      "block_ids": [
+        "SEC-AUTO-methodology.heading.title",
+        "SEC-AUTO-methodology.methodology.method",
+        "SEC-AUTO-methodology.bullet_list.limitations",
+        "SEC-AUTO-methodology.note.assumptions",
+        "SEC-AUTO-sources_annexes.heading.title",
+        "SEC-AUTO-sources_annexes.source_reference.S-01",
+        "SEC-AUTO-sources_annexes.source_reference.S-02"
+      ],
+      "absorbed": [],
+      "cost": 48.0,
+      "capacity": 48.0,
+      "colophon": true
+    }
+  ],
+  "toc": [
+    {
+      "section_id": "SEC-01",
+      "title": "Resumen ejecutivo",
+      "page": 3
+    },
+    {
+      "section_id": "SEC-02",
+      "title": "Puntualidad de las entregas 2022–2026",
+      "page": 4
+    },
+    {
+      "section_id": "SEC-03",
+      "title": "Costo por envío por región",
+      "page": 4
+    },
+    {
+      "section_id": "SEC-04",
+      "title": "Tiempo de entrega por tipo de servicio",
+      "page": 5
+    },
+    {
+      "section_id": "SEC-05",
+      "title": "Composición de los ingresos de 2026",
+      "page": 5
+    },
+    {
+      "section_id": "SEC-06",
+      "title": "Otros indicadores",
+      "page": 6
+    },
+    {
+      "section_id": "SEC-07",
+      "title": "Calidad de la evidencia",
+      "page": 6
+    },
+    {
+      "section_id": "SEC-08",
+      "title": "Interpretación",
+      "page": 7
+    },
+    {
+      "section_id": "SEC-09",
+      "title": "Recomendación",
+      "page": 7
+    },
+    {
+      "section_id": "SEC-AUTO-methodology",
+      "title": "Metodología y limitaciones",
+      "page": 8
+    },
+    {
+      "section_id": "SEC-AUTO-sources_annexes",
+      "title": "Fuentes",
+      "page": 8
+    }
+  ],
+  "figures": [
+    {
+      "number": 1,
+      "block_id": "SEC-02.chart_spec.line-T-2022",
+      "page": 4
+    },
+    {
+      "number": 2,
+      "block_id": "SEC-03.chart_spec.bar-RG-03",
+      "page": 4
+    },
+    {
+      "number": 3,
+      "block_id": "SEC-04.chart_spec.bar-H-06",
+      "page": 5
+    },
+    {
+      "number": 4,
+      "block_id": "SEC-05.chart_spec.sum-T-01",
+      "page": 5
+    }
+  ],
+  "absorbed": [
+    {
+      "block_id": "SEC-02.metric_group.g1",
+      "into": "SEC-02.chart_spec.line-T-2022",
+      "as": "figure_data"
+    },
+    {
+      "block_id": "SEC-02.finding.C-05",
+      "into": "SEC-02.chart_spec.line-T-2022",
+      "as": "figure_title"
+    },
+    {
+      "block_id": "SEC-03.metric_group.g1",
+      "into": "SEC-03.chart_spec.bar-RG-03",
+      "as": "figure_data"
+    },
+    {
+      "block_id": "SEC-03.finding.C-06",
+      "into": "SEC-03.chart_spec.bar-RG-03",
+      "as": "figure_title"
+    },
+    {
+      "block_id": "SEC-04.metric_group.g1",
+      "into": "SEC-04.chart_spec.bar-H-06",
+      "as": "figure_data"
+    },
+    {
+      "block_id": "SEC-04.finding.C-07",
+      "into": "SEC-04.chart_spec.bar-H-06",
+      "as": "figure_title"
+    },
+    {
+      "block_id": "SEC-05.metric.T-01",
+      "into": "SEC-05.chart_spec.sum-T-01",
+      "as": "figure_total"
+    },
+    {
+      "block_id": "SEC-05.finding.C-08",
+      "into": "SEC-05.chart_spec.sum-T-01",
+      "as": "figure_title"
+    }
+  ],
+  "title_of": {
+    "SEC-02.chart_spec.line-T-2022": "SEC-02.finding.C-05",
+    "SEC-03.chart_spec.bar-RG-03": "SEC-03.finding.C-06",
+    "SEC-04.chart_spec.bar-H-06": "SEC-04.finding.C-07",
+    "SEC-05.chart_spec.sum-T-01": "SEC-05.finding.C-08"
+  },
+  "unplaced": [],
+  "constraints": {
+    "page_limit": {
+      "value": 12,
+      "pages": 8,
+      "status": "PASS"
+    }
+  },
+  "findings": []
+}

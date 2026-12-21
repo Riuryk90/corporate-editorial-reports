@@ -1,6 +1,6 @@
 # tests
 
-**[PROPUESTO]** Pruebas y QA. Resultados solo como PASS/FAIL/BLOCKED/NOT TESTED/N/A. Hoy existen las suites de FUNC-02, FUNC-03 y FUNC-04; el resto de la QA sigue **[NO IMPLEMENTADO]**.
+**[PROPUESTO]** Pruebas y QA. Resultados solo como PASS/FAIL/BLOCKED/NOT TESTED/N/A. Hoy existen las suites de FUNC-02, FUNC-03, FUNC-04 y FUNC-05; el resto de la QA sigue **[NO IMPLEMENTADO]**.
 
 ## `test_validate_input.py` — pruebas del validador `report-input` v0.1
 
@@ -36,5 +36,25 @@ Desde FUNC-04-R1 también: política de ejes por tipo de gráfico (barras y barr
 
 - Verifican **reglas de composición** sobre datos sintéticos, no la calidad editorial de ningún informe ni la veracidad de su contenido.
 - Verificado solo con Python 3.12.3 en Windows 11; otras versiones y sistemas: **NOT TESTED**.
+
+## Pruebas de FUNC-05 (maquetación y PDF) **[PROPUESTO]** · preliminar
+
+Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **617 pruebas** (400 de FUNC-02/03/04 y 217 de FUNC-05).
+
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `test_number_format.py` | 13 | Formato es-CL: separadores, negativos entre paréntesis, unidad aparte, sin `float`, cadenas inválidas. |
+| `test_layout_plan.py` | 44 | Plan de páginas: cobertura de bloques, absorción de títulos de figura, presupuesto único por página y escala por densidad (monótonos), geometría y coste de figuras, límite del índice, determinismo, entradas rechazadas. |
+| `test_layout_html.py` | 59 | HTML: oráculos de aceptación (cifras, unidades, totales, estados de evidencia, figuras, avisos) con **controles negativos** que deben detectar la alteración; período, aviso de eje y estado de cálculo visibles en cada figura; HTML de oro comparado byte a byte. |
+| `test_report_build.py` | 26 | Orquestador JSON → HTML: archivos escritos, códigos de salida, `--out`, `--strict`, entrada inválida sin escritura. |
+| `test_pdf_inspect.py` | 17 | Inspector de PDF sobre PDF generados en memoria; rechazo de lo que no entiende. |
+| `test_pdf_build.py` | 58 | HTML → PDF con Edge: 8 páginas en las tres densidades, tamaño de página, fuentes, conservación de texto y cifras, casos límite, controles negativos (incluido sobre-presupuesto de página) y CLI. |
+| `_pdf_fixture.py` | — | Ayuda compartida (no es una prueba): imprime el HTML de oro una sola vez por proceso. |
+
+- Las pruebas que imprimen PDF requieren Edge instalado; sin él **se omiten** y se informan como omitidas (NOT TESTED), nunca como PASS. Pueden indicar la ruta con la variable `REPORT_EDGE`.
+- Los HTML y plan de oro de `examples/` se comparan byte a byte con la salida actual de `report_build.py`.
+- Un control negativo es una prueba que altera a propósito el contenido y exige que el oráculo falle; sirve para comprobar que el oráculo no es decorativo.
+- Verifican **reglas de maquetación y conservación de contenido** sobre datos sintéticos, no la calidad editorial ni la aprobación semántica de las cuatro figuras, que siguen **[PENDIENTE DE EVIDENCIA]**.
+- Verificado solo con Python 3.12.3, Edge 159 y Windows 11; otras versiones y sistemas: **NOT TESTED**.
 
 No añadir implementaciones funcionales definitivas sin autorización del propietario.

@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Orquestador JSON → FUNC-02 → FUNC-03 → FUNC-04 → HTML multipágina (FUNC-05.1).
+
+**[PROPUESTO] · preliminar.** Primera herramienta del repositorio que **escribe
+archivos**: solo dentro del directorio `--out` y solo estos tres:
+
+- `layout-plan.json`   plan de maquetación (función pura de FUNC-04);
+- `report.html`        informe HTML multipágina determinista;
+- `build-report.json`  resultado de la construcción (PASS/FAIL/BLOCKED/NOT_TESTED/N/A).
+
+No genera PDF (FUNC-05.2), no abre la red, no abre los localizadores de las
+fuentes, no instala nada y **no aprueba informes**: un código de salida `0`
+significa «HTML generado», no «informe aprobado».
+
+Las etapas existentes se invocan como **subprocesos** (`validate_input.py`,
+`evidence_ledger.py`, `editorial_composer.py`): sus interfaces no se alteran.
+
+Códigos de salida (mismos que FUNC-02/03/04):
+  0  HTML generado (no significa aprobado);
+  1  solo con --strict: generado, pero con advertencias o acciones pendientes;
+  2  entrada inválida o no maquetable (no se escribe nada);
+  3  error de lectura o de uso (archivo ilegible, `--out` no vacío, argumentos);
+  4  error interno (defecto; sin trazas ni datos de entrada).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:  # con `python -I` el directorio del script no entra en sys.path
+    sys.path.insert(0, _HERE)
+
+import layout_html  # noqa: E402
+import layout_plan  # noqa: E402
+
+BUILDER = {"name": "report-build", "version": "0.1.0", "status": "proposed"}
+OUTPUT_NAMES = ("layout-plan.json", "report.html", "build-report.json")
+MAX_INPUT_BYTES = 1024 * 1024
+STAGE_TIMEOUT_S = 120
+
+
+class _Exit(Exception):
+    def __init__(self, code: int, payload: dict | None = None, message: str | None = None):
+        super().__init__(message or "")
+        self.code, self.payload, self.message = code, payload, message
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):  # política B: uso incorrecto → 3
+        sys.stderr.write(f"Uso incorrecto: {message}\n")
+        raise SystemExit(3)
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _run_stage(script: str, args: list, data: bytes) -> tuple:
+    cmd = [sys.executable, "-I", "-B", "-X", "utf8", os.path.join(_HERE, script)] + args
+    try:
+        proc = subprocess.run(cmd, input=data, capture_output=True, timeout=STAGE_TIMEOUT_S, check=False)
+    except (OSError, subprocess.SubprocessError):
+        raise _Exit(3, message=f"No se pudo ejecutar la etapa {script}.")
+    out = proc.stdout.decode("utf-8", errors="replace")
+    return proc.returncode, out
+
+
+def _stage_json(code: int, out: str, stage: str) -> dict:
+    if code in (3, 4) or code not in (0, 1, 2):
+        raise _Exit(code if code in (3, 4) else 4, message=f"La etapa {stage} terminó con código {code}.")
+    try:
+        parsed = json.loads(out)
+    except ValueError:
+        raise _Exit(4, message=f"La etapa {stage} no devolvió JSON.")
+    if code == 2:
+        raise _Exit(2, payload={"status": "invalid_input", "stage": stage, "exit_code": 2,
+                                "findings": parsed.get("findings", []) if isinstance(parsed, dict) else []})
+    return parsed
+
+
+def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: str | None) -> dict:
+    """Ejecuta la cadena completa en memoria y devuelve todos los artefactos."""
+    dargs = ["--directives", directives_path] if directives_path else []
+
+    code, out = _run_stage("validate_input.py", ["--format", "json", "-"], input_bytes)
+    validation = _stage_json(code, out, "FUNC-02 validate_input")
+    code, out = _run_stage("evidence_ledger.py", ["-"], input_bytes)
+    ledger = _stage_json(code, out, "FUNC-03 evidence_ledger")
+    code, out = _run_stage("editorial_composer.py", dargs + ["-"], input_bytes)
+    semantic = _stage_json(code, out, "FUNC-04 editorial_composer")
+
+    try:
+        plan = layout_plan.build_plan(semantic)
+    except layout_plan.LayoutError as exc:
+        raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
+                                "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
+    if layout_plan.has_errors(plan):
+        raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
+                                "findings": plan["findings"]})
+    try:
+        html = layout_html.render_html(semantic, plan)
+    except layout_plan.LayoutError as exc:
+        raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_html", "exit_code": 2,
+                                "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
+
+    scan = layout_html.scan_html(html)
+    plan_json = layout_plan.plan_to_json(plan)
+    pages = len(plan["pages"])
+    limit = plan["constraints"]["page_limit"]
+    results = [
+        {"id": "BLD-COVERAGE", "result": "PASS" if not plan["unplaced"] else "FAIL",
+         "detail": "todo bloque está colocado o absorbido" if not plan["unplaced"] else "hay bloques sin colocar"},
+        {"id": "BLD-PAGE-LIMIT", "result": limit["status"],
+         "detail": f"{pages} páginas; límite {limit['value']}" if limit["value"] is not None else "sin límite declarado"},
+        {"id": "BLD-HTML-SELF-CONTAINED", "result": "PASS" if scan["self_contained"] else "FAIL",
+         "detail": "sin scripts ni recursos externos" if scan["self_contained"] else str(scan)},
+        {"id": "BLD-NOT-APPROVED-BADGE", "result": "PASS" if scan["not_approved_badge"] else "FAIL",
+         "detail": "la portada y los pies declaran «No aprobado»"},
+        {"id": "BLD-OVERFLOW-MEASURED", "result": "NOT_TESTED",
+         "detail": "solo se evalúa el presupuesto estático; la medición con navegador es de FUNC-05.2"},
+        {"id": "BLD-PDF", "result": "NOT_TESTED", "detail": "FUNC-05.2: el PDF no se genera en este bloque"},
+        {"id": "BLD-A4-TOLERANCE", "result": "NOT_TESTED",
+         "detail": "tolerancia A4 de 1 pt provisional; se evalúa con el PDF"},
+    ]
+    return {
+        "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
+        "stages": {
+            "validator": {"delivery_readiness": {k: (validation.get("delivery_readiness") or {}).get(k)
+                                                 for k in ("state", "approved", "blocking_codes")},
+                          "warnings": (validation.get("structure") or {}).get("warnings")},
+            "ledger": {"status": ledger.get("status"),
+                       "by_traceability_status": (ledger.get("summary") or {}).get("by_traceability_status"),
+                       "by_calculation_status": (ledger.get("summary") or {}).get("by_calculation_status")},
+            "composer": {"status": semantic.get("status"),
+                         "pending_actions": len(semantic.get("pending_actions") or []),
+                         "findings": len(semantic.get("findings") or [])},
+        },
+        "strict_flag": bool(
+            (validation.get("structure") or {}).get("warnings")
+            or semantic.get("pending_actions")
+            or any(f.get("severity") == "WARNING" for f in plan["findings"])
+        ),
+    }
+
+
+def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None) -> dict:
+    plan = art["plan"]
+    return {
+        "builder": BUILDER,
+        "status": "html_generated",
+        "approved": False,
+        "note": "El código de salida 0 significa HTML generado, no informe aprobado.",
+        "inputs": {"input_sha256": _sha256(input_bytes),
+                   "directives_sha256": _sha256(directives_bytes) if directives_bytes is not None else None},
+        "stages": art["stages"],
+        "layout": {
+            "pages": len(plan["pages"]),
+            "density": plan["density"],
+            "page_size": plan["page_size"],
+            "figures": len(plan["figures"]),
+            "absorbed_blocks": len(plan["absorbed"]),
+            "unplaced_blocks": len(plan["unplaced"]),
+            "findings": plan["findings"],
+        },
+        "outputs": {
+            "layout-plan.json": {"sha256": _sha256(art["plan_json"].encode("utf-8"))},
+            "report.html": {"sha256": _sha256(art["html"].encode("utf-8"))},
+        },
+        "results": art["results"],
+        "limitations": [
+            "Solo datos sintéticos; documentos reales NOT TESTED.",
+            "El presupuesto de página es estático y provisional; el desbordamiento no se mide aquí.",
+            "Tipografía por nombre de familia (Noto Sans/Noto Serif, respaldo DejaVu); no se incrustan fuentes.",
+            "Verificado solo con Python 3.12.3 en Windows 11; otras plataformas NOT TESTED.",
+        ],
+    }
+
+
+def _prepare_out(path: str, overwrite: bool) -> None:
+    if os.path.exists(path) and not os.path.isdir(path):
+        raise _Exit(3, message="`--out` existe y no es un directorio.")
+    if os.path.isdir(path) and os.listdir(path):
+        if not overwrite:
+            raise _Exit(3, message="`--out` no está vacío: use un directorio nuevo o `--overwrite`.")
+        unexpected = [n for n in os.listdir(path) if n not in OUTPUT_NAMES]
+        if unexpected:
+            raise _Exit(3, message="`--out` contiene archivos ajenos: no se sobrescribe ni se borra nada.")
+
+
+def _write(path: str, name: str, text: str) -> None:
+    with open(os.path.join(path, name), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+
+
+def main(argv=None) -> int:
+    parser = _Parser(description="Construye un informe HTML multipágina (FUNC-05.1, preliminar).")
+    parser.add_argument("file", help="Entrada report-input v0.1 (JSON), o «-» para la entrada estándar.")
+    parser.add_argument("--directives", metavar="ARCHIVO", help="Directivas del agente (JSON) para FUNC-04.")
+    parser.add_argument("--out", required=True, metavar="DIR", help="Directorio de salida (nuevo o vacío).")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="Permite reescribir solo los tres archivos de salida de una construcción previa.")
+    parser.add_argument("--strict", action="store_true",
+                        help="Devuelve 1 si hay advertencias o acciones pendientes (la salida se escribe igual).")
+    args = parser.parse_args(argv)
+    try:
+        if args.file == "-":
+            input_bytes = sys.stdin.buffer.read(MAX_INPUT_BYTES + 1)
+        else:
+            if not os.path.isfile(args.file):
+                raise _Exit(3, message="No se puede leer: la ruta no es un archivo.")
+            with open(args.file, "rb") as fh:
+                input_bytes = fh.read(MAX_INPUT_BYTES + 1)
+        if len(input_bytes) > MAX_INPUT_BYTES:
+            raise _Exit(2, payload={"status": "invalid_input", "stage": "lectura", "exit_code": 2,
+                                    "findings": [{"code": "BLD-INPUT-TOO-LARGE", "severity": "ERROR",
+                                                  "message": "La entrada supera 1 MiB."}]})
+        directives_bytes = None
+        if args.directives:
+            if not os.path.isfile(args.directives):
+                raise _Exit(3, message="No se puede leer un archivo indicado.")
+            with open(args.directives, "rb") as fh:
+                directives_bytes = fh.read(MAX_INPUT_BYTES + 1)
+        _prepare_out(args.out, args.overwrite)
+        art = build(input_bytes, directives_bytes, os.path.abspath(args.directives) if args.directives else None)
+        report = _build_report(art, input_bytes, directives_bytes)
+        report_text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+        os.makedirs(args.out, exist_ok=True)
+        _write(args.out, "layout-plan.json", art["plan_json"])
+        _write(args.out, "report.html", art["html"])
+        _write(args.out, "build-report.json", report_text)
+        sys.stdout.write(report_text)
+        return 1 if (args.strict and art["strict_flag"]) else 0
+    except _Exit as exc:
+        if exc.payload is not None:
+            sys.stdout.write(json.dumps(exc.payload, ensure_ascii=False, indent=2) + "\n")
+        if exc.message:
+            sys.stderr.write(exc.message + "\n")
+        return exc.code
+    except OSError:
+        sys.stderr.write("Error de lectura o escritura.\n")
+        return 3
+    except Exception:  # defecto interno: sin trazas ni datos de entrada
+        sys.stderr.write("Error interno de report_build: es un defecto.\n")
+        return 4
+
+
+if __name__ == "__main__":
+    sys.exit(main())

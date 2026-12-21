@@ -1,0 +1,1061 @@
+#!/usr/bin/env python3
+"""Generación de HTML multipágina (FUNC-05.1, [PROPUESTO], preliminar).
+
+`render_html(semantic, plan)` devuelve **un único documento HTML**: CSS
+embebido, SVG en línea, sin scripts, sin recursos externos, sin fotografías.
+Una `<section class="page">` por página del plan. Es determinista: misma
+entrada, misma salida byte a byte (sin fechas ni aleatoriedad).
+
+Reglas que respeta (todas ya vigentes en FUNC-03/04; esta capa solo presenta):
+- el texto de afirmaciones, hallazgos y recomendaciones se copia **verbatim**;
+- «trazable» no es «verificado»: cada bloque con estado de evidencia lleva un
+  rótulo textual (no solo color) y la palabra «verificado» solo aparece negada;
+- una cifra declarada que no coincide con su recálculo nunca se muestra como
+  confirmada; sin polaridad declarada la lectura es neutra;
+- las cifras se formatean con `number_format` (es-CL, negativos entre
+  paréntesis, unidad siempre explícita); la maquetación **nunca calcula**
+  cifras nuevas (ni sumas ni porcentajes); un total solo se destaca si el
+  modelo lo trae (`chart_spec.total`);
+- el informe nunca se presenta como aprobado por esta capa.
+
+Tipografía provisional: Noto Sans / Noto Serif con respaldo DejaVu, por nombre
+de familia (no se incrustan ni redistribuyen archivos de fuentes). Tamaño de
+página provisional: 595,92 × 841,92 pt (ver `layout_plan.PAGE_SIZE`).
+"""
+
+from __future__ import annotations
+
+import html as _html
+import re
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+
+import number_format as nf
+from layout_plan import LayoutError, figure_key_items as figure_key_items_for, figure_svg_height
+
+LAYOUT_VERSION = "0.1"
+
+# Textos fijos de la maquetación (catálogo revisable). Sin cifras.
+LABELS = {
+    "cover_audience": "Dirigido a",
+    "cover_period": "Período",
+    "cover_confidentiality": "Confidencialidad",
+    "cover_purpose": "Propósito",
+    "badge_synthetic": "ESCENARIO SINTÉTICO FICTICIO",
+    "badge_not_approved": "NO APROBADO",
+    "badge_not_approved_long": "No aprobado: evidencia trazable, no verificada",
+    "badge_approval_recorded": "Aprobación humana registrada en el modelo",
+    "index_title": "Contenido",
+    "legend_title": "Cómo leer este informe",
+    "status_title": "Estado de la evidencia",
+    "status_trace": "Trazabilidad",
+    "status_calc": "Cálculos",
+    "status_approval": "Aprobación",
+    "status_approval_text": "No aprobado. La aprobación es siempre humana y está pendiente.",
+    "status_no_verification": "No se verificó ninguna fuente, dato ni afirmación.",
+    "foot_not_approved": "No aprobado",
+    "folio_of": "de",
+    "page": "Página",
+    "figure": "Figura",
+    "table": "Tabla",
+    "source": "Fuente",
+    "sources_unlinked": "el modelo no vincula esta figura a una fuente concreta; véase la sección «Fuentes»",
+    "note": "Nota",
+    "refs": "Ref.",
+    "base": "Base",
+    "current": "Actual",
+    "declared": "Declarada",
+    "recalc": "Recálculo",
+    "total": "Total",
+    "total_declared_unconfirmed": "Total declarado (no coincide con el recálculo)",
+    "total_rounded_note": "coincide solo tras redondear",
+    "axis_not_zero": "El eje vertical no parte de cero.",
+    "period_one": "Período",
+    "period_many": "Períodos",
+    "total_declared": "Total declarado",
+    "calc_state": "Estado de cálculo",
+    "calc_not_applicable": "no aplicable",
+    "calc_not_reported": "no informado por el modelo",
+    "calc_unrecognized": "no reconocido",
+    "total_not_confirmed": "el total no está confirmado",
+    "disputed": "Cifra en disputa",
+    "unconfirmed": "Cifra no confirmada",
+    "reading_neutral": "Lectura neutra (sin polaridad declarada)",
+    "reading_withheld": "Lectura retenida: cifra no confirmada",
+    "reading_favorable": "Lectura favorable (polaridad declarada)",
+    "reading_unfavorable": "Lectura desfavorable (polaridad declarada)",
+    "recommendation": "Recomendación",
+    "assumptions": "Supuestos no confirmados",
+    "limitations_title": "Limitaciones",
+    "method_conventions": "Convenciones de cálculo",
+    "method_operands": "Orden de operandos",
+    "method_rounding": "Redondeo de comparación",
+    "method_diff": "La diferencia entre cifras se lee como declarada menos recalculada.",
+    "method_decimals": "con los decimales declarados",
+    "colophon": ("Documento generado de forma determinista a partir del modelo semántico "
+                 "report-semantic (FUNC-04). Maquetación FUNC-05.1, preliminar y no aprobada. "
+                 "Sin fotografías."),
+    "running_tag": "Informe sintético ficticio",
+    "publisher": "Publicador",
+    "origin": "Origen",
+    "date": "Fecha",
+    "sensitivity": "Sensibilidad",
+    "permissions": "Permisos",
+    "perm_internal": "análisis interno",
+    "perm_excerpt": "extractos",
+    "perm_redistribution": "redistribución",
+    "col_period": "Período",
+}
+
+STATE_LABELS = {
+    "TRACEABLE": "Trazable, no verificado",
+    "INSUFFICIENT": "Respaldo insuficiente",
+    "CONFLICTING": "Evidencia contradictoria",
+    "PENDING": "Pendiente de revisión humana",
+    "DECLARED": "Declarada, sin contrastar",
+}
+LEGEND = (
+    ("TRACEABLE", "Cada cifra apunta a un dato y a una fuente declarados; ninguna fuente fue contrastada."),
+    ("INSUFFICIENT", "El respaldo no basta: se presenta como hipótesis, no como hecho comprobado."),
+    ("CONFLICTING", "Hay evidencia que se contradice: se presenta como controvertido."),
+    ("PENDING", "Falta la revisión de una persona antes de darlo por válido."),
+)
+STATE_WORDS = {  # estados agregados de readiness
+    "conflicting": "con evidencia contradictoria",
+    "traceable": "trazable, no verificada",
+    "insufficient": "con respaldo insuficiente",
+    "pending": "pendiente de revisión",
+    "inconsistent": "con discrepancias",
+    "consistent": "sin discrepancias de cálculo",
+}
+CALC_LABELS = {
+    "EXACT_MATCH": "Coincide con el recálculo",
+    "ROUNDED_MATCH": "Coincide con el recálculo solo tras redondear",
+    "MISMATCH": "No coincide con el recálculo",
+}
+DIRECTION_LABELS = {"increase": "Aumento", "decrease": "Disminución", "no_change": "Sin cambio",
+                    "unknown": "Dirección no determinada"}
+CLAIM_TYPES = {"fact": "Hecho declarado", "inference": "Inferencia", "interpretation": "Interpretación",
+               "recommendation": "Recomendación", "unknown": "Tipo no determinado"}
+CALLOUT_KINDS = {"conflict": "Evidencia contradictoria", "hypothesis": "Hipótesis: respaldo insuficiente"}
+GOALS = {"trend": "Tendencia", "comparison": "Comparación", "composition": "Composición"}
+NATURES = {"measured": "Medido", "declared": "Declarado", "derived": "Derivado", "estimated": "Estimado"}
+PURPOSES = {"exact_values": "Valores exactos"}
+CONFIDENTIALITY = {"public": "Pública", "internal": "Interna", "confidential": "Confidencial",
+                   "restricted": "Restringida"}
+PERM_STATES = {"granted": "concedido", "denied": "denegado", "unknown": "desconocido"}
+SOURCE_KINDS = {"spreadsheet": "Hoja de cálculo", "document": "Documento"}
+
+ROLE_BREAK = ("methodology",)
+
+CSS = """
+@page{size:595.92pt 841.92pt;margin:0}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#e6e8eb;color:#1f2933;font:9.5pt/1.45 "Noto Sans","DejaVu Sans",sans-serif;
+  font-variant-numeric:tabular-nums lining-nums;font-kerning:normal}
+.page{position:relative;width:595.92pt;height:841.92pt;margin:12px auto;background:#fff;overflow:hidden;
+  break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
+@media print{body{background:#fff}.page{margin:0}}
+.run{position:absolute;left:20mm;right:20mm;top:9mm;display:flex;justify-content:space-between;
+  font-size:7.5pt;color:#52606d;border-bottom:.5pt solid #9aa5b1;padding-bottom:1.5mm}
+.foot{position:absolute;left:20mm;right:20mm;bottom:8mm;display:flex;justify-content:space-between;
+  font-size:7.5pt;color:#52606d;border-top:.5pt solid #9aa5b1;padding-top:1.5mm}
+.body{position:absolute;left:20mm;right:20mm;top:24mm;bottom:22mm;overflow:hidden}
+.d-balanced .body{font-size:9pt}.d-balanced .sec{margin-bottom:3.4mm}
+.d-high .body{font-size:8.5pt}.d-high .sec{margin-bottom:3mm}.d-high p{margin-bottom:1.4mm}
+h1,h2,h3{font-family:"Noto Serif","DejaVu Serif",serif;color:#102a43;margin:0}
+h2{font-size:15pt;line-height:1.25;margin:0 0 2.5mm;padding-bottom:1.2mm;border-bottom:1.2pt solid #1b4f72}
+h3{font-size:11pt;margin:3mm 0 1.5mm}
+.sec{margin:0 0 4mm}
+p{margin:0 0 1.8mm}
+.cover{padding:30mm 20mm 20mm}
+.cover h1{font-size:27pt;line-height:1.18;margin:38mm 0 8mm;color:#102a43}
+.cover .org{font-size:13pt;color:#243b53;margin-bottom:12mm}
+.cover dl{margin:0 0 12mm;display:grid;grid-template-columns:34mm minmax(0,1fr);gap:2mm 4mm;font-size:10pt}
+.cover dt{color:#52606d}.cover dd{margin:0}
+.cover .rule{height:2pt;background:#1b4f72;width:46mm;margin:0 0 8mm}
+.tag{display:inline-block;border:1pt solid #243b53;padding:1.2mm 3mm;margin:0 3mm 3mm 0;font-weight:700;
+  font-size:9pt;letter-spacing:.04em}
+.tag.na{border-color:#9b1c1c;color:#9b1c1c}
+.toc{list-style:none;margin:0 0 8mm;padding:0}
+.toc li{display:flex;align-items:baseline;gap:2mm;margin:0 0 2mm;font-size:10.5pt}
+.toc a{color:inherit;text-decoration:none}
+.toc .dots{flex:1;border-bottom:1pt dotted #9aa5b1;transform:translateY(-1pt)}
+.panel{border:.75pt solid #9aa5b1;padding:3mm 4mm;margin:0 0 5mm;background:#f7f9fb}
+.panel h3{margin-top:0}
+.panel ul{margin:0;padding-left:4.5mm}
+.panel li{margin:0 0 1mm}
+.badge{display:inline-block;font-size:7.2pt;font-weight:700;padding:.2mm 1.6mm;border:.75pt solid #52606d;
+  color:#243b53;background:#fff;margin-right:2mm;white-space:nowrap}
+.st-traceable{border-style:solid}
+.st-insufficient{border-style:dashed;color:#7c5e10;border-color:#7c5e10}
+.st-conflicting{border-style:double;border-width:2pt;color:#9b1c1c;border-color:#9b1c1c}
+.st-pending{border-style:dotted;border-width:1.5pt;color:#364fc7;border-color:#364fc7}
+.meta{font-size:7.8pt;color:#52606d;margin:0 0 1.8mm}
+.ctype{color:#52606d;font-size:7.8pt;margin-right:2mm}
+.lims{margin:0 0 2mm;padding-left:4.5mm;font-size:8pt;color:#3e4c59}
+.finding{margin:0 0 2.5mm}
+.callout{border-left:3pt solid #52606d;background:#f7f9fb;padding:2mm 3.5mm;margin:0 0 3mm}
+.callout.conflict{border-left-color:#9b1c1c}
+.callout.hypothesis{border-left-color:#7c5e10}
+.callout .kind{font-weight:700;font-size:8.5pt;margin:0 0 1mm}
+.reco{border:1pt solid #1b4f72;padding:2.5mm 4mm;margin:0 0 3mm}
+.reco .kind{font-weight:700;font-size:8.5pt;color:#1b4f72;margin:0 0 1mm}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(38mm,1fr));gap:2.5mm;margin:0 0 3mm}
+.card{border-top:2pt solid #1b4f72;background:#f7f9fb;padding:2mm 2.5mm}
+.card.dis{border-top-color:#9b1c1c}
+.card .lbl{font-size:8pt;color:#243b53;font-weight:700;min-height:8.5mm}
+.card .val{font-size:15pt;font-weight:700;color:#102a43;line-height:1.2}
+.card .val.na{font-size:10pt;color:#9b1c1c}
+.card .sub{font-size:7.2pt;color:#52606d;line-height:1.3;margin-top:.8mm}
+table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:0 0 3mm}
+caption{caption-side:top;text-align:left;font-weight:700;font-size:8.5pt;padding:0 0 1mm;color:#243b53}
+th{background:#1b4f72;color:#fff;text-align:left;padding:1mm 2mm;font-weight:700}
+td{padding:.9mm 2mm;border-bottom:.5pt solid #cbd2d9}
+td.num,th.num{text-align:right}
+tr.total td{font-weight:700;border-top:1.5pt solid #102a43;border-bottom:1.5pt solid #102a43;background:#eef2f6}
+tr.total-unc td{font-style:italic;border-top:1pt dashed #9b1c1c}
+.fig{margin:0 0 4mm}
+.fig figcaption{font-weight:700;font-size:9.5pt;color:#102a43;margin:0 0 1.5mm}
+.fig svg{display:block;width:100%;height:auto}
+.fig .fnote{font-size:7.8pt;color:#52606d;margin:1mm 0 0}
+.fig .fkey{font-size:8.6pt;color:#102a43;margin:1.2mm 0 0}
+.fig .fkey span{display:block;margin:0 0 .6mm}
+.fig .fkey .k-axis{font-weight:700;color:#7a1f1f;border-left:2pt solid #7a1f1f;padding-left:1.8mm}
+.fig .fkey .k-calc-bad{font-weight:700;color:#7a1f1f}
+svg text{font-family:"Noto Sans","DejaVu Sans",sans-serif;font-size:11px;fill:#243b53}
+svg .tick{font-size:10px;fill:#52606d}
+svg .unit{font-size:10px;fill:#52606d}
+svg .val{font-weight:700;fill:#102a43}
+svg .grid{stroke:#d9dee3;stroke-width:1}
+svg .axis{stroke:#52606d;stroke-width:1}
+svg .line{fill:none;stroke:#1b4f72;stroke-width:2.2}
+svg .dot{fill:#1b4f72}
+svg .bar{fill:#2e6c8e}
+svg .seg0{fill:#1b4f72}svg .seg1{fill:#2e6c8e}svg .seg2{fill:#6fa3bd}svg .seg3{fill:#b9d3de}
+svg .seg4{fill:#dbe7ee}svg .seg5{fill:#eef2f6}
+svg .swatch{stroke:#102a43;stroke-width:.8}
+.src{border-bottom:.5pt solid #cbd2d9;padding:1.5mm 0;font-size:8.5pt}
+.src b{color:#102a43}
+.colophon{position:absolute;left:0;right:0;bottom:0;font-size:7.8pt;color:#52606d;border-top:.5pt solid #9aa5b1;
+  padding-top:1.5mm;margin:0}
+ol.steps{margin:0 0 2mm;padding-left:5.5mm}
+ol.steps li{margin:0 0 .8mm}
+"""
+
+_TOKEN_NUM = re.compile(r"[0-9]")
+
+
+def esc(text) -> str:
+    return _html.escape("" if text is None else str(text), quote=True)
+
+
+def _q(value, unit) -> str:
+    try:
+        return nf.format_quantity(value, unit)
+    except nf.NumberFormatError as exc:
+        raise LayoutError("LAY-NUMBER", f"cifra no formateable ({value!r} {unit!r}): {exc}") from exc
+
+
+def _n(value) -> str:
+    try:
+        return nf.format_number(value)
+    except nf.NumberFormatError as exc:
+        raise LayoutError("LAY-NUMBER", f"cifra no formateable ({value!r}): {exc}") from exc
+
+
+class _Ctx:
+    def __init__(self, sem: dict, plan: dict):
+        self.sem, self.plan = sem, plan
+        self.sections = {s["id"]: s for s in sem["sections"]}
+        self.blocks = {b["id"]: b for s in sem["sections"] for b in s["blocks"]}
+        self.absorbed = {a["block_id"]: a for a in plan.get("absorbed", [])}
+        self.title_of = plan.get("title_of", {})
+        self.fig_no = {f["block_id"]: f["number"] for f in plan.get("figures", [])}
+        self.total_pages = len(plan["pages"])
+        self.page_of_section = {sid: p["n"] for p in plan["pages"] for sid in p["section_ids"]}
+        self.sources = {s["id"]: s for s in sem.get("sources", []) if isinstance(s, dict) and "id" in s}
+        self.indicators = {i["id"]: i for i in sem.get("indicators", []) if isinstance(i, dict) and "id" in i}
+        for blk in self.blocks.values():  # los miembros de bloques traen `declared` y `computed`
+            if blk["type"] == "metric_group":
+                for m in (blk.get("content") or {}).get("members") or []:
+                    if isinstance(m, dict) and "id" in m:
+                        self.indicators[m["id"]] = m
+            elif blk["type"] == "metric" and isinstance(blk.get("content"), dict) and "id" in blk["content"]:
+                self.indicators[blk["content"]["id"]] = blk["content"]
+        self.ref_source = {}
+        for blk in self.blocks.values():
+            if blk["type"] == "source_reference":
+                sid = (blk.get("content") or {}).get("id")
+                for ev in blk.get("evidence") or []:
+                    if ev != sid:
+                        self.ref_source.setdefault(ev, []).append(sid)
+        self.table_no = 0
+
+
+# ---------------------------------------------------------------- utilidades
+
+def _badge(state) -> str:
+    if not state:
+        return ""
+    label = STATE_LABELS.get(state, str(state))
+    return f'<span class="badge st-{esc(str(state).lower())}" data-state="{esc(state)}">{esc(label)}</span>'
+
+
+def _refs(ids) -> str:
+    ids = [i for i in (ids or []) if isinstance(i, str)]
+    if not ids:
+        return ""
+    items = ", ".join(f'<span style="white-space:nowrap">{esc(i)}</span>' for i in ids)
+    return f'<span class="refs">{esc(LABELS["refs"])}: {items}</span>'
+
+
+def _perm_text(msg: str) -> str:
+    return re.sub(r"\((denied|unknown|granted)\)", lambda m: f"({PERM_STATES[m.group(1)]})", msg)
+
+
+def _limitation_text(lim: dict, ctx: _Ctx) -> str:
+    code, msg = lim.get("code"), str(lim.get("message", ""))
+    ids = re.findall(r"«([^»]+)»", msg)
+    ind = ctx.indicators.get(ids[0]) if ids else None
+    if code in ("LMT-CALC-ROUNDED", "LMT-CALC-MISMATCH") and ind and ind.get("computed") is not None \
+            and ind.get("declared") is not None:
+        unit = ind.get("unit")
+        decl, comp = _q(ind["declared"], unit), _q(ind["computed"], unit)
+        if code == "LMT-CALC-ROUNDED":
+            return (f"La cifra de «{ids[0]}» coincide con su recálculo solo tras redondear "
+                    f"({LABELS['declared'].lower()}: {decl}; {LABELS['recalc'].lower()}: {comp}).")
+        return (f"La cifra declarada de «{ids[0]}» ({decl}) no coincide con su recálculo ({comp}): "
+                "no está confirmada.")
+    if code in ("LMT-SOURCE-EXCERPT", "LMT-SOURCE-REDISTRIBUTION"):
+        return _perm_text(msg)
+    return msg
+
+
+def _limitations(block: dict, ctx: _Ctx, *, skip_calc: bool = False, extra=()) -> str:
+    items, seen = [], set()
+    for lim in list(block.get("limitations") or []) + list(extra):
+        code = lim.get("code")
+        if code == "LMT-NOT-VERIFIED":
+            continue
+        if skip_calc and code in ("LMT-CALC-ROUNDED", "LMT-CALC-MISMATCH"):
+            continue
+        key = (code, lim.get("message"))
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(f'<li data-code="{esc(code)}">{esc(_limitation_text(lim, ctx))}</li>')
+    return f'<ul class="lims">{"".join(items)}</ul>' if items else ""
+
+
+def _attrs(block: dict) -> str:
+    ev = " ".join(str(e) for e in block.get("evidence") or [])
+    codes = " ".join(str(l.get("code")) for l in block.get("limitations") or [])
+    return (f'data-block-id="{esc(block["id"])}" data-type="{esc(block["type"])}" '
+            f'data-evidence-state="{esc(block.get("evidence_state") or "")}" '
+            f'data-evidence="{esc(ev)}" data-limitations="{esc(codes)}"')
+
+
+# ------------------------------------------------------------------ bloques
+
+def _r_heading(b, ctx):
+    c = b.get("content") or {}
+    level = c.get("level", 1)
+    tag = "h2" if level == 1 else "h3"
+    return f'<{tag} {_attrs(b)}>{esc(c.get("text"))}</{tag}>'
+
+
+def _r_text_block(b, ctx, css="finding"):
+    c = b.get("content") or {}
+    ctype = CLAIM_TYPES.get(c.get("claim_type"), "")
+    head = (f'<span class="ctype">{esc(ctype)}</span>' if ctype else "") + _badge(b.get("evidence_state"))
+    return (f'<div class="{css}" {_attrs(b)}><p>{esc(c.get("text"))}</p>'
+            f'<p class="meta">{head}{_refs(b.get("evidence"))}</p>{_limitations(b, ctx)}</div>')
+
+
+def _r_paragraph(b, ctx):
+    return f'<p {_attrs(b)}>{esc((b.get("content") or {}).get("text"))}</p>'
+
+
+def _r_callout(b, ctx):
+    c = b.get("content") or {}
+    kind = c.get("kind")
+    label = CALLOUT_KINDS.get(kind, STATE_LABELS.get(b.get("evidence_state"), "Advertencia de evidencia"))
+    return (f'<div class="callout {esc(kind or "")}" {_attrs(b)}><p class="kind">{esc(label)}</p>'
+            f'<p>{esc(c.get("text"))}</p><p class="meta">{_badge(b.get("evidence_state"))}'
+            f'{_refs(b.get("evidence"))}</p>{_limitations(b, ctx)}</div>')
+
+
+def _r_recommendation(b, ctx):
+    c = b.get("content") or {}
+    return (f'<div class="reco" {_attrs(b)}><p class="kind">{esc(LABELS["recommendation"])}</p>'
+            f'<p>{esc(c.get("text"))}</p><p class="meta">{_badge(b.get("evidence_state"))}'
+            f'{_refs(b.get("evidence"))}</p>{_limitations(b, ctx)}</div>')
+
+
+def _calc_lines(m: dict) -> str:
+    status = m.get("calculation_status")
+    unit = m.get("unit")
+    if status not in CALC_LABELS:
+        return ""
+    text = CALC_LABELS[status]
+    if status in ("ROUNDED_MATCH", "MISMATCH") and m.get("computed") is not None and m.get("declared") is not None:
+        text += (f" ({LABELS['declared'].lower()}: {_q(m['declared'], unit)}; "
+                 f"{LABELS['recalc'].lower()}: {_q(m['computed'], unit)})")
+    return f'<div class="sub" data-calc="{esc(status)}">{esc(text)}</div>'
+
+
+def _member_card(m: dict) -> str:
+    kind = m.get("kind")
+    unit = m.get("unit")
+    disputed = m.get("value") is None
+    if kind == "change":
+        cmp = m.get("compares") or {}
+        cur, ref = cmp.get("current") or {}, cmp.get("reference") or {}
+        label = cur.get("label") or m.get("id")
+    else:
+        label = m.get("label") or m.get("id")
+    if disputed:
+        status = m.get("value_status")
+        head = LABELS["disputed"] if status == "contested" else LABELS["unconfirmed"]
+        decl = (f'<div class="sub">{esc(LABELS["declared"])}: {esc(_q(m["declared"], unit))}</div>'
+                if m.get("declared") is not None else "")
+        value_html = f'<div class="val na">{esc(head)}</div>{decl}'
+    else:
+        value_html = f'<div class="val">{esc(_q(m["value"], unit))}</div>'
+    extra = ""
+    if kind == "change":
+        base = (f'{LABELS["base"]}: {ref.get("label")} ({_q(ref["value"], ref.get("unit"))}) · '
+                f'{LABELS["current"]}: {cur.get("label")} ({_q(cur["value"], cur.get("unit"))})'
+                if ref.get("value") is not None and cur.get("value") is not None else "")
+        extra += f'<div class="sub">{esc(base)}</div>' if base else ""
+        if not disputed:
+            direction = DIRECTION_LABELS.get(m.get("math_direction"), "")
+            if direction:
+                extra += f'<div class="sub">{esc(direction)}</div>'
+        meaning = m.get("contextual_meaning")
+        basis = m.get("meaning_basis")
+        if m.get("meaning_basis") == "withheld" or disputed:
+            reading = LABELS["reading_withheld"]
+        elif meaning == "favorable" and basis == "directive":
+            reading = LABELS["reading_favorable"]
+        elif meaning == "unfavorable" and basis == "directive":
+            reading = LABELS["reading_unfavorable"]
+        else:
+            reading = LABELS["reading_neutral"]
+        extra += f'<div class="sub" data-reading="{esc(meaning or "")}">{esc(reading)}</div>'
+    else:
+        if m.get("period"):
+            extra += f'<div class="sub">{esc(LABELS["col_period"])}: {esc(m["period"])}</div>'
+    extra += _calc_lines(m)
+    badge = _badge(m.get("traceability_status"))
+    cls = "card dis" if disputed else "card"
+    return (f'<div class="{cls}" data-member-id="{esc(m.get("id"))}" '
+            f'data-calc-status="{esc(m.get("calculation_status") or "")}">'
+            f'<div class="lbl">{esc(label)}</div>{value_html}{extra}<div class="sub">{badge}</div></div>')
+
+
+def _r_metric_group(b, ctx):
+    members = (b.get("content") or {}).get("members") or []
+    cards = "".join(_member_card(m) for m in members)
+    return f'<div class="cards" {_attrs(b)}>{cards}</div>{_limitations(b, ctx, skip_calc=True)}'
+
+
+def _r_metric(b, ctx):
+    return (f'<div class="cards" {_attrs(b)}>{_member_card(b.get("content") or {})}</div>'
+            f'{_limitations(b, ctx, skip_calc=True)}')
+
+
+def _cell_number(row: dict, has_unit_col: bool) -> str:
+    if has_unit_col:
+        return esc(_n(row["value"]))
+    return esc(_q(row["value"], row.get("unit")))
+
+
+def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None) -> str:
+    keys = [c["key"] for c in columns]
+    has_unit = "unit" in keys
+    ctx.table_no += 1
+    out = [f'<table {block_attrs} data-table-no="{ctx.table_no}">',
+           f'<caption><span data-gen="label">{esc(LABELS["table"])} {ctx.table_no}.</span> {caption}</caption>',
+           "<thead><tr>"]
+    for col in columns:
+        cls = ' class="num"' if col["key"] == "value" else ""
+        out.append(f'<th scope="col"{cls}>{esc(col["title"])}</th>')
+    out.append("</tr></thead><tbody>")
+    for row in rows:
+        out.append(f'<tr data-data-id="{esc(row.get("data_id"))}" '
+                   f'data-evidence-state="{esc(row.get("evidence_state") or "")}">')
+        for key in keys:
+            if key == "value":
+                if has_unit and not row.get("unit"):
+                    raise LayoutError("LAY-UNIT-MISSING", f"fila sin unidad: {row.get('data_id')}")
+                out.append(f'<td class="num">{_cell_number(row, has_unit)}</td>')
+            elif key == "nature":
+                out.append(f'<td>{esc(NATURES.get(row.get(key), row.get(key)))}</td>')
+            elif key == "label":
+                st = row.get("evidence_state")
+                extra = "" if st in (None, "TRACEABLE") else f' {_badge(st)}'
+                out.append(f'<td>{esc(row.get(key))}{extra}</td>')
+            else:
+                out.append(f'<td>{esc(row.get(key))}</td>')
+        out.append("</tr>")
+    if total is not None:
+        out.append(total)
+    out.append("</tbody></table>")
+    return "".join(out)
+
+
+def _r_table(b, ctx):
+    c = b.get("content") or {}
+    caption = esc(PURPOSES.get(b.get("purpose"), "Valores"))
+    html = _table_html(c.get("columns") or [], c.get("rows") or [], ctx, caption=caption, block_attrs=_attrs(b))
+    return html + _limitations(b, ctx)
+
+
+def _total_row(chart: dict, columns) -> str:
+    total = (chart.get("content") or {}).get("total")
+    if not total:
+        return ""
+    keys = [c["key"] for c in columns]
+    status = total.get("calculation_status")
+    confirmed = status in ("EXACT_MATCH", "ROUNDED_MATCH")
+    unit = total.get("unit")
+    if total.get("value") is None or not unit:
+        return ""
+    cls = "total" if confirmed else "total-unc"
+    label = LABELS["total"] if confirmed else LABELS["total_declared_unconfirmed"]
+    if status == "ROUNDED_MATCH":
+        label += f" ({LABELS['total_rounded_note']})"
+    cells = []
+    for key in keys:
+        if key == "label":
+            cells.append(f"<td>{esc(label)}</td>")
+        elif key == "value":
+            cells.append(f'<td class="num">{esc(_n(total["value"]))}</td>')
+        elif key == "unit":
+            cells.append(f"<td>{esc(unit)}</td>")
+        else:
+            cells.append("<td></td>")
+    return (f'<tr class="{cls}" data-total-status="{esc(status)}" '
+            f'data-derivation-id="{esc(total.get("derivation_id"))}">{"".join(cells)}</tr>')
+
+
+# ------------------------------------------------------------------- figuras
+
+def figure_alt(chart: dict) -> str:
+    """Texto alternativo: serialización determinista de los puntos (no inventa nada)."""
+    c = chart.get("content") or {}
+    unit = c.get("unit")
+    kind = {"line": "Gráfico de línea", "bar": "Gráfico de barras", "proportional": "Gráfico de composición"}.get(
+        c.get("suggested_type"), "Gráfico")
+    parts = [f'{p.get("label")} {p.get("period")}: {_q(p["value"], unit)}' for p in c.get("points") or []]
+    return f"{kind}. " + "; ".join(parts) + "."
+
+
+def nice_ticks(vmin: Decimal, vmax: Decimal, *, include_zero: bool, target: int = 5):
+    if include_zero:
+        vmin, vmax = min(vmin, Decimal(0)), max(vmax, Decimal(0))
+    span = vmax - vmin
+    if span == 0:
+        span = Decimal(1)
+    raw = span / Decimal(target)
+    mag = Decimal(10) ** raw.adjusted()
+    step = mag
+    for mult in (1, 2, 5, 10):
+        step = mag * mult
+        if step >= raw:
+            break
+    lo = (vmin / step).to_integral_value(rounding=ROUND_FLOOR) * step
+    hi = (vmax / step).to_integral_value(rounding=ROUND_CEILING) * step
+    if hi == lo:
+        hi = lo + step
+    ticks, cur = [], lo
+    while cur <= hi:
+        ticks.append(cur)
+        cur += step
+    return lo, hi, ticks
+
+
+def _tick_label(d: Decimal) -> str:
+    text = format(d.normalize(), "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return _n(text if text not in ("-0", "") else "0")
+
+
+def _f(x: float) -> str:
+    return f"{x:.2f}"
+
+
+W, H = 640, 232
+
+
+def _svg_open(chart: dict, title: str, height: int = H) -> str:
+    return (f'<svg viewBox="0 0 {W} {height}" role="img" xmlns="http://www.w3.org/2000/svg" '
+            f'aria-label="{esc(title)}"><title>{esc(title)}</title><desc>{esc(figure_alt(chart))}</desc>')
+
+
+def _points(chart):
+    pts = (chart.get("content") or {}).get("points") or []
+    if not pts:
+        raise LayoutError("LAY-CHART-EMPTY", f"figura sin puntos: {chart.get('id')}")
+    return pts
+
+
+def _wrap(text: str, width: int) -> list:
+    """Parte una etiqueta en hasta dos líneas por espacios (sin cortar palabras)."""
+    words, lines, cur = str(text).split(), [], ""
+    for w in words:
+        if cur and len(cur) + 1 + len(w) > width and len(lines) < 1:
+            lines.append(cur)
+            cur = w
+        else:
+            cur = f"{cur} {w}".strip()
+    lines.append(cur)
+    return lines
+
+
+def _tspans(lines: list, x: float, first_y: float, anchor: str, step: float = 12.5) -> str:
+    out = [f'<text x="{_f(x)}" y="{_f(first_y)}" text-anchor="{anchor}">']
+    for i, line in enumerate(lines):
+        out.append(f'<tspan x="{_f(x)}" dy="{0 if i == 0 else step}">{esc(line)}</tspan>')
+    out.append("</text>")
+    return "".join(out)
+
+
+def _cat_label(p, periods_vary) -> str:
+    return f'{p.get("label")} ({p.get("period")})' if periods_vary else str(p.get("label"))
+
+
+def _value_text(p, unit) -> str:
+    short = isinstance(unit, str) and len(unit) <= 4
+    return _q(p["value"], unit) if short else _n(p["value"])
+
+
+def _svg_line(chart, title) -> tuple:
+    c = chart["content"]
+    pts, unit = _points(chart), c.get("unit")
+    vals = [nf.parse_decimal(p["value"]) for p in pts]
+    value_axis = ((c.get("axes") or {}).get("value_axis") or {})
+    zero_in = bool(value_axis.get("zero_within_data_range"))
+    lo, hi, ticks = nice_ticks(min(vals), max(vals), include_zero=zero_in)
+    left, right, top, bottom = 58, 18, 30, 34
+    pw, ph = W - left - right, H - top - bottom
+    def y(v):
+        return top + ph - (float(v - lo) / float(hi - lo)) * ph if hi != lo else top + ph / 2
+    n = len(pts)
+    def x(i):
+        return left + (pw * (i + 0.5) / n)
+    out = [_svg_open(chart, title), f'<text class="unit" x="{left}" y="14">{esc(unit)}</text>']
+    for t in ticks:
+        out.append(f'<line class="grid" x1="{left}" x2="{W - right}" y1="{_f(y(t))}" y2="{_f(y(t))}"/>')
+        out.append(f'<text class="tick" data-gen="tick" x="{left - 6}" y="{_f(y(t) + 3.5)}" text-anchor="end">'
+                   f'{esc(_tick_label(t))}</text>')
+    out.append(f'<line class="axis" x1="{left}" x2="{left}" y1="{top}" y2="{top + ph}"/>')
+    coords = " ".join(f"{_f(x(i))},{_f(y(v))}" for i, v in enumerate(vals))
+    out.append(f'<polyline class="line" points="{coords}"/>')
+    for i, (p, v) in enumerate(zip(pts, vals)):
+        out.append(f'<circle class="dot" cx="{_f(x(i))}" cy="{_f(y(v))}" r="3.6"/>')
+        out.append(f'<text class="val" x="{_f(x(i))}" y="{_f(y(v) - 9)}" text-anchor="middle">'
+                   f'{esc(_value_text(p, unit))}</text>')
+        out.append(f'<text x="{_f(x(i))}" y="{H - 14}" text-anchor="middle">{esc(p.get("period"))}</text>')
+    out.append("</svg>")
+    return "".join(out), not (lo <= 0 <= hi)
+
+
+def _svg_bars(chart, title, horizontal: bool) -> tuple:
+    c = chart["content"]
+    pts, unit = _points(chart), c.get("unit")
+    vals = [nf.parse_decimal(p["value"]) for p in pts]
+    lo, hi, ticks = nice_ticks(min(vals), max(vals), include_zero=True)
+    periods_vary = len({p.get("period") for p in pts}) > 1
+    n = len(pts)
+    height = figure_svg_height(c)
+    out = [_svg_open(chart, title, height), f'<text class="unit" x="6" y="14">{esc(unit)}</text>']
+    if not horizontal:
+        left, right, top, bottom = 50, 14, 30, 40
+        pw, ph = W - left - right, H - top - bottom
+        def yy(v):
+            return top + ph - (float(v - lo) / float(hi - lo)) * ph
+        for t in ticks:
+            out.append(f'<line class="grid" x1="{left}" x2="{W - right}" y1="{_f(yy(t))}" y2="{_f(yy(t))}"/>')
+            out.append(f'<text class="tick" data-gen="tick" x="{left - 6}" y="{_f(yy(t) + 3.5)}" '
+                       f'text-anchor="end">{esc(_tick_label(t))}</text>')
+        slot = pw / n
+        for i, (p, v) in enumerate(zip(pts, vals)):
+            bw = slot * 0.58
+            x0 = left + slot * i + (slot - bw) / 2
+            y0, y1 = yy(Decimal(0)), yy(v)
+            out.append(f'<rect class="bar" x="{_f(x0)}" y="{_f(min(y0, y1))}" width="{_f(bw)}" '
+                       f'height="{_f(abs(y0 - y1))}"/>')
+            out.append(f'<text class="val" x="{_f(x0 + bw / 2)}" y="{_f(min(y0, y1) - 5)}" text-anchor="middle">'
+                       f'{esc(_value_text(p, unit))}</text>')
+            out.append(_tspans(_wrap(_cat_label(p, periods_vary), 18), x0 + bw / 2, H - 20, "middle"))
+        out.append(f'<line class="axis" x1="{left}" x2="{W - right}" y1="{_f(yy(Decimal(0)))}" '
+                   f'y2="{_f(yy(Decimal(0)))}"/>')
+    else:
+        left, right, top, bottom = 150, 54, 24, 28
+        pw, ph = W - left - right, height - top - bottom
+        def xx(v):
+            return left + (float(v - lo) / float(hi - lo)) * pw
+        for t in ticks:
+            out.append(f'<line class="grid" x1="{_f(xx(t))}" x2="{_f(xx(t))}" y1="{top}" y2="{top + ph}"/>')
+            out.append(f'<text class="tick" data-gen="tick" x="{_f(xx(t))}" y="{height - 10}" text-anchor="middle">'
+                       f'{esc(_tick_label(t))}</text>')
+        slot = ph / n
+        for i, (p, v) in enumerate(zip(pts, vals)):
+            bh = slot * 0.6
+            y0 = top + slot * i + (slot - bh) / 2
+            x0, x1 = xx(Decimal(0)), xx(v)
+            out.append(f'<rect class="bar" x="{_f(min(x0, x1))}" y="{_f(y0)}" width="{_f(abs(x1 - x0))}" '
+                       f'height="{_f(bh)}"/>')
+            lines = _wrap(_cat_label(p, periods_vary), 24)
+            out.append(_tspans(lines, left - 8, y0 + bh / 2 + 3.5 - (6.25 if len(lines) > 1 else 0), "end"))
+            out.append(f'<text class="val" x="{_f(max(x0, x1) + 5)}" y="{_f(y0 + bh / 2 + 3.5)}">'
+                       f'{esc(_value_text(p, unit))}</text>')
+        out.append(f'<line class="axis" x1="{_f(xx(Decimal(0)))}" x2="{_f(xx(Decimal(0)))}" y1="{top}" y2="{top + ph}"/>')
+    out.append("</svg>")
+    return "".join(out), False
+
+
+def _svg_proportional(chart, title) -> tuple:
+    c = chart["content"]
+    pts, unit = _points(chart), c.get("unit")
+    vals = [nf.parse_decimal(p["value"]) for p in pts]
+    if any(v < 0 for v in vals):
+        raise LayoutError("LAY-CHART-PROPORTIONAL-NEGATIVE", f"valores negativos en composición: {chart.get('id')}")
+    total = sum(vals) or Decimal(1)
+    left, width, top = 8, W - 16, 22
+    height = figure_svg_height(c)
+    out = [_svg_open(chart, title, height), f'<text class="unit" x="{left}" y="14">{esc(unit)}</text>']
+    cursor = Decimal(0)
+    for i, (p, v) in enumerate(zip(pts, vals)):
+        x0 = left + float(cursor / total) * width
+        w = float(v / total) * width
+        out.append(f'<rect class="seg{i % 6}" x="{_f(x0)}" y="{top}" width="{_f(w)}" height="30"/>')
+        cursor += v
+    out.append(f'<rect x="{left}" y="{top}" width="{width}" height="30" fill="none" stroke="#102a43" stroke-width="1"/>')
+    row_h = 24
+    for i, p in enumerate(pts):
+        yy = 76 + i * row_h
+        out.append(f'<rect class="seg{i % 6} swatch" x="{left}" y="{yy - 11}" width="14" height="14"/>')
+        out.append(f'<text x="{left + 22}" y="{yy}">{esc(p.get("label"))}</text>')
+        out.append(f'<text class="val" x="{left + 270}" y="{yy}">{esc(_q(p["value"], unit))}</text>')
+    out.append("</svg>")
+    return "".join(out), False
+
+
+def _calc_state_text(total: dict, ctx) -> tuple:
+    """(texto, es_problema): estado de cálculo del total **tal como lo entrega el modelo**. No recalcula."""
+    value, unit = total.get("value"), total.get("unit")
+    head = LABELS["total_declared"]
+    if value is not None and unit:
+        head += f": {_q(value, unit)}"
+    if total.get("derivation_id"):
+        head += f" ({total['derivation_id']})"
+    status = total.get("calculation_status")
+    state = LABELS["calc_state"]
+    if status in CALC_LABELS:
+        text = CALC_LABELS[status].lower()
+        ind = ctx.indicators.get(total.get("derivation_id")) or {}
+        if status in ("ROUNDED_MATCH", "MISMATCH") and ind.get("declared") is not None and ind.get("computed") is not None:
+            text += (f" ({LABELS['declared'].lower()}: {_q(ind['declared'], unit)}; "
+                     f"{LABELS['recalc'].lower()}: {_q(ind['computed'], unit)})")
+        if status == "MISMATCH":
+            text += f": {LABELS['total_not_confirmed']}"
+        return f"{head}. {state}: {text}.", status == "MISMATCH"
+    if status == "NOT_APPLICABLE":
+        return f"{head}. {state}: {LABELS['calc_not_applicable']}.", False
+    if status in (None, ""):
+        return f"{head}. {state}: {LABELS['calc_not_reported']}.", False
+    return f"{head}. {state}: {LABELS['calc_unrecognized']} ({status}).", False
+
+
+def _figure_key(b, ctx, adjusted) -> str:
+    """Notas **visibles** bajo la figura: período (si el eje no lo muestra), eje no nulo y estado del total."""
+    c = b.get("content") or {}
+    items = []
+    if "period" in figure_key_items_for(c):
+        periods = []
+        for p in c.get("points") or []:
+            if p.get("period") and p["period"] not in periods:
+                periods.append(p["period"])
+        label = LABELS["period_many"] if len(periods) > 1 else LABELS["period_one"]
+        items.append(f'<span class="k-period" data-key="period"><b>{esc(label)}:</b> {esc(", ".join(periods))}.</span>')
+    if adjusted:
+        items.append(f'<span class="k-axis" data-key="axis">{esc(LABELS["axis_not_zero"])}</span>')
+    if c.get("total"):
+        text, bad = _calc_state_text(c["total"], ctx)
+        status = c["total"].get("calculation_status")
+        cls = "k-calc k-calc-bad" if bad else "k-calc"
+        items.append(f'<span class="{cls}" data-key="calc" data-calc-status="{esc(status)}">{esc(text)}</span>')
+    return f'<p class="fkey">{"".join(items)}</p>' if items else ""
+
+
+def _r_chart(b, ctx):
+    c = b.get("content") or {}
+    number = ctx.fig_no.get(b["id"], 0)
+    title_block = ctx.blocks.get(ctx.title_of.get(b["id"])) if ctx.title_of.get(b["id"]) else None
+    title = (title_block.get("content") or {}).get("text") if title_block else GOALS.get(c.get("communicative_goal"), "Figura")
+    kind = c.get("suggested_type")
+    if kind == "line":
+        svg, adjusted = _svg_line(b, title)
+        value_axis = ((c.get("axes") or {}).get("value_axis") or {})
+        adjusted = adjusted and value_axis.get("adjusted_range_must_be_identified", True)
+    elif kind == "bar":
+        svg, adjusted = _svg_bars(b, title, horizontal=(c.get("orientation") == "horizontal"))
+    elif kind == "proportional":
+        svg, adjusted = _svg_proportional(b, title)
+    else:
+        raise LayoutError("LAY-CHART-TYPE", f"tipo de figura no soportado: {kind}")
+    # Fuente: referencias del bloque y del hallazgo-título que pertenezcan a una fuente.
+    ev = list(b.get("evidence") or []) + list((title_block or {}).get("evidence") or [])
+    sids = []
+    for e in ev:
+        for sid in ctx.ref_source.get(e, []):
+            if sid not in sids:
+                sids.append(sid)
+    src_page = next((ctx.page_of_section[s["id"]] for s in ctx.sem["sections"]
+                     if s.get("role") == "sources_annexes" and s["id"] in ctx.page_of_section), None)
+    if sids:
+        src = "; ".join(f'{sid} {ctx.sources.get(sid, {}).get("title", "")}'.strip() for sid in sids)
+    elif src_page is not None:
+        src = f'{LABELS["sources_unlinked"]} (p. {src_page})'
+    else:
+        src = LABELS["sources_unlinked"]
+    notes = []
+    key = _figure_key(b, ctx, adjusted)
+    for w in c.get("warnings") or []:
+        notes.append(str(w.get("message", "")))
+    absorbed_blocks = [ctx.blocks[a["block_id"]] for a in ctx.plan.get("absorbed", []) if a["into"] == b["id"]]
+    extra_lims = [l for ab in absorbed_blocks for l in ab.get("limitations") or []]
+    state = b.get("evidence_state")
+    fig_attrs = _attrs(b)
+    html = [f'<figure class="fig" id="fig-{number}" {fig_attrs} data-figure-no="{number}">',
+            f'<figcaption><span data-gen="label">{esc(LABELS["figure"])} {number}.</span> {esc(title)}</figcaption>',
+            svg, key,
+            f'<p class="fnote">{esc(LABELS["source"])}: {esc(src)}. {_badge(state)}'
+            f'{(" " + esc(LABELS["note"]) + ": " + esc(" ".join(notes))) if notes else ""} {_refs(b.get("evidence"))}</p>',
+            _limitations(b, ctx, extra=extra_lims, skip_calc=True), "</figure>"]
+    if c.get("total") and (c.get("tabular_alternative") or {}).get("rows"):
+        tab = c["tabular_alternative"]
+        html.append(_table_html(tab["columns"], tab["rows"], ctx,
+                                caption=f'Datos de la figura <span data-gen="label">{number}</span>',
+                                block_attrs=f'data-block-id="{esc(b["id"])}.table" data-type="figure_table"',
+                                total=_total_row(b, tab["columns"])))
+    return "".join(html)
+
+
+def _r_methodology(b, ctx):
+    c = b.get("content") or {}
+    steps = "".join(f'<li data-step-id="{esc(s.get("id"))}">{esc(s.get("text"))}</li>' for s in c.get("steps") or [])
+    conv = c.get("calculation_conventions") or {}
+    oper = (conv.get("operand_order") or {})
+    ordered = [k for k, v in (oper.get("operations") or {}).items() if v.get("ordered")]
+    rounding = conv.get("rounding") or {}
+    parts = [f'<h3>{esc(LABELS["method_conventions"])}</h3><ul class="lims">']
+    if oper.get("source"):
+        parts.append(f'<li>{esc(LABELS["method_operands"])}: {esc(oper["source"])}. '
+                     f'Operaciones con orden: {esc(", ".join(ordered))}.</li>')
+    if rounding.get("mode"):
+        parts.append(f'<li>{esc(LABELS["method_rounding"])}: {esc(rounding["mode"])} {esc(LABELS["method_decimals"])}.</li>')
+    parts.append(f'<li>{esc(LABELS["method_diff"])}</li>')
+    if c.get("evidence_verification_performed") is False:
+        parts.append(f'<li>{esc(LABELS["status_no_verification"])}</li>')
+    parts.append("</ul>")
+    return f'<div {_attrs(b)}><ol class="steps">{steps}</ol>{"".join(parts)}</div>'
+
+
+def _r_bullet_list(b, ctx):
+    items = []
+    for it in (b.get("content") or {}).get("items") or []:
+        items.append(f'<li data-item-id="{esc(it.get("id"))}">{esc(it.get("text"))} {_refs(it.get("element_ids"))}</li>')
+    return f'<div {_attrs(b)}><h3>{esc(LABELS["limitations_title"])}</h3><ul class="lims">{"".join(items)}</ul></div>'
+
+
+def _r_note(b, ctx):
+    c = b.get("content") or {}
+    title = LABELS["assumptions"] if c.get("kind") == "assumptions_unconfirmed" else "Nota"
+    items = "".join(f"<li>{esc(i)}</li>" for i in c.get("items") or [])
+    return (f'<div class="panel" {_attrs(b)}><h3>{esc(title)}</h3><ul>{items}</ul>'
+            f'{_limitations(b, ctx)}</div>')
+
+
+def _r_source_reference(b, ctx):
+    c = b.get("content") or {}
+    prov = c.get("provenance") or {}
+    perms = c.get("permissions") or {}
+    bits = [f'<b>{esc(c.get("id"))}</b> · {esc(c.get("title"))} ({esc(SOURCE_KINDS.get(c.get("kind"), c.get("kind")))})']
+    who = prov.get("publisher") or prov.get("author")
+    meta = []
+    if who:
+        meta.append(f'{LABELS["publisher"]}: {who}')
+    if prov.get("origin"):
+        meta.append(f'{LABELS["origin"]}: {prov["origin"]}')
+    if c.get("date"):
+        meta.append(f'{LABELS["date"]}: {c["date"]}')
+    if c.get("sensitivity"):
+        meta.append(f'{LABELS["sensitivity"]}: {c["sensitivity"]}')
+    perm = (f'{LABELS["permissions"]}: {LABELS["perm_internal"]} {PERM_STATES.get(perms.get("internal_analysis"), "desconocido")}; '
+            f'{LABELS["perm_excerpt"]} {PERM_STATES.get(perms.get("excerpt_inclusion"), "desconocido")}; '
+            f'{LABELS["perm_redistribution"]} {PERM_STATES.get(perms.get("redistribution"), "desconocido")}')
+    return (f'<div class="src" {_attrs(b)}>{bits[0]}<br><span class="meta">{esc(" · ".join(meta))}<br>'
+            f'{esc(perm)} {_badge(c.get("traceability_status"))}</span>{_limitations(b, ctx)}</div>')
+
+
+RENDERERS = {
+    "heading": _r_heading, "paragraph": _r_paragraph, "finding": lambda b, c: _r_text_block(b, c, "finding"),
+    "callout": _r_callout, "recommendation": _r_recommendation, "metric_group": _r_metric_group,
+    "metric": _r_metric, "table": _r_table, "chart_spec": _r_chart, "methodology": _r_methodology,
+    "bullet_list": _r_bullet_list, "note": _r_note, "source_reference": _r_source_reference,
+}
+
+
+# -------------------------------------------------------------------- páginas
+
+def _approved(sem: dict) -> bool:
+    return ((sem.get("readiness") or {}).get("human_approval") or {}).get("approved") is True
+
+
+def _running(sem, n, total) -> tuple:
+    rep = sem["report"]
+    left = f'{rep.get("organization") or ""} · {(rep.get("period") or {}).get("label") or ""}'.strip(" ·")
+    tag = LABELS["running_tag"] if rep.get("synthetic") else ""
+    head = f'<div class="run"><span>{esc(left)}</span><span>{esc(tag)}</span></div>'
+    foot_left = " · ".join(x for x in (LABELS["badge_synthetic"] if rep.get("synthetic") else "",
+                                      LABELS["badge_approval_recorded"] if _approved(sem) else LABELS["foot_not_approved"]) if x)
+    foot = (f'<div class="foot"><span>{esc(foot_left)}</span><span data-gen="folio">'
+            f'{esc(LABELS["page"])} {n} {esc(LABELS["folio_of"])} {total}</span></div>')
+    return head, foot
+
+
+def _cover(sem, ctx) -> str:
+    rep = sem["report"]
+    tags = []
+    if rep.get("synthetic"):
+        tags.append(f'<span class="tag">{esc(LABELS["badge_synthetic"])}</span>')
+    if _approved(sem):
+        tags.append(f'<span class="tag">{esc(LABELS["badge_approval_recorded"])}</span>')
+    else:
+        tags.append(f'<span class="tag na">{esc(LABELS["badge_not_approved_long"])}</span>')
+    rows = []
+    for key, val in ((LABELS["cover_period"], (rep.get("period") or {}).get("label")),
+                     (LABELS["cover_audience"], rep.get("audience")),
+                     (LABELS["cover_confidentiality"], CONFIDENTIALITY.get(rep.get("confidentiality"), rep.get("confidentiality"))),
+                     (LABELS["cover_purpose"], rep.get("purpose"))):
+        if val:
+            rows.append(f"<dt>{esc(key)}</dt><dd>{esc(val)}</dd>")
+    return (f'<section class="page cover" id="PG-01" data-page="1" data-kind="cover">'
+            f'<div class="rule"></div><div>{"".join(tags)}</div>'
+            f'<h1>{esc(rep.get("title"))}</h1><div class="org">{esc(rep.get("organization"))}</div>'
+            f'<dl>{"".join(rows)}</dl></section>')
+
+
+def _count(n) -> str:
+    return _n(str(n)) if isinstance(n, int) and not isinstance(n, bool) else esc(n)
+
+
+def _index(sem, plan, ctx) -> str:
+    head, foot = _running(sem, 2, ctx.total_pages)
+    toc = []
+    for item in plan["toc"]:
+        toc.append(f'<li><a href="#PG-{item["page"]:02d}">{esc(item["title"])}</a><span class="dots"></span>'
+                   f'<span data-gen="toc-page">{item["page"]}</span></li>')
+    readiness = sem.get("readiness") or {}
+    tr, ca = readiness.get("traceability") or {}, readiness.get("calculations") or {}
+    trs = tr.get("by_status") or {}
+    cas = ca.get("by_status") or {}
+    status_items = []
+    if tr:
+        parts = ", ".join(f'{STATE_LABELS.get(k, k).lower()}: {_count(trs[k])}' for k in
+                          ("TRACEABLE", "INSUFFICIENT", "CONFLICTING", "PENDING") if k in trs and trs[k])
+        status_items.append(f'<li>{esc(LABELS["status_trace"])}: {esc(STATE_WORDS.get(tr.get("state"), tr.get("state")))}'
+                            f'{(" (" + esc(parts) + ")") if parts else ""}.</li>')
+    if ca:
+        parts = ", ".join(f'{CALC_LABELS[k].lower()}: {_count(cas[k])}' for k in
+                          ("EXACT_MATCH", "ROUNDED_MATCH", "MISMATCH") if k in cas and cas[k])
+        status_items.append(f'<li>{esc(LABELS["status_calc"])}: {esc(STATE_WORDS.get(ca.get("state"), ca.get("state")))}'
+                            f'{(" (" + esc(parts) + ")") if parts else ""}.</li>')
+    status_items.append(f'<li>{esc(LABELS["status_approval"])}: {esc(LABELS["status_approval_text"])}</li>')
+    status_items.append(f'<li>{esc(LABELS["status_no_verification"])}</li>')
+    legend = "".join(f"<li>{_badge(k)} {esc(v)}</li>" for k, v in LEGEND)
+    return (f'<section class="page" id="PG-02" data-page="2" data-kind="index">{head}<div class="body">'
+            f'<h2>{esc(LABELS["index_title"])}</h2><ul class="toc">{"".join(toc)}</ul>'
+            f'<div class="panel"><h3>{esc(LABELS["status_title"])}</h3><ul>{"".join(status_items)}</ul></div>'
+            f'<div class="panel"><h3>{esc(LABELS["legend_title"])}</h3><ul>{legend}</ul></div>'
+            f'</div>{foot}</section>')
+
+
+def _content_page(sem, plan, ctx, page) -> str:
+    head, foot = _running(sem, page["n"], ctx.total_pages)
+    parts = []
+    for sid in page["section_ids"]:
+        sec = ctx.sections[sid]
+        inner = []
+        for blk in sec["blocks"]:
+            if blk["id"] in ctx.absorbed or blk["id"] not in page["block_ids"]:
+                continue
+            inner.append(RENDERERS[blk["type"]](blk, ctx))
+        parts.append(f'<div class="sec" id="{esc(sid)}" data-section-id="{esc(sid)}" '
+                     f'data-role="{esc(sec.get("role") or "")}">{"".join(inner)}</div>')
+    colophon = f'<p class="colophon">{esc(LABELS["colophon"])}</p>' if page.get("colophon") else ""
+    patterns = " ".join(page.get("pattern_ids") or [])
+    return (f'<section class="page" id="{esc(page["id"])}" data-page="{page["n"]}" data-kind="{esc(page["kind"])}" '
+            f'data-patterns="{esc(patterns)}" data-sections="{esc(" ".join(page["section_ids"]))}">'
+            f'{head}<div class="body">{"".join(parts)}{colophon}</div>{foot}</section>')
+
+
+def render_html(sem: dict, plan: dict) -> str:
+    """HTML multipágina determinista a partir del modelo semántico y su plan."""
+    if not isinstance(plan, dict) or not plan.get("pages"):
+        raise LayoutError("LAY-PLAN", "plan de maquetación inválido")
+    ctx = _Ctx(sem, plan)
+    out = []
+    for page in plan["pages"]:
+        if page["kind"] == "cover":
+            out.append(_cover(sem, ctx))
+        elif page["kind"] == "index":
+            out.append(_index(sem, plan, ctx))
+        else:
+            out.append(_content_page(sem, plan, ctx, page))
+    lang = "es-CL"
+    title = sem["report"].get("title") or "Informe"
+    return ("<!DOCTYPE html>\n"
+            f'<html lang="{lang}" data-layout="FUNC-05.1" data-layout-version="{LAYOUT_VERSION}">\n'
+            f'<head><meta charset="utf-8"><title>{esc(title)}</title>'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f"<style>{CSS}</style></head>\n<body class=\"d-{esc(plan.get('density', {}).get('level', 'balanced'))}\">\n" + "\n".join(out) + "\n</body>\n</html>\n")
+
+
+_EXT_ATTR = re.compile(r"""\b(?:src|href|action|poster|data|srcset)\s*=\s*["']([^"'#][^"']*)["']""", re.I)
+_FOOT = re.compile(r'<div class="foot"><span>(.*?)</span>', re.S)
+
+
+def scan_html(html: str) -> dict:
+    """Comprobaciones estáticas del HTML generado (sin navegador).
+
+    `self_contained`: ningún script, enlace de hoja de estilo, imagen, marco ni
+    recurso externo (`http:`, `https:`, `file:`, `//`, `url(`, `@import`). El
+    espacio de nombres `xmlns` del SVG no es un recurso y se ignora.
+    """
+    body = re.sub(r'\sxmlns="[^"]*"', "", html)
+    external = [m for m in _EXT_ATTR.findall(body)]
+    external += re.findall(r"(?:https?:|file:)//[^\s\"'<>)]*", body, flags=re.I)
+    low = body.lower()
+    forbidden = [t for t in ("<script", "<link", "<img", "<iframe", "<object", "<embed", "url(", "@import")
+                 if t in low]
+    footers = _FOOT.findall(html)
+    cover = re.search(r'<section class="page cover".*?</section>', html, re.S)
+    return {
+        "external_refs": sorted(set(external)),
+        "forbidden_tags": forbidden,
+        "self_contained": not external and not forbidden,
+        "pages": html.count('<section class="page'),
+        "footers": len(footers),
+        "footers_not_approved": sum(1 for f in footers if LABELS["foot_not_approved"] in f),
+        "cover_not_approved": bool(cover and LABELS["badge_not_approved_long"] in cover.group(0)),
+        "not_approved_badge": bool(cover and LABELS["badge_not_approved_long"] in cover.group(0)
+                                   and footers and all(LABELS["foot_not_approved"] in f for f in footers)),
+    }

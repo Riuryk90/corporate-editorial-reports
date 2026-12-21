@@ -1,6 +1,6 @@
 # tools
 
-**[PROPUESTO]** Utilidades de desarrollo. Hoy hay tres herramientas preliminares (FUNC-02, FUNC-03 y FUNC-04); el resto sigue **[NO IMPLEMENTADO]**.
+**[PROPUESTO]** Utilidades de desarrollo. Hoy hay tres herramientas preliminares de contrato, evidencia y composición (FUNC-02, FUNC-03 y FUNC-04) y seis módulos de maquetación y PDF (FUNC-05); el resto sigue **[NO IMPLEMENTADO]**.
 
 ## `validate_input.py` — validador de `report-input` v0.1 **[PROPUESTO]**
 
@@ -62,5 +62,52 @@ python -I -B -X utf8 tools/editorial_composer.py --strict examples/synthetic-rep
 - **No redacta, no resume, no verifica evidencia y no renderiza**: no genera HTML ni PDF ni elige motor. No usa red ni servicios externos; solo biblioteca estándar; de solo lectura; no abre localizadores. Los textos fijos del motor están solo en español.
 - Umbrales de síntesis y reglas de visualización: heurísticas preliminares **[PROPUESTO]**.
 - Verificado con Python 3.12.3 en Windows 11. Otras versiones y sistemas: **NOT TESTED**. Sin validación técnica independiente.
+
+## FUNC-05 — del JSON al PDF **[PROPUESTO]** · preliminar
+
+Seis módulos nuevos (FUNC-05.1 y FUNC-05.2) completan la cadena. **No modifican** `validate_input.py`, `evidence_ledger.py` ni `editorial_composer.py`: `report_build.py` los invoca como subprocesos.
+
+```text
+report-input (JSON)
+  → validate_input.py        FUNC-02  valida la estructura
+  → evidence_ledger.py       FUNC-03  libro de evidencia y recálculos
+  → editorial_composer.py    FUNC-04  modelo semántico report-semantic v0.1
+  → layout_plan.py           FUNC-05.1  plan de páginas (presupuesto de espacio por página)
+  → layout_html.py           FUNC-05.1  un único HTML con CSS y SVG embebidos
+  → pdf_build.py             FUNC-05.2  PDF con el Edge ya instalado + comprobaciones
+  → pdf_inspect.py           FUNC-05.2  lectura mínima del PDF para esas comprobaciones
+```
+
+| Archivo | Propósito |
+|---|---|
+| `number_format.py` | Formato numérico es-CL (coma decimal, negativos entre paréntesis, unidad siempre explícita). Solo presentación, con `Decimal`; nunca cambia valores. |
+| `layout_plan.py` | Función pura `build_plan(semantic)`: reparte secciones y bloques en páginas con un presupuesto de espacio provisional por página; geometría de figuras compartida con `layout_html.py`. Informa `LAY-OVERFLOW-STATIC` (ERROR) si una sección o el índice no caben; no recorta nada en silencio. |
+| `layout_html.py` | Función pura `render_html(semantic, plan)`: HTML multipágina determinista, sin scripts ni recursos externos. Copia los textos tal cual, nunca calcula cifras nuevas y nunca presenta el informe como aprobado. Cada figura muestra su período, el aviso de eje no nulo (si procede) y el estado de cálculo de su total tal como lo entrega el modelo. |
+| `report_build.py` | Orquestador JSON → HTML. Escribe solo `layout-plan.json`, `report.html` y `build-report.json` dentro de `--out` (directorio nuevo o vacío). |
+| `pdf_build.py` | HTML → PDF con el Edge instalado (modo headless, sin red). Escribe solo `report.pdf` y `pdf-report.json` dentro de `--out`, con resultados PASS/FAIL/BLOCKED/NOT_TESTED/N/A y su carácter bloqueante o no. |
+| `pdf_inspect.py` | Inspector de solo lectura del subconjunto de PDF que produce Edge/Chromium (tamaño de página, texto con posición, fuentes, metadatos). No es un lector de PDF general. |
+
+Generar un informe de ejemplo (`--out` debe estar vacío o no existir; cada salida va a un directorio distinto):
+
+```powershell
+python -I -B -X utf8 tools/report_build.py examples/synthetic-editorial-extended-input.json --directives examples/synthetic-editorial-extended-directives.json --out salida/html
+python -I -B -X utf8 tools/pdf_build.py salida/html/report.html --plan salida/html/layout-plan.json --out salida/pdf --repeat
+```
+
+- Códigos de salida de `report_build.py`: `0` HTML generado (**no** significa aprobado); `1` solo con `--strict`; `2` entrada inválida o no maquetable (no se escribe nada); `3` lectura o uso; `4` error interno.
+- Códigos de salida de `pdf_build.py`: `0` PDF generado sin fallos bloqueantes (**no** significa aprobado); `1` fallos bloqueantes (el PDF se escribe para inspeccionarlo) o, con `--strict`, cualquier FAIL; `2` HTML que no es un informe de FUNC-05.1; `3` lectura, uso o Edge no encontrado (variable `REPORT_EDGE` para indicar `msedge.exe`); `4` error interno.
+- `--repeat` imprime dos veces y compara el contenido de las páginas (el PDF no es idéntico byte a byte: Chromium escribe la fecha de creación). El HTML sí es determinista.
+- Estado de las **cuatro figuras** del escenario sintético: **[PENDIENTE DE EVIDENCIA]**, pendientes de revisión semántica humana. Que se rendericen y pasen las comprobaciones **no** las aprueba, y ningún componente marca un informe como aprobado.
+
+### Limitaciones conocidas (FUNC-05)
+
+- **A4 estricto:** Edge imprime 595,92 × 841,92 pt, no 595,28 × 841,89 pt. La comprobación `PDF-A4-STRICT` falla (no bloqueante); `PDF-A4-TOLERANCE` acepta 1 pt de diferencia, tolerancia **provisional**.
+- **Índices extensos:** el índice ocupa una sola página; con unas 17 secciones de título corto (menos si los títulos son largos) el plan informa `LAY-OVERFLOW-STATIC` y no genera el informe. El límite sale de una medición con Edge, no de una norma.
+- **Presupuesto de páginas provisional:** los costes y los factores por densidad se calibraron con un escenario sintético y casos derivados. Otros contenidos, idiomas o fuentes: **NOT TESTED**. Una sección que no cabe en una página se avisa, no se divide.
+- **Cobertura parcial del detector de desbordamiento:** `PDF-OVERFLOW` solo ve texto que cruza el borde del cuerpo. El contenido que queda por completo fuera de la página no se emite al PDF; ese caso lo detectan `PDF-TEXT-CONSERVED`, `PDF-NUMBERS-CONSERVED` y `PDF-BLOCKS` (bloqueantes). Las figuras no se miden dentro del PDF (solapamientos de etiquetas en barras verticales con muchas categorías: **NOT TESTED**).
+- **Fuentes:** el HTML pide Noto Sans y Noto Serif por nombre de familia, con respaldo DejaVu; el repositorio no contiene ni redistribuye archivos de fuente. El PDF incrusta subconjuntos de las fuentes del sistema donde se imprime. La licencia (OFL 1.1) se leyó de la tabla de nombres del archivo local; sin verificación jurídica ni independiente. Antes de distribuir PDF hay que confirmar la licencia de las fuentes usadas.
+- **Accesibilidad:** el PDF sale etiquetado (*tagged*), con idioma `es-CL`, título y enlaces internos. **No** se evalúan PDF/UA, el orden de lectura ni lectores de pantalla (`PDF-A11Y`: NOT TESTED); tampoco contraste, impresión real (`PDF-PRINT`) ni otros visores (`PDF-OTHER-VIEWERS`).
+- **Plataforma:** solo Windows 11, Python 3.12.3 y Edge 159. Otras plataformas y versiones: **NOT TESTED**. Sin validación técnica independiente.
+- **Alcance:** los textos fijos están solo en español; las figuras del escenario sintético no enlazan una fuente concreta porque el modelo no la entrega.
 
 No añadir implementaciones funcionales definitivas sin autorización del propietario.

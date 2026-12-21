@@ -37,4 +37,21 @@ El escenario integral propone cuatro visualizaciones (línea de 5 períodos, bar
 
 El primer resultado de ejemplo muestra el nivel de síntesis propuesto (`balanced`, desde `page_limit`, sin aprobar), cinco secciones con sus bloques, las dos variaciones con dirección matemática (`increase`, `decrease`) y significado `unknown` por falta de directiva de polaridad, las afirmaciones pendientes de revisión con su limitación, y las siete capas de preparación (entrega `pending_actions`; aprobación humana pendiente). **No** contiene ningún `chart_spec` (los datos del ejemplo no forman una serie ni una comparación estructuradas) y no ejercita directivas: esos casos los cubren el escenario integral y `tests/test_editorial_composer.py`.
 
+## Ejemplos de FUNC-05 (HTML y plan de maquetación)
+
+| Archivo | Qué es |
+|---|---|
+| `synthetic-extended-layout-plan.json` | Plan de maquetación (8 páginas, densidad `low`) del escenario integral, generado por `tools/report_build.py`. Una prueba comprueba que coincide byte a byte con la salida actual. |
+| `synthetic-extended-report.html` | Informe HTML multipágina del mismo escenario (ficticio; rotulado «No aprobado»). Una prueba comprueba que coincide byte a byte. Contiene las **cuatro figuras, pendientes de revisión semántica**. |
+
+Regenerar ambos (la herramienta escribe en un directorio de salida vacío; luego se copian los dos archivos):
+
+```powershell
+python -I -B -X utf8 tools/report_build.py examples/synthetic-editorial-extended-input.json --directives examples/synthetic-editorial-extended-directives.json --out salida/html
+Copy-Item salida/html/layout-plan.json examples/synthetic-extended-layout-plan.json
+Copy-Item salida/html/report.html examples/synthetic-extended-report.html
+```
+
+`build-report.json` también se escribe en `salida/html`, pero no se versiona. No se versiona ningún PDF: Chromium incluye la fecha de creación, así que el PDF no es idéntico byte a byte; se genera con `tools/pdf_build.py` (ver `tools/README.md`). Todo es ficticio.
+
 No añadir implementaciones funcionales definitivas sin autorización del propietario.
