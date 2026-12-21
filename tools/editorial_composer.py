@@ -343,6 +343,25 @@ class _Composition:
         e = self.elements.get(eid)
         return e["traceability_status"] if e else None
 
+    def figure_sources(self, data_ids, total=None):
+        """R2-3 (FUNC-04-R2): fuentes de una figura derivadas de sus datos (`data[].source_id`) y, si hay total,
+        de las entradas de su derivación. Orden = el de `sources` del documento; sin duplicados; los datos sin fuente
+        se listan aparte, nunca se omiten. Una fuente declarada no es una fuente verificada (`verification: not_performed`)."""
+        ids = list(data_ids)
+        ev = self.evals.get(total["derivation_id"]) if total else None
+        if ev:
+            ids += [i["id"] for i in ev["inputs"]]
+        by_source, without = {}, []
+        for did in _dedupe(ids):
+            sid = self.data_by_id.get(did, {}).get("source_id")
+            if isinstance(sid, str) and sid in self.src_by_id:
+                by_source.setdefault(sid, []).append(did)
+            else:
+                without.append(did)
+        return {"sources": [{"id": sid, "data_ids": by_source[sid], "traceability_status": self.trace(sid)}
+                            for sid in self.src_by_id if sid in by_source],
+                "data_without_source": without, "source_basis": "declared_not_verified"}
+
     # ---- perfil: síntesis y densidad ---------------------------------------------------------------
     def synthesis(self):
         if "synthesis_level" in self.dir:
@@ -643,6 +662,7 @@ class _Composition:
                        "contextual_meaning": meaning, "meaning_basis": basis,
                        "warnings": [{"code": c, "message": CHART_WARNINGS[c]} for c in warns],
                        "tabular_alternative": self.table_content(recs)}
+            content.update(self.figure_sources(ids, total))
             ev = ids + ([total["derivation_id"]] if total else [])
             blk = self.block(sec, "chart_spec", key, content, "essential" if sec["role"] in EXEC_ROLES else "important", ev, [_limit("LMT-NOT-VERIFIED")])
             self.chart_blocks.append(blk["id"])

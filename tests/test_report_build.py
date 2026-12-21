@@ -142,6 +142,71 @@ class Success(Base):
         self.assertEqual(sorted(os.listdir(out)), sorted(OUTPUTS))
 
 
+class Presentation(Base):
+    """FUNC-05.6: `--presentation` (modo, decimales, fecha/versión). No toca el contrato ni las directivas de FUNC-04."""
+
+    def write(self, obj, name="presentacion.json"):
+        path = os.path.join(self.tmp, name)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False))
+        return path
+
+    def test_sin_presentacion_el_modo_es_lector_y_el_resultado_es_el_de_oro(self):
+        out = self.out()
+        code, stdout, _ = run([EXT_IN, "--directives", EXT_DIR, "--out", out])
+        self.assertEqual(code, 0)
+        rep = json.loads(stdout)
+        self.assertEqual(rep["presentation"]["mode"], "reader")
+        self.assertIsNone(rep["inputs"]["presentation_sha256"])
+        self.assertEqual(read(os.path.join(out, "report.html")), read(GOLD_HTML))
+
+    def test_modo_auditoria_cambia_solo_el_html(self):
+        pres = self.write({"mode": "audit"})
+        out = self.out()
+        code, stdout, stderr = run([EXT_IN, "--directives", EXT_DIR, "--presentation", pres, "--out", out])
+        self.assertEqual(code, 0, stderr)
+        rep = json.loads(stdout)
+        self.assertEqual(rep["presentation"]["mode"], "audit")
+        self.assertEqual(rep["inputs"]["presentation_sha256"], sha(read(pres)))
+        self.assertEqual(read(os.path.join(out, "layout-plan.json")), read(GOLD_PLAN))
+        html = read(os.path.join(out, "report.html")).decode("utf-8")
+        self.assertIn("Ref.: C-01", html)
+        self.assertNotEqual(html.encode("utf-8"), read(GOLD_HTML))
+
+    def test_fecha_y_version_de_la_presentacion_llegan_a_la_portada(self):
+        pres = self.write({"issue_date": "21 de diciembre de 2026", "version": "Borrador 0.1"})
+        out = self.out()
+        code, _, stderr = run([EXT_IN, "--directives", EXT_DIR, "--presentation", pres, "--out", out])
+        self.assertEqual(code, 0, stderr)
+        html = read(os.path.join(out, "report.html")).decode("utf-8")
+        self.assertIn("<dt>Fecha de emisión</dt><dd>21 de diciembre de 2026</dd>", html)
+
+    def test_clave_desconocida_se_informa_y_se_ignora(self):
+        pres = self.write({"colores": 1})
+        code, stdout, _ = run([EXT_IN, "--directives", EXT_DIR, "--presentation", pres, "--out", self.out()])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(json.loads(stdout)["presentation"]["warnings"]), 1)
+
+    def test_presentacion_invalida_no_escribe_nada(self):
+        for bad in ('{"mode": "otro"}', "no es json", '{"decimals": {"by_unit": {"%": 99}}}', "[]"):
+            out = self.out(f"o{abs(hash(bad))}")
+            code, _, stderr = run([EXT_IN, "--directives", EXT_DIR, "--presentation", self.write(bad), "--out", out])
+            self.assertEqual(code, 3, bad)
+            self.assertIn("presentación", stderr)
+            self.assertFalse(os.path.exists(out) and os.listdir(out), bad)
+
+    def test_presentacion_inexistente_es_error_de_uso(self):
+        code, _, _ = run([EXT_IN, "--presentation", os.path.join(self.tmp, "no-existe.json"), "--out", self.out()])
+        self.assertEqual(code, 3)
+
+    def test_el_contrato_de_entrada_no_cambia(self):
+        schema = os.path.join(ROOT, "schemas", "report-input.schema.json")
+        with open(schema, encoding="utf-8") as fh:
+            props = json.load(fh)["properties"]["report"]["properties"]
+        for key in ("issue_date", "version", "date"):
+            self.assertNotIn(key, props)  # la fecha y la versión son presentación, no contrato
+
+
 class Failures(Base):
     def test_json_mal_formado_es_2_y_no_escribe(self):
         out = self.out()
@@ -269,7 +334,7 @@ class Failures(Base):
 class Isolation(unittest.TestCase):
     def test_a12_las_etapas_existentes_no_se_importan_ni_se_modifican(self):
         # El orquestador las usa por subproceso; ningún módulo nuevo las importa.
-        for name in ("number_format.py", "layout_plan.py", "layout_html.py", "report_build.py"):
+        for name in ("number_format.py", "number_policy.py", "layout_plan.py", "layout_html.py", "report_build.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 source = fh.read()
             for forbidden in ("import validate_input", "import evidence_ledger", "import editorial_composer",
@@ -278,8 +343,8 @@ class Isolation(unittest.TestCase):
 
     def test_los_modulos_nuevos_son_biblioteca_estandar(self):
         stdlib = set(sys.stdlib_module_names)
-        local = {"number_format", "layout_plan", "layout_html", "report_build"}
-        for name in ("number_format.py", "layout_plan.py", "layout_html.py", "report_build.py"):
+        local = {"number_format", "number_policy", "layout_plan", "layout_html", "report_build"}
+        for name in ("number_format.py", "number_policy.py", "layout_plan.py", "layout_html.py", "report_build.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 lines = fh.read().splitlines()
             for line in lines:
@@ -289,7 +354,7 @@ class Isolation(unittest.TestCase):
                     self.assertTrue(mod in stdlib or mod in local, f"{name}: {line}")
 
     def test_sin_red_ni_fotos_ni_rutas_de_referencia(self):
-        for name in ("number_format.py", "layout_plan.py", "layout_html.py", "report_build.py"):
+        for name in ("number_format.py", "number_policy.py", "layout_plan.py", "layout_html.py", "report_build.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 source = fh.read().lower()
             for banned in ("urllib", "socket", "http.client", "requests", "assets-reference", ".jpg", ".jpeg", "envato"):

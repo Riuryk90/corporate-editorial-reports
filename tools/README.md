@@ -81,11 +81,14 @@ report-input (JSON)
 | Archivo | Propósito |
 |---|---|
 | `number_format.py` | Formato numérico es-CL (coma decimal, negativos entre paréntesis, unidad siempre explícita). Solo presentación, con `Decimal`; nunca cambia valores. |
+| `number_policy.py` | **FUNC-05.6 [EXPERIMENTAL].** Política numérica de presentación: decimales por familia de unidad (valores iniciales **revisables**), series y tablas con los mismos decimales, variaciones con «+» y «−», valores cercanos a cero con signo inequívoco, unidades que no se parten y lectura del archivo `--presentation`. Solo presentación: nunca cambia ni redondea los valores almacenados. |
 | `layout_plan.py` | Función pura `build_plan(semantic)`: reparte secciones y bloques en páginas con un presupuesto de espacio provisional por página; geometría de figuras compartida con `layout_html.py`. Informa `LAY-OVERFLOW-STATIC` (ERROR) si una sección o el índice no caben; no recorta nada en silencio. |
 | `layout_html.py` | Función pura `render_html(semantic, plan)`: HTML multipágina determinista, sin scripts ni recursos externos. Copia los textos tal cual, nunca calcula cifras nuevas y nunca presenta el informe como aprobado. Cada figura muestra su período, el aviso de eje no nulo (si procede) y el estado de cálculo de su total tal como lo entrega el modelo. |
 | `report_build.py` | Orquestador JSON → HTML. Escribe solo `layout-plan.json`, `report.html` y `build-report.json` dentro de `--out` (directorio nuevo o vacío). |
 | `pdf_build.py` | HTML → PDF con el Edge instalado (modo headless, sin red). Escribe solo `report.pdf` y `pdf-report.json` dentro de `--out`, con resultados PASS/FAIL/BLOCKED/NOT_TESTED/N/A y su carácter bloqueante o no. |
 | `pdf_inspect.py` | Inspector de solo lectura del subconjunto de PDF que produce Edge/Chromium (tamaño de página, texto con posición, fuentes, metadatos). No es un lector de PDF general. |
+
+**FUNC-05.6 [EXPERIMENTAL].** `report_build.py --presentation ARCHIVO.json` acepta un archivo de **presentación** (no es el contrato `report-input` ni las directivas de FUNC-04) con: `mode` (`reader` por defecto, sin códigos internos; o `audit`), `decimals.by_unit` / `decimals.by_metric` (enteros 0–8), `unit_families`, `issue_date`, `version` y `footer_text` (opcionales; **nunca** se usa la fecha de compilación). Claves desconocidas: aviso y se ignoran; archivo inválido: salida `3` sin escribir nada. Los textos que provienen de FUNC-04 (limitaciones, metodología) conservan sus códigos también en modo lector.
 
 Generar un informe de ejemplo (`--out` debe estar vacío o no existir; cada salida va a un directorio distinto):
 

@@ -42,7 +42,7 @@ El primer resultado de ejemplo muestra el nivel de síntesis propuesto (`balance
 | Archivo | Qué es |
 |---|---|
 | `synthetic-extended-layout-plan.json` | Plan de maquetación (8 páginas, densidad `low`) del escenario integral, generado por `tools/report_build.py`. Una prueba comprueba que coincide byte a byte con la salida actual. |
-| `synthetic-extended-report.html` | Informe HTML multipágina del mismo escenario (ficticio; rotulado «No aprobado»). Una prueba comprueba que coincide byte a byte. Contiene las **cuatro figuras, pendientes de revisión semántica**. |
+| `synthetic-extended-report.html` | Informe HTML multipágina del mismo escenario (ficticio; rotulado «No aprobado»), en **modo lector** (el predeterminado desde FUNC-05.6). Una prueba comprueba que coincide byte a byte. Contiene las **cuatro figuras, pendientes de revisión semántica**. |
 
 Regenerar ambos (la herramienta escribe en un directorio de salida vacío; luego se copian los dos archivos):
 

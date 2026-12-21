@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generación de HTML multipágina (FUNC-05.1, [PROPUESTO], preliminar).
+"""Generación de HTML multipágina (FUNC-05.1 · FUNC-05.6, [PROPUESTO], preliminar).
 
 `render_html(semantic, plan)` devuelve **un único documento HTML**: CSS
 embebido, SVG en línea, sin scripts, sin recursos externos, sin fotografías.
@@ -30,9 +30,10 @@ import re
 from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 
 import number_format as nf
+import number_policy as npol
 from layout_plan import LayoutError, figure_key_items as figure_key_items_for, figure_svg_height
 
-LAYOUT_VERSION = "0.1"
+LAYOUT_VERSION = "0.2"
 
 # Textos fijos de la maquetación (catálogo revisable). Sin cifras.
 LABELS = {
@@ -92,8 +93,20 @@ LABELS = {
     "method_diff": "La diferencia entre cifras se lee como declarada menos recalculada.",
     "method_decimals": "con los decimales declarados",
     "colophon": ("Documento generado de forma determinista a partir del modelo semántico "
-                 "report-semantic (FUNC-04). Maquetación FUNC-05.1, preliminar y no aprobada. "
+                 "report-semantic (FUNC-04). Maquetación FUNC-05.6, preliminar y no aprobada. "
                  "Sin fotografías."),
+    "colophon_reader": ("Documento preliminar, no aprobado. Las cifras proceden de los datos y las fuentes declarados "
+                        "en el informe. No se verificó ninguna fuente, dato ni afirmación."),
+    "source_declared": "declarada, no verificada",
+    "source_none": "sin fuente declarada para los datos de esta figura",
+    "data_without_source": "Datos sin fuente declarada",
+    "discrepancy": "Discrepa",
+    "discrepancy_state": "Estado de cálculo: no coincide con el recálculo",
+    "diff_rule": "diferencia (declarado − recálculo)",
+    "declared_lc": "Declarado",
+    "recalc_lc": "recálculo",
+    "cover_issue_date": "Fecha de emisión",
+    "cover_version": "Versión",
     "running_tag": "Informe sintético ficticio",
     "publisher": "Publicador",
     "origin": "Origen",
@@ -158,9 +171,9 @@ body{margin:0;background:#e6e8eb;color:#1f2933;font:9.5pt/1.45 "Noto Sans","Deja
 .page:last-child{break-after:auto;page-break-after:auto}
 @media print{body{background:#fff}.page{margin:0}}
 .run{position:absolute;left:20mm;right:20mm;top:9mm;display:flex;justify-content:space-between;
-  font-size:7.5pt;color:#52606d;border-bottom:.5pt solid #9aa5b1;padding-bottom:1.5mm}
+  font-size:8pt;color:#52606d;border-bottom:.5pt solid #9aa5b1;padding-bottom:1.5mm}
 .foot{position:absolute;left:20mm;right:20mm;bottom:8mm;display:flex;justify-content:space-between;
-  font-size:7.5pt;color:#52606d;border-top:.5pt solid #9aa5b1;padding-top:1.5mm}
+  font-size:8pt;color:#52606d;border-top:.5pt solid #9aa5b1;padding-top:1.5mm}
 .body{position:absolute;left:20mm;right:20mm;top:24mm;bottom:22mm;overflow:hidden}
 .d-balanced .body{font-size:9pt}.d-balanced .sec{margin-bottom:3.4mm}
 .d-high .body{font-size:8.5pt}.d-high .sec{margin-bottom:3mm}.d-high p{margin-bottom:1.4mm}
@@ -186,14 +199,14 @@ p{margin:0 0 1.8mm}
 .panel h3{margin-top:0}
 .panel ul{margin:0;padding-left:4.5mm}
 .panel li{margin:0 0 1mm}
-.badge{display:inline-block;font-size:7.2pt;font-weight:700;padding:.2mm 1.6mm;border:.75pt solid #52606d;
+.badge{display:inline-block;font-size:8pt;font-weight:700;padding:.2mm 1.6mm;border:.75pt solid #52606d;
   color:#243b53;background:#fff;margin-right:2mm;white-space:nowrap}
 .st-traceable{border-style:solid}
 .st-insufficient{border-style:dashed;color:#7c5e10;border-color:#7c5e10}
 .st-conflicting{border-style:double;border-width:2pt;color:#9b1c1c;border-color:#9b1c1c}
 .st-pending{border-style:dotted;border-width:1.5pt;color:#364fc7;border-color:#364fc7}
-.meta{font-size:7.8pt;color:#52606d;margin:0 0 1.8mm}
-.ctype{color:#52606d;font-size:7.8pt;margin-right:2mm}
+.meta{font-size:8pt;color:#52606d;margin:0 0 1.8mm}
+.ctype{color:#52606d;font-size:8pt;margin-right:2mm}
 .lims{margin:0 0 2mm;padding-left:4.5mm;font-size:8pt;color:#3e4c59}
 .finding{margin:0 0 2.5mm}
 .callout{border-left:3pt solid #52606d;background:#f7f9fb;padding:2mm 3.5mm;margin:0 0 3mm}
@@ -208,7 +221,7 @@ p{margin:0 0 1.8mm}
 .card .lbl{font-size:8pt;color:#243b53;font-weight:700;min-height:8.5mm}
 .card .val{font-size:15pt;font-weight:700;color:#102a43;line-height:1.2}
 .card .val.na{font-size:10pt;color:#9b1c1c}
-.card .sub{font-size:7.2pt;color:#52606d;line-height:1.3;margin-top:.8mm}
+.card .sub{font-size:8pt;color:#52606d;line-height:1.3;margin-top:.8mm}
 table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:0 0 3mm}
 caption{caption-side:top;text-align:left;font-weight:700;font-size:8.5pt;padding:0 0 1mm;color:#243b53}
 th{background:#1b4f72;color:#fff;text-align:left;padding:1mm 2mm;font-weight:700}
@@ -219,14 +232,14 @@ tr.total-unc td{font-style:italic;border-top:1pt dashed #9b1c1c}
 .fig{margin:0 0 4mm}
 .fig figcaption{font-weight:700;font-size:9.5pt;color:#102a43;margin:0 0 1.5mm}
 .fig svg{display:block;width:100%;height:auto}
-.fig .fnote{font-size:7.8pt;color:#52606d;margin:1mm 0 0}
+.fig .fnote{font-size:8pt;color:#52606d;margin:1mm 0 0}
 .fig .fkey{font-size:8.6pt;color:#102a43;margin:1.2mm 0 0}
 .fig .fkey span{display:block;margin:0 0 .6mm}
 .fig .fkey .k-axis{font-weight:700;color:#7a1f1f;border-left:2pt solid #7a1f1f;padding-left:1.8mm}
 .fig .fkey .k-calc-bad{font-weight:700;color:#7a1f1f}
 svg text{font-family:"Noto Sans","DejaVu Sans",sans-serif;font-size:11px;fill:#243b53}
-svg .tick{font-size:10px;fill:#52606d}
-svg .unit{font-size:10px;fill:#52606d}
+svg .tick{font-size:10.7px;fill:#52606d}
+svg .unit{font-size:10.7px;fill:#52606d}
 svg .val{font-weight:700;fill:#102a43}
 svg .grid{stroke:#d9dee3;stroke-width:1}
 svg .axis{stroke:#52606d;stroke-width:1}
@@ -238,8 +251,9 @@ svg .seg4{fill:#dbe7ee}svg .seg5{fill:#eef2f6}
 svg .swatch{stroke:#102a43;stroke-width:.8}
 .src{border-bottom:.5pt solid #cbd2d9;padding:1.5mm 0;font-size:8.5pt}
 .src b{color:#102a43}
-.colophon{position:absolute;left:0;right:0;bottom:0;font-size:7.8pt;color:#52606d;border-top:.5pt solid #9aa5b1;
+.colophon{position:absolute;left:0;right:0;bottom:0;font-size:8pt;color:#52606d;border-top:.5pt solid #9aa5b1;
   padding-top:1.5mm;margin:0}
+.dnote{font-size:8pt;color:#3e4c59;margin:0 0 1mm}
 ol.steps{margin:0 0 2mm;padding-left:5.5mm}
 ol.steps li{margin:0 0 .8mm}
 """
@@ -251,11 +265,37 @@ def esc(text) -> str:
     return _html.escape("" if text is None else str(text), quote=True)
 
 
-def _q(value, unit) -> str:
+_PRES = npol.default_presentation()  # FUNC-05.6: política de presentación vigente durante `render_html`
+
+
+def _audit() -> bool:
+    return _PRES.mode == "audit"
+
+
+def _q(value, unit, *, dec=None, var=False) -> str:
+    """Cifra con unidad según la política numérica (decimales por familia/métrica, signo de variación, unidad íntegra)."""
     try:
-        return nf.format_quantity(value, unit)
+        if dec is None:
+            dec = _PRES.decimals_for([(value, unit, None)])
+        return npol.present_quantity(value, unit, dec, variation=var)
     except nf.NumberFormatError as exc:
         raise LayoutError("LAY-NUMBER", f"cifra no formateable ({value!r} {unit!r}): {exc}") from exc
+
+
+def _nd(value, dec) -> str:
+    try:
+        return npol.present_number(value, dec)
+    except nf.NumberFormatError as exc:
+        raise LayoutError("LAY-NUMBER", f"cifra no formateable ({value!r}): {exc}") from exc
+
+
+def _dec_map(items) -> dict:
+    """Decimales comunes por unidad (NUM-04: la misma precisión dentro de una serie, tabla o grupo comparable)."""
+    by_unit = {}
+    for value, unit in items:
+        if value is not None:
+            by_unit.setdefault(unit, []).append((value, unit, None))
+    return {u: _PRES.decimals_for(v) for u, v in by_unit.items()}
 
 
 def _n(value) -> str:
@@ -305,7 +345,7 @@ def _badge(state) -> str:
 
 def _refs(ids) -> str:
     ids = [i for i in (ids or []) if isinstance(i, str)]
-    if not ids:
+    if not ids or not _audit():  # modo lector: los códigos internos quedan para el modo auditoría (SEM-09 / DEC-01)
         return ""
     # AUDIT-01: la etiqueta se mantiene unida al primer identificador (sin «Ref.:» huérfano al final de línea).
     items = [f'<span style="white-space:nowrap">{esc(i)}</span>' for i in ids]
@@ -331,11 +371,13 @@ def _limitation_text(lim: dict, ctx: _Ctx) -> str:
     if code in ("LMT-CALC-ROUNDED", "LMT-CALC-MISMATCH") and ind and ind.get("computed") is not None \
             and ind.get("declared") is not None:
         unit = ind.get("unit")
-        decl, comp = _q(ind["declared"], unit), _q(ind["computed"], unit)
+        nd = npol.note_decimals(ind["declared"], ind["computed"], _PRES.decimals_for([(ind["declared"], unit, None)]))
+        decl, comp = _q(ind["declared"], unit, dec=nd), _q(ind["computed"], unit, dec=nd)
+        who = ids[0] if _audit() else (_card_label(ind) or ids[0])  # modo lector: nombre de la cifra, no su código interno
         if code == "LMT-CALC-ROUNDED":
-            return (f"La cifra de «{ids[0]}» coincide con su recálculo solo tras redondear "
+            return (f"La cifra de «{who}» coincide con su recálculo solo tras redondear "
                     f"({LABELS['declared'].lower()}: {decl}; {LABELS['recalc'].lower()}: {comp}).")
-        return (f"La cifra declarada de «{ids[0]}» ({decl}) no coincide con su recálculo ({comp}): "
+        return (f"La cifra declarada de «{who}» ({decl}) no coincide con su recálculo ({comp}): "
                 "no está confirmada.")
     if code in ("LMT-SOURCE-EXCERPT", "LMT-SOURCE-REDISTRIBUTION"):
         return _perm_text(msg)
@@ -403,40 +445,83 @@ def _r_recommendation(b, ctx):
             f'{_refs(b.get("evidence"))}</p>{_limitations(b, ctx)}</div>')
 
 
-def _calc_lines(m: dict) -> str:
+def _card_label(m: dict):
+    if m.get("kind") == "change":
+        return (((m.get("compares") or {}).get("current") or {}).get("label")) or m.get("id")
+    return m.get("label") or m.get("id")
+
+
+def _member_items(m: dict):
+    """Todas las cifras que muestra una tarjeta, para fijar decimales comunes por unidad."""
+    unit = m.get("unit")
+    out = [(m.get("value"), unit), (m.get("declared"), unit), (m.get("computed"), unit)]
+    cmp = m.get("compares") or {}
+    for side in ("reference", "current"):
+        d = cmp.get(side) or {}
+        out.append((d.get("value"), d.get("unit")))
+    return out
+
+
+def _calc_lines(m: dict, notes=None, decs=None) -> str:
     status = m.get("calculation_status")
     unit = m.get("unit")
     if status not in CALC_LABELS:
         return ""
+    var = m.get("kind") == "change"
+    if status == "MISMATCH" and notes is not None and m.get("computed") is not None and m.get("declared") is not None:
+        notes.append(m)  # D2 (VIS-QA-01): marcador neutro «Discrepa [n]»; el detalle va en la nota bajo el bloque
+        return (f'<div class="sub" data-calc="MISMATCH">{esc(LABELS["discrepancy"])} '
+                f'<span data-gen="dnote-ref">[{len(notes)}]</span></div>')
     text = CALC_LABELS[status]
     if status in ("ROUNDED_MATCH", "MISMATCH") and m.get("computed") is not None and m.get("declared") is not None:
-        text += (f" ({LABELS['declared'].lower()}: {_q(m['declared'], unit)}; "
-                 f"{LABELS['recalc'].lower()}: {_q(m['computed'], unit)})")
+        nd = npol.note_decimals(m["declared"], m["computed"], (decs or {}).get(unit, _PRES.decimals_for([(m["declared"], unit, None)])))
+        text += (f" ({LABELS['declared'].lower()}: {_q(m['declared'], unit, dec=nd, var=var)}; "
+                 f"{LABELS['recalc'].lower()}: {_q(m['computed'], unit, dec=nd, var=var)})")
     return f'<div class="sub" data-calc="{esc(status)}">{esc(text)}</div>'
 
 
-def _member_card(m: dict) -> str:
+def _discrepancy_notes(notes, decs=None) -> str:
+    """Notas «[n] …» bajo el bloque: declarado, recálculo, diferencia = declarado − recálculo y estado (D2/D3, NUM-09/10)."""
+    if not notes:
+        return ""
+    out = []
+    for i, m in enumerate(notes, 1):
+        unit = m.get("unit")
+        var = m.get("kind") == "change"
+        nd = npol.note_decimals(m["declared"], m["computed"], (decs or {}).get(unit, _PRES.decimals_for([(m["declared"], unit, None)])))
+        diff = npol.difference(m["declared"], m["computed"])
+        ident = f' ({esc(m.get("id"))})' if _audit() and m.get("id") else ""
+        out.append(
+            f'<p class="dnote" data-note-for="{esc(m.get("id"))}"><b data-gen="dnote-ref">[{i}]</b> {esc(_card_label(m))}{ident}. '
+            f'{esc(LABELS["discrepancy_state"])}. {esc(LABELS["declared_lc"])} {esc(_q(m["declared"], unit, dec=nd, var=var))}; '
+            f'{esc(LABELS["recalc_lc"])} {esc(_q(m["computed"], unit, dec=nd, var=var))}; '
+            f'{esc(LABELS["diff_rule"])} {esc(_q(format(diff, "f"), unit, dec=nd, var=True))}.</p>')
+    return "".join(out)
+
+
+def _member_card(m: dict, notes=None, decs=None) -> str:
     kind = m.get("kind")
     unit = m.get("unit")
+    decs = decs or {}
+    dec = decs.get(unit)
+    var = kind == "change"
     disputed = m.get("value") is None
     if kind == "change":
         cmp = m.get("compares") or {}
         cur, ref = cmp.get("current") or {}, cmp.get("reference") or {}
-        label = cur.get("label") or m.get("id")
-    else:
-        label = m.get("label") or m.get("id")
+    label = _card_label(m)
     if disputed:
         status = m.get("value_status")
         head = LABELS["disputed"] if status == "contested" else LABELS["unconfirmed"]
-        decl = (f'<div class="sub">{esc(LABELS["declared"])}: {esc(_q(m["declared"], unit))}</div>'
+        decl = (f'<div class="sub">{esc(LABELS["declared"])}: {esc(_q(m["declared"], unit, dec=dec, var=var))}</div>'
                 if m.get("declared") is not None else "")
         value_html = f'<div class="val na">{esc(head)}</div>{decl}'
     else:
-        value_html = f'<div class="val">{esc(_q(m["value"], unit))}</div>'
+        value_html = f'<div class="val">{esc(_q(m["value"], unit, dec=dec, var=var))}</div>'
     extra = ""
     if kind == "change":
-        base = (f'{LABELS["base"]}: {ref.get("label")} ({_q(ref["value"], ref.get("unit"))}) · '
-                f'{LABELS["current"]}: {cur.get("label")} ({_q(cur["value"], cur.get("unit"))})'
+        base = (f'{LABELS["base"]}: {ref.get("label")} ({_q(ref["value"], ref.get("unit"), dec=decs.get(ref.get("unit")))}) · '
+                f'{LABELS["current"]}: {cur.get("label")} ({_q(cur["value"], cur.get("unit"), dec=decs.get(cur.get("unit")))})'
                 if ref.get("value") is not None and cur.get("value") is not None else "")
         extra += f'<div class="sub">{esc(base)}</div>' if base else ""
         if not disputed:
@@ -457,7 +542,7 @@ def _member_card(m: dict) -> str:
     else:
         if m.get("period"):
             extra += f'<div class="sub">{esc(LABELS["col_period"])}: {esc(m["period"])}</div>'
-    extra += _calc_lines(m)
+    extra += _calc_lines(m, notes, decs)
     badge = _badge(m.get("traceability_status"))
     cls = "card dis" if disputed else "card"
     return (f'<div class="{cls}" data-member-id="{esc(m.get("id"))}" '
@@ -467,24 +552,33 @@ def _member_card(m: dict) -> str:
 
 def _r_metric_group(b, ctx):
     members = (b.get("content") or {}).get("members") or []
-    cards = "".join(_member_card(m) for m in members)
-    return f'<div class="cards" {_attrs(b)}>{cards}</div>{_limitations(b, ctx, skip_calc=True)}'
-
-
-def _r_metric(b, ctx):
-    return (f'<div class="cards" {_attrs(b)}>{_member_card(b.get("content") or {})}</div>'
+    decs = _dec_map(it for m in members for it in _member_items(m))
+    notes = []
+    cards = "".join(_member_card(m, notes, decs) for m in members)
+    return (f'<div class="cards" {_attrs(b)}>{cards}</div>{_discrepancy_notes(notes, decs)}'
             f'{_limitations(b, ctx, skip_calc=True)}')
 
 
-def _cell_number(row: dict, has_unit_col: bool) -> str:
+def _r_metric(b, ctx):
+    m = b.get("content") or {}
+    decs, notes = _dec_map(_member_items(m)), []
+    card = _member_card(m, notes, decs)
+    return (f'<div class="cards" {_attrs(b)}>{card}</div>{_discrepancy_notes(notes, decs)}'
+            f'{_limitations(b, ctx, skip_calc=True)}')
+
+
+def _cell_number(row: dict, has_unit_col: bool, decs=None) -> str:
+    dec = (decs or {}).get(row.get("unit"))
     if has_unit_col:
-        return esc(_n(row["value"]))
-    return esc(_q(row["value"], row.get("unit")))
+        return esc(_nd(row["value"], dec) if dec is not None else _n(row["value"]))
+    return esc(_q(row["value"], row.get("unit"), dec=dec))
 
 
-def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None) -> str:
+def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=None) -> str:
     keys = [c["key"] for c in columns]
     has_unit = "unit" in keys
+    if decs is None:
+        decs = _dec_map((r.get("value"), r.get("unit")) for r in rows)
     ctx.table_no += 1
     out = [f'<table {block_attrs} data-table-no="{ctx.table_no}">',
            f'<caption><span data-gen="label">{esc(LABELS["table"])} {ctx.table_no}.</span> {caption}</caption>',
@@ -500,13 +594,15 @@ def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None) -> str:
             if key == "value":
                 if has_unit and not row.get("unit"):
                     raise LayoutError("LAY-UNIT-MISSING", f"fila sin unidad: {row.get('data_id')}")
-                out.append(f'<td class="num">{_cell_number(row, has_unit)}</td>')
+                out.append(f'<td class="num">{_cell_number(row, has_unit, decs)}</td>')
             elif key == "nature":
                 out.append(f'<td>{esc(NATURES.get(row.get(key), row.get(key)))}</td>')
             elif key == "label":
                 st = row.get("evidence_state")
                 extra = "" if st in (None, "TRACEABLE") else f' {_badge(st)}'
                 out.append(f'<td>{esc(row.get(key))}{extra}</td>')
+            elif key == "unit" and row.get(key):
+                out.append(f'<td>{esc(npol.whole_unit(row.get(key)))}</td>')
             else:
                 out.append(f'<td>{esc(row.get(key))}</td>')
         out.append("</tr>")
@@ -523,7 +619,7 @@ def _r_table(b, ctx):
     return html + _limitations(b, ctx)
 
 
-def _total_row(chart: dict, columns) -> str:
+def _total_row(chart: dict, columns, decs=None) -> str:
     total = (chart.get("content") or {}).get("total")
     if not total:
         return ""
@@ -542,7 +638,8 @@ def _total_row(chart: dict, columns) -> str:
         if key == "label":
             cells.append(f"<td>{esc(label)}</td>")
         elif key == "value":
-            cells.append(f'<td class="num">{esc(_n(total["value"]))}</td>')
+            dec = (decs or {}).get(unit)
+            cells.append(f'<td class="num">{esc(_nd(total["value"], dec) if dec is not None else _n(total["value"]))}</td>')
         elif key == "unit":
             cells.append(f"<td>{esc(unit)}</td>")
         else:
@@ -553,13 +650,21 @@ def _total_row(chart: dict, columns) -> str:
 
 # ------------------------------------------------------------------- figuras
 
+def _chart_dec(chart: dict) -> int:
+    """Decimales comunes de todos los puntos de una figura (misma serie, mismo criterio)."""
+    c = chart.get("content") or {}
+    unit = c.get("unit")
+    return _PRES.decimals_for([(p["value"], unit, None) for p in c.get("points") or [] if p.get("value") is not None])
+
+
 def figure_alt(chart: dict) -> str:
     """Texto alternativo: serialización determinista de los puntos (no inventa nada)."""
     c = chart.get("content") or {}
     unit = c.get("unit")
     kind = {"line": "Gráfico de línea", "bar": "Gráfico de barras", "proportional": "Gráfico de composición"}.get(
         c.get("suggested_type"), "Gráfico")
-    parts = [f'{p.get("label")} {p.get("period")}: {_q(p["value"], unit)}' for p in c.get("points") or []]
+    dec = _chart_dec(chart)
+    parts = [f'{p.get("label")} {p.get("period")}: {_q(p["value"], unit, dec=dec)}' for p in c.get("points") or []]
     return f"{kind}. " + "; ".join(parts) + "."
 
 
@@ -638,9 +743,35 @@ def _cat_label(p, periods_vary) -> str:
     return f'{p.get("label")} ({p.get("period")})' if periods_vary else str(p.get("label"))
 
 
-def _value_text(p, unit) -> str:
+def _value_text(p, unit, dec=None) -> str:
     short = isinstance(unit, str) and len(unit) <= 4
-    return _q(p["value"], unit) if short else _n(p["value"])
+    if dec is None:
+        dec = _PRES.decimals_for([(p["value"], unit, None)])
+    return _q(p["value"], unit, dec=dec) if short else _nd(p["value"], dec)
+
+
+def _label_y(i, xs, ys, text, plot_top, plot_bottom) -> float:
+    """Línea base de la etiqueta de valor del punto `i`: encima si no toca la serie; si la toca, debajo (AUD-019).
+
+    Colisión = algún tramo de la serie pasa por el recuadro del texto (ancho aproximado por carácter). Determinista."""
+    half = len(text) * 3.4 + 3
+    def hits(base):
+        lo, hi = base - 11, base + 3
+        for k in range(len(xs) - 1):
+            x0, y0, x1, y1 = xs[k], ys[k], xs[k + 1], ys[k + 1]
+            for t in range(0, 21):
+                px = xs[i] - half + (2 * half) * t / 20
+                if x0 <= px <= x1:
+                    py = y0 + (y1 - y0) * ((px - x0) / (x1 - x0)) if x1 != x0 else y0
+                    if lo <= py <= hi:
+                        return True
+        return False
+    above, below = ys[i] - 9, ys[i] + 19
+    if not hits(above) or above - 11 < plot_top - 14:
+        return above
+    if not hits(below) and below + 3 <= plot_bottom + 4:
+        return below
+    return above
 
 
 def _svg_line(chart, title) -> tuple:
@@ -665,10 +796,13 @@ def _svg_line(chart, title) -> tuple:
     out.append(f'<line class="axis" x1="{left}" x2="{left}" y1="{top}" y2="{top + ph}"/>')
     coords = " ".join(f"{_f(x(i))},{_f(y(v))}" for i, v in enumerate(vals))
     out.append(f'<polyline class="line" points="{coords}"/>')
+    dec = _chart_dec(chart)
+    texts = [_value_text(p, unit, dec) for p in pts]
+    xs, ys = [x(i) for i in range(n)], [y(v) for v in vals]
     for i, (p, v) in enumerate(zip(pts, vals)):
         out.append(f'<circle class="dot" cx="{_f(x(i))}" cy="{_f(y(v))}" r="3.6"/>')
-        out.append(f'<text class="val" x="{_f(x(i))}" y="{_f(y(v) - 9)}" text-anchor="middle">'
-                   f'{esc(_value_text(p, unit))}</text>')
+        out.append(f'<text class="val" x="{_f(x(i))}" y="{_f(_label_y(i, xs, ys, texts[i], top, top + ph))}" '
+                   f'text-anchor="middle">{esc(texts[i])}</text>')
         out.append(f'<text x="{_f(x(i))}" y="{H - 14}" text-anchor="middle">{esc(p.get("period"))}</text>')
     out.append("</svg>")
     return "".join(out), not (lo <= 0 <= hi)
@@ -681,6 +815,7 @@ def _svg_bars(chart, title, horizontal: bool) -> tuple:
     lo, hi, ticks = nice_ticks(min(vals), max(vals), include_zero=True)
     periods_vary = len({p.get("period") for p in pts}) > 1
     n = len(pts)
+    dec = _chart_dec(chart)
     height = figure_svg_height(c)
     out = [_svg_open(chart, title, height), f'<text class="unit" x="6" y="14">{esc(unit)}</text>']
     if not horizontal:
@@ -700,7 +835,7 @@ def _svg_bars(chart, title, horizontal: bool) -> tuple:
             out.append(f'<rect class="bar" x="{_f(x0)}" y="{_f(min(y0, y1))}" width="{_f(bw)}" '
                        f'height="{_f(abs(y0 - y1))}"/>')
             out.append(f'<text class="val" x="{_f(x0 + bw / 2)}" y="{_f(min(y0, y1) - 5)}" text-anchor="middle">'
-                       f'{esc(_value_text(p, unit))}</text>')
+                       f'{esc(_value_text(p, unit, dec))}</text>')
             out.append(_tspans(_wrap(_cat_label(p, periods_vary), 18), x0 + bw / 2, H - 20, "middle"))
         out.append(f'<line class="axis" x1="{left}" x2="{W - right}" y1="{_f(yy(Decimal(0)))}" '
                    f'y2="{_f(yy(Decimal(0)))}"/>')
@@ -723,7 +858,7 @@ def _svg_bars(chart, title, horizontal: bool) -> tuple:
             lines = _wrap(_cat_label(p, periods_vary), 24)
             out.append(_tspans(lines, left - 8, y0 + bh / 2 + 3.5 - (6.25 if len(lines) > 1 else 0), "end"))
             out.append(f'<text class="val" x="{_f(max(x0, x1) + 5)}" y="{_f(y0 + bh / 2 + 3.5)}">'
-                       f'{esc(_value_text(p, unit))}</text>')
+                       f'{esc(_value_text(p, unit, dec))}</text>')
         out.append(f'<line class="axis" x1="{_f(xx(Decimal(0)))}" x2="{_f(xx(Decimal(0)))}" y1="{top}" y2="{top + ph}"/>')
     out.append("</svg>")
     return "".join(out), False
@@ -736,6 +871,7 @@ def _svg_proportional(chart, title) -> tuple:
     if any(v < 0 for v in vals):
         raise LayoutError("LAY-CHART-PROPORTIONAL-NEGATIVE", f"valores negativos en composición: {chart.get('id')}")
     total = sum(vals) or Decimal(1)
+    dec = _chart_dec(chart)
     left, width, top = 8, W - 16, 22
     height = figure_svg_height(c)
     out = [_svg_open(chart, title, height), f'<text class="unit" x="{left}" y="14">{esc(unit)}</text>']
@@ -751,7 +887,7 @@ def _svg_proportional(chart, title) -> tuple:
         yy = 76 + i * row_h
         out.append(f'<rect class="seg{i % 6} swatch" x="{left}" y="{yy - 11}" width="14" height="14"/>')
         out.append(f'<text x="{left + 22}" y="{yy}">{esc(p.get("label"))}</text>')
-        out.append(f'<text class="val" x="{left + 270}" y="{yy}">{esc(_q(p["value"], unit))}</text>')
+        out.append(f'<text class="val" x="{left + 270}" y="{yy}">{esc(_q(p["value"], unit, dec=dec))}</text>')
     out.append("</svg>")
     return "".join(out), False
 
@@ -762,7 +898,7 @@ def _calc_state_text(total: dict, ctx) -> tuple:
     head = LABELS["total_declared"]
     if value is not None and unit:
         head += f": {_q(value, unit)}"
-    if total.get("derivation_id"):
+    if total.get("derivation_id") and _audit():
         head += f" ({total['derivation_id']})"
     status = total.get("calculation_status")
     state = LABELS["calc_state"]
@@ -770,8 +906,9 @@ def _calc_state_text(total: dict, ctx) -> tuple:
         text = CALC_LABELS[status].lower()
         ind = ctx.indicators.get(total.get("derivation_id")) or {}
         if status in ("ROUNDED_MATCH", "MISMATCH") and ind.get("declared") is not None and ind.get("computed") is not None:
-            text += (f" ({LABELS['declared'].lower()}: {_q(ind['declared'], unit)}; "
-                     f"{LABELS['recalc'].lower()}: {_q(ind['computed'], unit)})")
+            nd = npol.note_decimals(ind["declared"], ind["computed"], _PRES.decimals_for([(ind["declared"], unit, None)]))
+            text += (f" ({LABELS['declared'].lower()}: {_q(ind['declared'], unit, dec=nd)}; "
+                     f"{LABELS['recalc'].lower()}: {_q(ind['computed'], unit, dec=nd)})")
         if status == "MISMATCH":
             text += f": {LABELS['total_not_confirmed']}"
         return f"{head}. {state}: {text}.", status == "MISMATCH"
@@ -828,7 +965,19 @@ def _r_chart(b, ctx):
                 sids.append(sid)
     src_page = next((ctx.page_of_section[s["id"]] for s in ctx.sem["sections"]
                      if s.get("role") == "sources_annexes" and s["id"] in ctx.page_of_section), None)
-    if sids:
+    if isinstance(c.get("sources"), list) and "data_without_source" in c and (c["sources"] or c["data_without_source"]):
+        names = []
+        for sref in c["sources"]:
+            stitle = ctx.sources.get(sref.get("id"), {}).get("title") or sref.get("id")
+            names.append(f'{sref["id"]} · {stitle}' if _audit() else str(stitle))
+        src = "; ".join(names) if names else LABELS["source_none"]
+        if names:
+            src += f' ({LABELS["source_declared"]})'
+        if c["data_without_source"]:
+            labels = {p.get("data_id"): p.get("label") for p in c.get("points") or []}
+            miss = ", ".join(str(labels.get(d) or d) for d in c["data_without_source"])
+            src += f'. {LABELS["data_without_source"]}: {miss}'
+    elif sids:
         src = "; ".join(f'{sid} {ctx.sources.get(sid, {}).get("title", "")}'.strip() for sid in sids)
     elif src_page is not None:
         src = f'{LABELS["sources_unlinked"]} (p. {src_page})'
@@ -850,10 +999,12 @@ def _r_chart(b, ctx):
             _limitations(b, ctx, extra=extra_lims, skip_calc=True), "</figure>"]
     if c.get("total") and (c.get("tabular_alternative") or {}).get("rows"):
         tab = c["tabular_alternative"]
-        html.append(_table_html(tab["columns"], tab["rows"], ctx,
+        tot = c.get("total") or {}
+        decs = _dec_map([(r.get("value"), r.get("unit")) for r in tab["rows"]] + [(tot.get("value"), tot.get("unit"))])
+        html.append(_table_html(tab["columns"], tab["rows"], ctx, decs=decs,
                                 caption=f'Datos de la figura <span data-gen="label">{number}</span>',
                                 block_attrs=f'data-block-id="{esc(b["id"])}.table" data-type="figure_table"',
-                                total=_total_row(b, tab["columns"])))
+                                total=_total_row(b, tab["columns"], decs)))
     return "".join(html)
 
 
@@ -933,7 +1084,7 @@ def _running(sem, n, total) -> tuple:
     left = f'{rep.get("organization") or ""} · {(rep.get("period") or {}).get("label") or ""}'.strip(" ·")
     tag = LABELS["running_tag"] if rep.get("synthetic") else ""
     head = f'<div class="run"><span>{esc(left)}</span><span>{esc(tag)}</span></div>'
-    foot_left = " · ".join(x for x in (LABELS["badge_synthetic"] if rep.get("synthetic") else "",
+    foot_left = " · ".join(x for x in (_PRES.footer_text or "", LABELS["badge_synthetic"] if rep.get("synthetic") else "",
                                       LABELS["badge_approval_recorded"] if _approved(sem) else LABELS["foot_not_approved"]) if x)
     foot = (f'<div class="foot"><span>{esc(foot_left)}</span><span data-gen="folio">'
             f'{esc(LABELS["page"])} {n} {esc(LABELS["folio_of"])} {total}</span></div>')
@@ -953,7 +1104,8 @@ def _cover(sem, ctx) -> str:
     for key, val in ((LABELS["cover_period"], (rep.get("period") or {}).get("label")),
                      (LABELS["cover_audience"], rep.get("audience")),
                      (LABELS["cover_confidentiality"], CONFIDENTIALITY.get(rep.get("confidentiality"), rep.get("confidentiality"))),
-                     (LABELS["cover_purpose"], rep.get("purpose"))):
+                     (LABELS["cover_purpose"], rep.get("purpose")),
+                     (LABELS["cover_issue_date"], _PRES.issue_date), (LABELS["cover_version"], _PRES.version)):
         if val:
             rows.append(f"<dt>{esc(key)}</dt><dd>{esc(val)}</dd>")
     return (f'<section class="page cover" id="PG-01" data-page="1" data-kind="cover">'
@@ -1009,15 +1161,26 @@ def _content_page(sem, plan, ctx, page) -> str:
             inner.append(RENDERERS[blk["type"]](blk, ctx))
         parts.append(f'<div class="sec" id="{esc(sid)}" data-section-id="{esc(sid)}" '
                      f'data-role="{esc(sec.get("role") or "")}">{"".join(inner)}</div>')
-    colophon = f'<p class="colophon">{esc(LABELS["colophon"])}</p>' if page.get("colophon") else ""
+    colophon = (f'<p class="colophon">{esc(LABELS["colophon"] if _audit() else LABELS["colophon_reader"])}</p>'
+                if page.get("colophon") else "")
     patterns = " ".join(page.get("pattern_ids") or [])
     return (f'<section class="page" id="{esc(page["id"])}" data-page="{page["n"]}" data-kind="{esc(page["kind"])}" '
             f'data-patterns="{esc(patterns)}" data-sections="{esc(" ".join(page["section_ids"]))}">'
             f'{head}<div class="body">{"".join(parts)}{colophon}</div>{foot}</section>')
 
 
-def render_html(sem: dict, plan: dict) -> str:
-    """HTML multipágina determinista a partir del modelo semántico y su plan."""
+def render_html(sem: dict, plan: dict, presentation=None) -> str:
+    """HTML multipágina determinista a partir del modelo semántico, su plan y la presentación (opcional, FUNC-05.6)."""
+    global _PRES
+    previous = _PRES
+    _PRES = presentation if presentation is not None else npol.default_presentation()
+    try:
+        return _render_html(sem, plan)
+    finally:
+        _PRES = previous
+
+
+def _render_html(sem: dict, plan: dict) -> str:
     if not isinstance(plan, dict) or not plan.get("pages"):
         raise LayoutError("LAY-PLAN", "plan de maquetación inválido")
     ctx = _Ctx(sem, plan)
@@ -1032,7 +1195,7 @@ def render_html(sem: dict, plan: dict) -> str:
     lang = "es-CL"
     title = sem["report"].get("title") or "Informe"
     return ("<!DOCTYPE html>\n"
-            f'<html lang="{lang}" data-layout="FUNC-05.1" data-layout-version="{LAYOUT_VERSION}">\n'
+            f'<html lang="{lang}" data-layout="FUNC-05.6" data-layout-version="{LAYOUT_VERSION}">\n'
             f'<head><meta charset="utf-8"><title>{esc(title)}</title>'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             f"<style>{CSS}</style></head>\n<body class=\"d-{esc(plan.get('density', {}).get('level', 'balanced'))}\">\n" + "\n".join(out) + "\n</body>\n</html>\n")

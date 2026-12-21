@@ -37,6 +37,7 @@ if _HERE not in sys.path:  # con `python -I` el directorio del script no entra e
     sys.path.insert(0, _HERE)
 
 import layout_html  # noqa: E402
+import number_policy  # noqa: E402
 import layout_plan  # noqa: E402
 
 BUILDER = {"name": "report-build", "version": "0.1.0", "status": "proposed"}
@@ -84,9 +85,16 @@ def _stage_json(code: int, out: str, stage: str) -> dict:
     return parsed
 
 
-def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: str | None) -> dict:
+def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: str | None,
+          presentation_bytes: bytes | None = None) -> dict:
     """Ejecuta la cadena completa en memoria y devuelve todos los artefactos."""
     dargs = ["--directives", directives_path] if directives_path else []
+    presentation = number_policy.default_presentation()
+    if presentation_bytes is not None:  # FUNC-05.6: presentación (modo, decimales, fecha/versión); no es contrato ni directiva FUNC-04
+        try:
+            presentation = number_policy.parse_presentation(json.loads(presentation_bytes.decode("utf-8")))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise _Exit(3, message=f"Archivo de presentación inválido: {exc}")
 
     code, out = _run_stage("validate_input.py", ["--format", "json", "-"], input_bytes)
     validation = _stage_json(code, out, "FUNC-02 validate_input")
@@ -104,7 +112,7 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
                                 "findings": plan["findings"]})
     try:
-        html = layout_html.render_html(semantic, plan)
+        html = layout_html.render_html(semantic, plan, presentation)
     except layout_plan.LayoutError as exc:
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_html", "exit_code": 2,
                                 "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
@@ -129,6 +137,7 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
          "detail": "tolerancia A4 de 1 pt provisional; se evalúa con el PDF"},
     ]
     return {
+        "presentation": presentation.summary(),
         "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
         "stages": {
             "validator": {"delivery_readiness": {k: (validation.get("delivery_readiness") or {}).get(k)
@@ -149,7 +158,8 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
     }
 
 
-def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None) -> dict:
+def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
+                  presentation_bytes: bytes | None = None) -> dict:
     plan = art["plan"]
     return {
         "builder": BUILDER,
@@ -157,7 +167,9 @@ def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None)
         "approved": False,
         "note": "El código de salida 0 significa HTML generado, no informe aprobado.",
         "inputs": {"input_sha256": _sha256(input_bytes),
-                   "directives_sha256": _sha256(directives_bytes) if directives_bytes is not None else None},
+                   "directives_sha256": _sha256(directives_bytes) if directives_bytes is not None else None,
+                   "presentation_sha256": _sha256(presentation_bytes) if presentation_bytes is not None else None},
+        "presentation": art["presentation"],
         "stages": art["stages"],
         "layout": {
             "pages": len(plan["pages"]),
@@ -199,9 +211,12 @@ def _write(path: str, name: str, text: str) -> None:
 
 
 def main(argv=None) -> int:
-    parser = _Parser(description="Construye un informe HTML multipágina (FUNC-05.1, preliminar).")
+    parser = _Parser(description="Construye un informe HTML multipágina (FUNC-05.1 · FUNC-05.6, preliminar).")
     parser.add_argument("file", help="Entrada report-input v0.1 (JSON), o «-» para la entrada estándar.")
     parser.add_argument("--directives", metavar="ARCHIVO", help="Directivas del agente (JSON) para FUNC-04.")
+    parser.add_argument("--presentation", metavar="ARCHIVO",
+                        help="Presentación (JSON, FUNC-05.6): modo lector/auditoría, decimales por unidad o métrica, "
+                             "fecha de emisión, versión y texto de pie. No modifica los datos ni el contrato.")
     parser.add_argument("--out", required=True, metavar="DIR", help="Directorio de salida (nuevo o vacío).")
     parser.add_argument("--overwrite", action="store_true",
                         help="Permite reescribir solo los tres archivos de salida de una construcción previa.")
@@ -226,9 +241,16 @@ def main(argv=None) -> int:
                 raise _Exit(3, message="No se puede leer un archivo indicado.")
             with open(args.directives, "rb") as fh:
                 directives_bytes = fh.read(MAX_INPUT_BYTES + 1)
+        presentation_bytes = None
+        if args.presentation:
+            if not os.path.isfile(args.presentation):
+                raise _Exit(3, message="No se puede leer un archivo indicado.")
+            with open(args.presentation, "rb") as fh:
+                presentation_bytes = fh.read(MAX_INPUT_BYTES + 1)
         _prepare_out(args.out, args.overwrite)
-        art = build(input_bytes, directives_bytes, os.path.abspath(args.directives) if args.directives else None)
-        report = _build_report(art, input_bytes, directives_bytes)
+        art = build(input_bytes, directives_bytes, os.path.abspath(args.directives) if args.directives else None,
+                    presentation_bytes)
+        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes)
         report_text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         os.makedirs(args.out, exist_ok=True)
         _write(args.out, "layout-plan.json", art["plan_json"])

@@ -65,6 +65,10 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 
 **Resumen de estado vigente.** Remoto `origin` configurado; `main` publicado en `origin/main`, incluidos FUNC-02 a FUNC-05. GitHub Private: **declarado por el propietario; la existencia de acceso anónimo denegado y autenticado permitido es evidencia indirecta, no certificación**. FUNC-02 a FUNC-05: preliminares, probados solo en Windows 11 con Python 3.12.3 (y Edge 159 para el PDF), sin validación técnica independiente. LIC-01: **pendiente**.
 
+### C.2 DEC-01 (2026-12-21): respuesta del propietario
+
+Registro detallado (58 decisiones con alternativa elegida, condiciones y estado) en el material local de auditoría; aquí solo el resumen. **19** aprobadas, **13** aprobadas con condiciones, **11** aprobadas para prueba experimental (candidatas de implementación; ratificación visual pendiente sobre el informe completo regenerado) y **15** (Bloque 4) pendientes, sin aprobación automática. ED-01 se respondió con la alternativa B (directivas de presentación; no se modifica `report-input` v0.1). No se reabren D-4, D-5 ni D-8. VIS-06, VIS-07 y VIS-09 quedan registradas para bloques futuros; la recomendación automática de comparadores y los títulos analíticos automáticos son funciones futuras. **No autorizados:** `report-input` v0.2, cambios funcionales en FUNC-02/03, identidad visual definitiva, integración fotográfica completa, FUNC-05.7. [APROBADO] por el propietario; implementación [EXPERIMENTAL].
+
 ## D. Pendientes de decisión
 
 - Motor PDF definitivo. [PENDIENTE]

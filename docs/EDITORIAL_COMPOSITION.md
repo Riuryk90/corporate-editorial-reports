@@ -199,6 +199,18 @@ Una tabla de valores exactos se propone cuando los datos de una sección varían
 
 Los valores que muestra una tabla no se repiten como cifras sueltas si la tabla aparece al menos desde el mismo nivel que ellas; si la tabla aparece después, las cifras siguen presentes en los niveles inferiores. Del mismo modo, un `chart_spec` es `essential` en una sección de resumen ejecutivo o de recomendaciones e `important` en las demás. Los umbrales (8 filas) son heurísticos **[PROPUESTO]**.
 
+### 11.3 Fuentes de cada figura y totales (FUNC-04-R2)
+
+Cada `chart_spec` lleva tres campos **aditivos** (el modelo sigue siendo `report-semantic` v0.1 y el contrato de entrada `report-input` v0.1):
+
+| Campo | Contenido |
+|---|---|
+| `sources` | Fuentes derivadas de los datos de la figura (`data[].source_id`) y, si hay total, de las entradas de su derivación: `{id, data_ids, traceability_status}`. Orden = el de `sources` del documento; sin duplicados. |
+| `data_without_source` | Datos de la figura sin `source_id` válido. Nunca se omiten ni se rellenan. |
+| `source_basis` | Siempre `declared_not_verified`: una fuente declarada **no** verifica la figura. La limitación `LMT-NOT-VERIFIED` se conserva. |
+
+**Totales y componentes.** El compositor excluye un total de los puntos de un gráfico solo cuando el modelo lo demuestra: una derivación `sum` citada produce una composición cuyos puntos son únicamente las partes y el total va aparte en `total`. Un dato llamado «Total» cuyo valor coincide con la suma **no** se trata como total: el contrato v0.1 no enlaza un dato con el resultado de una derivación y no se infiere por nombre ni por coincidencia numérica. Cerrar ese caso (AUD-006) exige un enlace explícito en el contrato (p. ej. un campo que relacione la derivación con su dato resultado), que no existe en v0.1 y queda como propuesta documentada.
+
 ## 12. Preparación para entrega
 
 `readiness` separa siete capas, sin mezclarlas:

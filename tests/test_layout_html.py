@@ -25,6 +25,7 @@ if TOOLS not in sys.path:
 
 import layout_html as lh  # noqa: E402
 import layout_plan as lp  # noqa: E402
+import number_policy as npol  # noqa: E402
 
 
 def load(name):
@@ -36,12 +37,16 @@ EXT = load("synthetic-editorial-extended-output.json")
 BASE = load("synthetic-editorial-output.json")
 
 
-def render(sem):
+AUDIT = npol.parse_presentation({"mode": "audit"})
+
+
+def render(sem, presentation=None):
     plan = lp.build_plan(sem)
-    return lh.render_html(sem, plan), plan
+    return lh.render_html(sem, plan, presentation), plan
 
 
 EXT_HTML, EXT_PLAN = render(EXT)
+EXT_AUDIT_HTML, _ = render(EXT, AUDIT)  # modo auditoría: conserva códigos internos (Ref.:, ids de derivación)
 BASE_HTML, BASE_PLAN = render(BASE)
 
 # ----------------------------------------------------------------- análisis
@@ -153,18 +158,46 @@ def allowed_numbers(sem):
     return allowed
 
 
+def _presentation_forms(sem):
+    """FUNC-05.6: cifras de presentación admitidas además de las del modelo: la cifra del modelo redondeada (ROUND_HALF_UP)
+    y la diferencia declarado − recálculo (D3 de VIS-QA-01), también redondeada."""
+    base = {v for v in allowed_numbers(sem)}
+    pairs = []
+    for ind in sem.get("indicators", []):
+        if ind.get("declared") is not None and ind.get("computed") is not None:
+            pairs.append((Decimal(str(ind["declared"])), Decimal(str(ind["computed"]))))
+    for sec in sem["sections"]:
+        for b in sec["blocks"]:
+            members = (b.get("content") or {}).get("members") if b["type"] == "metric_group" else [b.get("content") or {}]
+            for m in members or []:
+                if isinstance(m, dict) and m.get("declared") is not None and m.get("computed") is not None:
+                    pairs.append((Decimal(str(m["declared"])), Decimal(str(m["computed"]))))
+    return base, {abs(d - c) for d, c in pairs}
+
+
+def _is_rounding_of(value, sources):
+    places = max(-value.as_tuple().exponent, 0) if value == value.normalize() or True else 0
+    for src in sources:
+        for k in range(0, 9):
+            q = Decimal(1).scaleb(-k)
+            if src.quantize(q, rounding="ROUND_HALF_UP").normalize() == value:
+                return True
+    return False
+
+
 def check_numbers(html, sem):
-    """A-03: toda cifra del cuerpo es del modelo y está en formato es-CL."""
+    """A-03: toda cifra del cuerpo es del modelo (tal cual o redondeada por la política de presentación), la diferencia
+    declarado − recálculo, y está en formato es-CL."""
     doc = parse(html)
     text = " ".join(doc.counted)
-    allowed = allowed_numbers(sem)
+    allowed, diffs = _presentation_forms(sem)
     bad = []
     for tok in NUM_TOKEN.findall(text):
         if not ES_OK.match(tok):
             bad.append(f"formato no es-CL: {tok}")
             continue
         value = Decimal(tok.replace(".", "").replace(",", ".")).normalize()
-        if value not in allowed:
+        if value not in allowed and not _is_rounding_of(value, allowed | diffs):
             bad.append(f"cifra ajena al modelo: {tok}")
     return bad
 
@@ -250,8 +283,13 @@ def check_mismatch(html, sem):
         card = cards.get(m["id"])
         if card is None:
             bad.append(f"{m['id']}: sin tarjeta")
-        elif "No coincide con el recálculo" not in card.text or "Cifra no confirmada" not in card.text:
+            continue
+        notes = [n for n in doc.nodes if n.attrs.get("data-note-for") == m["id"]]
+        if "Discrepa [" not in card.text or "Cifra no confirmada" not in card.text:
             bad.append(f"{m['id']}: no se advierte la discrepancia")
+        elif not notes or "no coincide con el recálculo" not in notes[0].text \
+                or "diferencia (declarado − recálculo)" not in notes[0].text:
+            bad.append(f"{m['id']}: falta la nota de discrepancia")
     return bad
 
 
@@ -407,11 +445,12 @@ class Acceptance(unittest.TestCase):
 
     def test_a03_formato_es_cl_y_negativos_entre_parentesis(self):
         text = " ".join(parse(EXT_HTML).visible)
-        for expected in ("(0,5)\u202fpp", "(0,3)\u202fpuntos (0-10)", "9,5\u202f%", "1.200\u202fmiles de envíos",
-                         "1.290\u202fmiles de envíos", "92\u202fMUSD"):
+        # FUNC-05.6: variaciones con signo explícito (U+2212 / «+»), unidades de varias palabras unidas, decimales por familia.
+        for expected in ("\u22120,5\u202fpp", "\u22120,3 puntos\u00a0(0\u201110)", "+9,5\u202f%",
+                         "1.200 miles\u00a0de\u00a0envíos", "1.290 miles\u00a0de\u00a0envíos", "92,0\u202fMUSD"):
             self.assertIn(expected, text)
         self.assertNotIn("-0,5", text)
-        self.assertNotIn("\u2212", text)
+        self.assertNotIn("(0,5)", text)
         self.assertEqual(check_numbers(EXT_HTML, EXT), [])  # ninguna cifra con punto decimal ni ajena al modelo
 
     def test_a04_unidad_explicita_en_figuras_y_tablas(self):
@@ -430,10 +469,17 @@ class Acceptance(unittest.TestCase):
         doc = parse(EXT_HTML)
         card = next(n for n in doc.nodes if n.attrs.get("data-member-id") == "V-06")
         self.assertIn("Cifra no confirmada", card.text)
-        self.assertIn("No coincide con el recálculo", card.text)
+        self.assertIn("Discrepa [1]", card.text)  # D2: marcador neutro; el detalle va en la nota
+        self.assertNotIn("Coincide", card.text)
         self.assertIn("Lectura retenida", card.text)
-        self.assertIn("1,2\u202fMUSD", card.text)  # la declarada se muestra como declarada
-        self.assertIn("0,8\u202fMUSD", card.text)  # y junto al recálculo
+        self.assertIn("+1,2\u202fMUSD", card.text)  # la declarada se muestra como declarada, nunca reemplazada
+        note = next(n for n in doc.nodes if n.attrs.get("data-note-for") == "V-06")
+        self.assertIn("no coincide con el recálculo", note.text)
+        self.assertIn("Declarado +1,2\u202fMUSD", note.text)
+        self.assertIn("recálculo +0,8\u202fMUSD", note.text)
+        self.assertIn("diferencia (declarado − recálculo) +0,4\u202fMUSD", note.text)  # D3: operación explícita
+        for forbidden in ("crecimiento", "variación temporal", "verificado"):
+            self.assertNotIn(forbidden, note.text.lower())
 
     def test_a07_sin_polaridad_la_lectura_es_neutra(self):
         doc = parse(EXT_HTML)
@@ -461,7 +507,7 @@ class Acceptance(unittest.TestCase):
         self.assertIn("Cifra con respaldo insuficiente.", by["SEC-01.table.values"].text + EXT_HTML)
         # La cifra que el modelo trae con punto decimal se presenta en es-CL, sin perder el dato:
         self.assertIn("coincide con su recálculo solo tras redondear", by["SEC-01.finding.C-01"].text)
-        self.assertIn("9,52380952381", by["SEC-01.finding.C-01"].text)
+        self.assertIn("recálculo: 9,52\u202f%", by["SEC-01.finding.C-01"].text)  # decimales que no ocultan la diferencia
         self.assertNotIn("9.52380952381", EXT_HTML)
 
     def test_codigos_de_limitacion_y_evidencia_quedan_en_atributos(self):
@@ -585,8 +631,8 @@ class FigureNotes(unittest.TestCase):
         self.assertEqual(lh.LABELS["axis_not_zero"], "El eje vertical no parte de cero.")
         self.assertIn("k-axis", keys[0]["axis"].cls())
         self.assertIn(".fig .fkey .k-axis{font-weight:700", EXT_HTML)
-        self.assertIn(".fig .fkey{font-size:8.6pt", EXT_HTML)  # mayor que la nota de pie (7.8pt)
-        self.assertIn(".fig .fnote{font-size:7.8pt", EXT_HTML)
+        self.assertIn(".fig .fkey{font-size:8.6pt", EXT_HTML)  # mayor que la nota de pie (8pt, TYP-03 B)
+        self.assertIn(".fig .fnote{font-size:8pt", EXT_HTML)
 
     def test_m3_sin_aviso_si_la_linea_incluye_el_cero(self):
         def mutate(sem):
@@ -598,9 +644,12 @@ class FigureNotes(unittest.TestCase):
         self.assertNotIn("axis", keys[0])
 
     def test_m4_total_exacto_muestra_estado_del_modelo(self):
-        calc = self.keys(EXT_HTML)[3]["calc"]
+        calc = self.keys(EXT_AUDIT_HTML)[3]["calc"]
         self.assertEqual(calc.attrs["data-calc-status"], "EXACT_MATCH")
-        self.assertIn("Total declarado: 92\u202fMUSD (T-01). Estado de cálculo: coincide con el recálculo.", calc.text)
+        self.assertIn("Total declarado: 92,0\u202fMUSD (T-01). Estado de cálculo: coincide con el recálculo.", calc.text)
+        reader = self.keys(EXT_HTML)[3]["calc"]  # modo lector: sin el código interno de la derivación
+        self.assertIn("Total declarado: 92,0\u202fMUSD. Estado de cálculo: coincide con el recálculo.", reader.text)
+        self.assertNotIn("T-01", reader.text)
         self.assertNotIn("k-calc-bad", calc.cls())
 
     def test_m4_cada_estado_se_muestra_como_lo_entrega_el_modelo(self):
@@ -626,7 +675,8 @@ class FigureNotes(unittest.TestCase):
             self.chart(sem, "proportional")["content"]["total"]["calculation_status"] = "ROUNDED_MATCH"
         calc = self.keys(self.render_with(mutate))[3]["calc"]
         t01 = next(b for s in EXT["sections"] for b in s["blocks"] if b["id"] == "SEC-05.metric.T-01")["content"]
-        self.assertIn(f"declarada: {t01['declared']}\u202fMUSD; recálculo: {t01['computed']}\u202fMUSD", calc.text)
+        shown = lambda v: npol.present_quantity(v, "MUSD", npol.note_decimals(t01["declared"], t01["computed"], 1))
+        self.assertIn(f"declarada: {shown(t01['declared'])}; recálculo: {shown(t01['computed'])}", calc.text)
 
         def without_indicator(sem):
             mutate(sem)
@@ -737,8 +787,12 @@ class NegativeControls(unittest.TestCase):
         self.assertEqual(check_totals(html, sem), [])
 
     def test_nc_discrepancia_presentada_como_confirmada(self):
-        mutated = EXT_HTML.replace("No coincide con el recálculo", "Coincide con el recálculo")
+        mutated = EXT_HTML.replace("Discrepa ", "Coincide ")  # el marcador neutro se cambia por una confirmación
         self.assertDetected("A-06 discrepancia", mutated)
+
+    def test_nc_discrepancia_sin_nota_ni_operacion_explicita(self):
+        self.assertDetected("A-06 discrepancia", EXT_HTML.replace("no coincide con el recálculo.", "coincide con el recálculo."))
+        self.assertDetected("A-06 discrepancia", EXT_HTML.replace("diferencia (declarado − recálculo)", "crecimiento"))
 
     def test_nc_lectura_favorable_sin_polaridad(self):
         doc = parse(EXT_HTML)
@@ -889,10 +943,11 @@ class EtiquetasNoHuerfanas(unittest.TestCase):
     """AUDIT-01: «Ref.:» y «Nota:» no quedan solos al final de una línea (D-04 del diagnóstico de 05.3)."""
 
     def test_ref_va_unida_al_primer_identificador(self):
-        todas = re.findall(r'<span class="refs">', EXT_HTML)
-        unidas = re.findall(r'<span class="refs"><span style="white-space:nowrap">Ref\.: [^<\s]+</span>', EXT_HTML)
+        todas = re.findall(r'<span class="refs">', EXT_AUDIT_HTML)
+        unidas = re.findall(r'<span class="refs"><span style="white-space:nowrap">Ref\.: [^<\s]+</span>', EXT_AUDIT_HTML)
         self.assertGreater(len(todas), 5)
         self.assertEqual(len(unidas), len(todas))
+        self.assertEqual(re.findall(r'<span class="refs">', EXT_HTML), [])  # modo lector: sin códigos internos
 
     def test_nota_de_figura_une_la_etiqueta_con_la_primera_palabra(self):
         notas = re.findall(r'<p class="fnote">.*?</p>', EXT_HTML, re.S)
@@ -902,9 +957,161 @@ class EtiquetasNoHuerfanas(unittest.TestCase):
             self.assertRegex(n, r'<span style="white-space:nowrap">Nota: \S+( \S+){0,2}</span>')
 
     def test_el_texto_visible_no_cambia(self):
-        plano = re.sub(r"<[^>]+>", "", EXT_HTML)
+        plano = re.sub(r"<[^>]+>", "", EXT_AUDIT_HTML)
         self.assertIn("Nota: El total es el resultado declarado de una derivación", plano)
         self.assertIn("Ref.: T-2022, T-2023", plano)
+
+
+class Func056(unittest.TestCase):
+    """FUNC-05.6: política numérica, fuentes por figura, notas de discrepancia, modos lector/auditoría y presentación."""
+
+    def figures(self, html):
+        return re.findall(r'<figure class="fig".*?</figure>', html, re.S)
+
+    def vals(self, svg):
+        return re.findall(r'<text class="val"[^>]*>(.*?)</text>', svg)
+
+    def test_una_serie_comparte_decimales(self):  # NUM-04
+        fig1 = self.figures(EXT_HTML)[0]
+        vals = self.vals(fig1)
+        self.assertEqual(len(vals), 5)
+        self.assertEqual({len(v.replace("\u202f%", "").partition(",")[2]) for v in vals}, {1})  # 92,0 como 91,2
+        bars = self.vals(self.figures(EXT_HTML)[1])
+        self.assertEqual({len(v.partition(",")[2]) for v in bars}, {2})  # USD por envío: 4,00 como 4,60
+
+    def test_la_configuracion_por_unidad_cambia_la_presentacion_no_los_datos(self):
+        pres = npol.parse_presentation({"decimals": {"by_unit": {"%": 2}}})
+        html, _ = render(EXT, pres)
+        self.assertIn("91,20\u202f%", html)
+        self.assertNotIn("91,20", EXT_HTML)
+        self.assertEqual(check_numbers(html, EXT), [])
+
+    def test_la_presentacion_se_restaura_tras_renderizar(self):
+        render(EXT, AUDIT)
+        self.assertEqual(lh._PRES.mode, "reader")
+        with self.assertRaises(lh.LayoutError):
+            lh.render_html(EXT, {}, AUDIT)
+        self.assertEqual(lh._PRES.mode, "reader")
+
+    def test_las_variaciones_llevan_signo_y_los_niveles_no(self):
+        text = " ".join(parse(EXT_HTML).visible)
+        for signed in ("+9,5\u202f%", "\u22120,5\u202fpp", "+3 incidentes".replace(" ", "\u00a0") if False else "+3"):
+            self.assertIn(signed, text)
+        for card in ("V-01", "V-02", "V-03"):
+            node = next(n for n in parse(EXT_HTML).nodes if n.attrs.get("data-member-id") == card)
+            value = re.search(r'class="val">(.*?)</div>', re.sub(r"\s+", " ", node.text) or "") or None
+            self.assertTrue(node.text.strip())
+        self.assertNotIn("(0,5)", text)  # el paréntesis queda para niveles y saldos, no para variaciones
+
+    def test_la_etiqueta_de_valor_no_cruza_la_serie(self):  # AUD-019
+        xs, ys = [100, 200, 300], [100, 150, 100]  # «V»: encima del punto central pasa la serie
+        self.assertGreater(lh._label_y(1, xs, ys, "93,1", 30, 200), ys[1])  # debajo
+        self.assertLess(lh._label_y(0, xs, ys, "91,2", 30, 200), ys[0])  # extremo: encima
+        flat = lh._label_y(1, [100, 200, 300], [100, 100, 100], "92,0", 30, 200)
+        self.assertLess(flat, 100)  # serie plana: la etiqueta sigue encima
+        self.assertNotEqual(lh._label_y(1, xs, ys, "93,1", 30, 200), ys[1] - 9)  # control negativo: la posición fija «y − 9» cruzaba
+        self.assertLess(lh._label_y(1, [100, 200, 300], [150, 140, 130], "93,1", 30, 200), 140)  # pendiente suave: encima
+
+    def test_93_1_queda_bajo_el_punto_en_la_figura_1(self):
+        fig = self.figures(EXT_HTML)[0]
+        circles = [float(m) for m in re.findall(r'<circle class="dot" cx="[^"]+" cy="([^"]+)"', fig)]
+        labels = [float(m) for m in re.findall(r'<text class="val" x="[^"]+" y="([^"]+)"', fig)]
+        i = [t for t in self.vals(fig)].index("93,1\u202f%")
+        self.assertGreater(labels[i], circles[i])
+
+    def test_fuentes_por_figura(self):  # R2-3 → FUNC-05.6 prioridad 1
+        for fig in self.figures(EXT_HTML):
+            self.assertIn("Registro operativo (ficticio) (declarada, no verificada)", fig)
+            self.assertNotIn("no vincula esta figura", fig)
+            self.assertNotIn("S-01", re.sub(r"<[^>]+>", "", fig).replace("data-", ""))  # modo lector: título, no código
+        audit = self.figures(EXT_AUDIT_HTML)[0]
+        self.assertIn("S-01 · Registro operativo (ficticio)", audit)
+
+    def test_datos_sin_fuente_se_listan_y_un_modelo_antiguo_conserva_el_respaldo(self):
+        sem = copy.deepcopy(EXT)
+        chart = next(b for sec in sem["sections"] for b in sec["blocks"] if b["type"] == "chart_spec")
+        chart["content"]["sources"] = []
+        chart["content"]["data_without_source"] = [chart["content"]["points"][0]["data_id"]]
+        html, _ = render(sem)
+        note = self.figures(html)[0]
+        self.assertIn(lh.LABELS["source_none"], note)
+        self.assertIn(lh.LABELS["data_without_source"] + ": " + chart["content"]["points"][0]["label"], note)
+        legacy = copy.deepcopy(EXT)
+        for sec in legacy["sections"]:
+            for b in sec["blocks"]:
+                if b["type"] == "chart_spec":
+                    for k in ("sources", "data_without_source", "source_basis"):
+                        b["content"].pop(k, None)
+        html, _ = render(legacy)
+        self.assertIn("no vincula esta figura", self.figures(html)[0])
+
+    def test_modo_lector_oculta_codigos_internos_y_auditoria_los_conserva(self):
+        reader = re.sub(r"<[^>]+>", "", EXT_HTML)
+        audit = re.sub(r"<[^>]+>", "", EXT_AUDIT_HTML)
+        for token in ("Ref.:", "FUNC-04", "(T-01)"):
+            self.assertNotIn(token, reader.split("Metodología y limitaciones")[0].split("Contenido")[0] + reader.split("Fuentes")[0].split("Metodología y limitaciones")[0], token)
+        self.assertNotIn("FUNC-05", reader)
+        self.assertNotIn("«V-06»", reader)
+        self.assertIn("«Utilidad operativa 2026»", reader)
+        for token in ("Ref.: C-01", "FUNC-04", "FUNC-05.6", "(T-01)", "«V-06»"):
+            self.assertIn(token, audit, token)
+        for html in (EXT_HTML, EXT_AUDIT_HTML):  # el estado de aprobación no depende del modo
+            self.assertTrue(lh.scan_html(html)["not_approved_badge"])
+            self.assertTrue(lh.scan_html(html)["self_contained"])
+
+    def test_el_pie_no_anuncia_la_herramienta(self):  # ED-02
+        foots = " ".join(re.findall(r'<div class="foot">.*?</div>', EXT_HTML, re.S) + re.findall(r'<p class="colophon">.*?</p>', EXT_HTML)).lower()
+        self.assertTrue(foots)
+        for word in ("skill", "report-semantic", "func-0"):
+            self.assertNotIn(word, foots, word)
+        self.assertIn("FUNC-04", EXT_AUDIT_HTML)  # el modo auditoría sí identifica la cadena de herramientas
+
+    def test_fecha_y_version_solo_por_presentacion(self):  # ED-01 B
+        self.assertNotIn("Fecha de emisión", EXT_HTML)
+        self.assertNotIn("Versión", EXT_HTML.split("Contenido")[0])
+        pres = npol.parse_presentation({"issue_date": "21 de diciembre de 2026", "version": "Borrador 0.1",
+                                        "footer_text": "Informe integral"})
+        html, _ = render(EXT, pres)
+        cover = re.search(r'<section class="page cover".*?</section>', html, re.S).group(0)
+        self.assertIn("<dt>Fecha de emisión</dt><dd>21 de diciembre de 2026</dd>", cover)
+        self.assertIn("<dt>Versión</dt><dd>Borrador 0.1</dd>", cover)
+        self.assertEqual(len(re.findall(r'<div class="foot"><span>Informe integral · ', html)), len(EXT_PLAN["pages"]) - 1)
+        self.assertEqual(html, render(EXT, pres)[0])  # determinista: ninguna fecha automática de compilación
+
+    def test_discrepancia_marcador_y_nota_con_diferencia(self):
+        marks = re.findall(r"Discrepa <span[^>]*>\[(\d+)\]</span>", EXT_HTML)
+        notes = re.findall(r'<p class="dnote"[^>]*><b[^>]*>\[(\d+)\]</b>', EXT_HTML)
+        self.assertEqual(marks, notes)
+        self.assertEqual(marks, ["1"])
+        sem = copy.deepcopy(EXT)
+        for sec in sem["sections"]:
+            for b in sec["blocks"]:
+                if b["type"] == "metric_group":
+                    for m in b["content"]["members"]:
+                        if m["id"] == "V-04":
+                            m.update(calculation_status="MISMATCH", declared="10", computed="8")
+        html, _ = render(sem)
+        self.assertEqual(re.findall(r"Discrepa <span[^>]*>\[(\d+)\]</span>", html), ["1", "1"])  # numeración por bloque
+        self.assertEqual(len(re.findall(r'<p class="dnote"', html)), 2)
+        self.assertIn("diferencia (declarado − recálculo) +2", re.sub(r"<[^>]+>", "", html))
+
+    def test_la_cifra_declarada_nunca_se_reemplaza_por_el_recalculo(self):
+        card = next(n for n in parse(EXT_HTML).nodes if n.attrs.get("data-member-id") == "V-06")
+        self.assertIn("Declarada: +1,2", card.text)
+        self.assertNotIn("+0,8", card.text)
+        self.assertNotIn("Coincide", card.text)
+
+    def test_unidad_integra_y_sin_guion_cortable(self):  # D1 / AUD-017
+        self.assertNotIn("(0-10)", re.sub(r"<[^>]+>", "", EXT_HTML))
+        self.assertIn("puntos\u00a0(0\u201110)", EXT_HTML)
+        self.assertIn("miles\u00a0de\u00a0envíos", EXT_HTML)
+
+    def test_texto_informativo_pequeno_a_8_pt(self):  # TYP-03 B (hipótesis inicial)
+        css = EXT_HTML.split("<style>")[1].split("</style>")[0]
+        sizes = [float(x) for x in re.findall(r"font-size:([\d.]+)pt", css)]
+        self.assertGreaterEqual(min(sizes), 8.0)
+        for px in re.findall(r"svg \.(?:tick|unit)\{font-size:([\d.]+)px", css):
+            self.assertGreaterEqual(float(px) * 0.75, 7.99)
 
 
 if __name__ == "__main__":

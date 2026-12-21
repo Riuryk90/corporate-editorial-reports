@@ -45,6 +45,19 @@ SCRIPT = os.path.join(TOOLS, "editorial_composer.py")
 STYLE_REFS = ("KP" + "MG", "\u00c9" + "ter", "E" + "ter")
 
 
+# SHA-256 del ejemplo base (FUNC-04-R2, R2-1): si el ejemplo cambia a propósito, se actualiza aquí y en examples/README.md.
+EXAMPLE_SHA256 = "8e6b9f6cd2311dd0e2a992ced2fddfeeacbf3a43a57fce8f81e49148d9a8c446"
+
+
+def _read_bytes(path):
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def _sha256(path):
+    return hashlib.sha256(_read_bytes(path)).hexdigest()
+
+
 # ---- constructores de documentos sintéticos ----------------------------------------------------------------------
 def example():
     with open(EXAMPLE, "rb") as fh:
@@ -1612,7 +1625,21 @@ class TestExtendedScenario(unittest.TestCase):
     def test_the_contract_and_the_original_example_are_untouched(self):
         for forbidden in ("indicator_polarity", "polarity", "synthesis_level", "directives"):
             self.assertNotIn(forbidden, self.raw_input.decode("utf-8"))
-        self.assertNotEqual(self.raw_input, open(EXAMPLE, "rb").read())
+        self.assertNotEqual(self.raw_input, _read_bytes(EXAMPLE))
+        self.assertEqual(_sha256(EXAMPLE), EXAMPLE_SHA256)  # R2-1: el ejemplo base sigue siendo exactamente el original
+
+    def test_the_example_integrity_check_detects_a_modified_copy(self):
+        # R2-1, control negativo real: una copia con un byte distinto NO supera la misma comprobación.
+        with tempfile.TemporaryDirectory() as tmp:
+            copy_path = os.path.join(tmp, "copia.json")
+            data = bytearray(_read_bytes(EXAMPLE))
+            data[len(data) // 2] ^= 0x01
+            with open(copy_path, "wb") as fh:
+                fh.write(bytes(data))
+            self.assertNotEqual(_sha256(copy_path), EXAMPLE_SHA256)
+            with open(copy_path, "wb") as fh:
+                fh.write(_read_bytes(EXAMPLE))
+            self.assertEqual(_sha256(copy_path), EXAMPLE_SHA256)
 
     def test_the_directives_are_valid_and_exercise_synthesis_density_and_polarity(self):
         norm, problems, unknown = ec.normalize_directives(json.loads(self.raw_directives.decode("utf-8")))
@@ -1777,3 +1804,132 @@ class TestDocumentation(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---- FUNC-04-R2 ------------------------------------------------------------------------------------------------
+def _parts_doc(section_data, with_total_item=True, cite_sum=False, other_unit=False, partial=False):
+    """Tres partes (40, 30, 22 MUSD) y, opcionalmente, un dato «Total» (92) y una derivación `sum` sobre las partes."""
+    d = copy.deepcopy(extended_doc())
+    d["data"] = [dict(id=f"P{i}", label=f"Parte {i}", value=v, unit="MUSD", period="2026", kind="measured", source_id="S-01")
+                 for i, v in enumerate([40.0, 30.0, 22.0])]
+    if with_total_item:
+        d["data"].append(dict(id="TOT", label="Total", value=92.0 if not partial else 70.0,
+                              unit="USD" if other_unit else "MUSD", period="2026", kind="measured", source_id="S-01"))
+    d["derivations"] = [dict(id="DS", op="sum", inputs=["P0", "P1", "P2"], declared_result=92.0)]
+    d["claims"] = ([dict(id="C1", text="El total es 92 (ficticio).", type="fact", data_refs=["P0", "P1", "P2"],
+                         derivation_ids=["DS"])] if cite_sum else [])
+    d["references"] = []
+    d["suggested_sections"] = [dict(id="SEC-A", role="findings", title="A", claim_ids=["C1"] if cite_sum else [],
+                                    data_ids=section_data)]
+    return d
+
+
+def _charts(result):
+    return [b for s in result["sections"] for b in s["blocks"] if b["type"] == "chart_spec"]
+
+
+def _compose(doc):
+    out = ec.compose(doc)
+    return out if isinstance(out, dict) else json.loads(out)
+
+
+class TestR2Sources(unittest.TestCase):
+    """R2-3: fuentes de cada figura derivadas de los datos, con orden determinista, sin duplicados y sin presumir verificación."""
+
+    def setUp(self):
+        self.result = _compose(extended_doc())
+        self.charts = _charts(self.result)
+
+    def test_every_figure_lists_its_sources_and_the_data_without_one(self):
+        self.assertTrue(self.charts)
+        for b in self.charts:
+            c = b["content"]
+            self.assertEqual(c["source_basis"], "declared_not_verified")
+            self.assertIsInstance(c["sources"], list)
+            self.assertIsInstance(c["data_without_source"], list)
+            covered = {d for s in c["sources"] for d in s["data_ids"]} | set(c["data_without_source"])
+            self.assertTrue(set(c["data_ids"]) <= covered)
+
+    def test_sources_follow_document_order_and_have_no_duplicates(self):
+        doc = _parts_doc(["P0", "P1", "P2"])
+        doc["sources"].append(copy.deepcopy(doc["sources"][0]))
+        doc["sources"][-1]["id"] = "S-09"
+        doc["data"][0]["source_id"] = "S-02"   # S-02 existe en el ejemplo; S-01 va primero en el documento
+        doc["data"][1]["source_id"] = "S-01"
+        doc["data"][2]["source_id"] = "S-01"
+        c = _charts(_compose(doc))[0]["content"]
+        ids = [s["id"] for s in c["sources"]]
+        self.assertEqual(ids, [i for i in [x["id"] for x in doc["sources"]] if i in ids])
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(ids, ["S-01", "S-02"])
+
+    def test_data_without_source_are_listed_not_hidden(self):
+        doc = _parts_doc(["P0", "P1", "P2"])
+        del doc["data"][1]["source_id"]
+        self.assertTrue(vi.validate_bytes(json.dumps(doc).encode())["structure"]["valid"])
+        c = _charts(_compose(doc))[0]["content"]
+        self.assertEqual(c["data_without_source"], ["P1"])
+        self.assertEqual([d for s in c["sources"] for d in s["data_ids"]], ["P0", "P2"])
+
+    def test_changing_a_data_source_changes_the_figure_sources(self):  # control negativo
+        doc = _parts_doc(["P0", "P1", "P2"])
+        before = _charts(_compose(doc))[0]["content"]["sources"]
+        doc["data"][0]["source_id"] = "S-02"
+        after = _charts(_compose(doc))[0]["content"]["sources"]
+        self.assertNotEqual(before, after)
+
+    def test_composition_figure_takes_sources_from_the_derivation_inputs(self):
+        doc = _parts_doc(["P0", "P1", "P2"], with_total_item=False, cite_sum=True)
+        figs = [b for b in _charts(_compose(doc)) if b["id"].endswith("sum-DS")]
+        self.assertEqual(len(figs), 1)
+        c = figs[0]["content"]
+        self.assertEqual([s["id"] for s in c["sources"]], ["S-01"])
+        self.assertEqual(c["sources"][0]["data_ids"], ["P0", "P1", "P2"])
+
+    def test_declared_sources_never_make_a_figure_verified(self):
+        for b in self.charts:
+            self.assertNotEqual(b.get("evidence_state"), "VERIFIED")
+            self.assertIn("LMT-NOT-VERIFIED", [m["code"] for m in b["limitations"]])
+            self.assertEqual(b["content"]["source_basis"], "declared_not_verified")
+
+    def test_the_semantic_contract_version_is_unchanged(self):
+        self.assertEqual(self.result["model"], {"name": "report-semantic", "version": "0.1"})
+        self.assertEqual(self.result["contract"], {"name": "report-input", "version": "0.1"})
+
+
+class TestR2TotalsAreNotInferred(unittest.TestCase):
+    """R2-2 (bloqueado en parte): el contrato v0.1 no enlaza un dato con el resultado de una derivación, así que un «Total»
+    solo se excluye si la relación está demostrada por el modelo. Estas pruebas fijan que NO se infiere por nombre ni por
+    coincidencia numérica (condición 3 del propietario) y que la composición demostrada sigue excluyendo el total de los puntos."""
+
+    def labels(self, doc):
+        return [[p["label"] for p in b["content"]["points"]] for b in _charts(_compose(doc)) if b["id"].split(".")[-1].startswith("bar-")]
+
+    def test_a_data_item_named_total_with_a_matching_value_is_not_assumed_to_be_the_total(self):
+        doc = _parts_doc(["P0", "P1", "P2", "TOT"])
+        self.assertEqual(self.labels(doc), [["Total", "Parte 0", "Parte 1", "Parte 2"]])  # relación no demostrada: no se infiere
+
+    def test_a_total_that_does_not_match_the_sum_is_not_excluded_either(self):
+        doc = _parts_doc(["P0", "P1", "P2", "TOT"], partial=True)
+        self.assertEqual(self.labels(doc), [["Total", "Parte 0", "Parte 1", "Parte 2"]])
+
+    def test_items_with_another_unit_are_never_compared_with_the_parts(self):
+        doc = _parts_doc(["P0", "P1", "P2", "TOT"], other_unit=True)
+        labels = self.labels(doc)
+        self.assertTrue(all("Total" not in group for group in labels))
+
+    def test_a_demonstrated_composition_keeps_the_total_out_of_the_points(self):
+        doc = _parts_doc(["P0", "P1", "P2"], with_total_item=False, cite_sum=True)
+        comp = [b for b in _charts(_compose(doc)) if b["id"].endswith("sum-DS")][0]["content"]
+        self.assertEqual([p["label"] for p in comp["points"]], ["Parte 0", "Parte 1", "Parte 2"])  # orden de valor descendente
+        self.assertEqual(comp["total"]["value"], "92")
+        self.assertIn("CHT-TOTAL-DECLARED", [w["code"] for w in comp["warnings"]])
+
+    def test_the_parts_of_another_section_do_not_change_this_section(self):
+        doc = _parts_doc(["P0", "P1", "P2"])
+        doc["suggested_sections"].append(dict(id="SEC-B", role="findings", title="B", claim_ids=[], data_ids=["P0", "P1", "P2", "TOT"]))
+        out = _compose(doc)
+        by_section = {s["id"]: [[p["label"] for p in b["content"]["points"]] for b in s["blocks"] if b["type"] == "chart_spec"]
+                      for s in out["sections"]}
+        self.assertEqual(by_section["SEC-A"], [["Parte 0", "Parte 1", "Parte 2"]])
+        self.assertEqual(by_section["SEC-B"], [["Total", "Parte 0", "Parte 1", "Parte 2"]])
