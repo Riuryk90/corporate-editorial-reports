@@ -42,6 +42,9 @@ import layout_html  # noqa: E402
 import number_policy  # noqa: E402
 import date_check  # noqa: E402
 import layout_plan  # noqa: E402
+import editorial as editorial_mod  # noqa: E402
+import photo as photo_mod  # noqa: E402
+import benchmark as benchmark_mod  # noqa: E402
 
 BUILDER = {"name": "report-build", "version": "0.1.0", "status": "proposed"}
 OUTPUT_NAMES = ("layout-plan.json", "report.html", "build-report.json")
@@ -89,7 +92,8 @@ def _stage_json(code: int, out: str, stage: str) -> dict:
 
 
 def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: str | None,
-          presentation_bytes: bytes | None = None, identity_path: str | None = None) -> dict:
+          presentation_bytes: bytes | None = None, identity_path: str | None = None,
+          editorial: str = "classic", photos_path: str | None = None, benchmark_path: str | None = None) -> dict:
     """Ejecuta la cadena completa en memoria y devuelve todos los artefactos."""
     dargs = ["--directives", directives_path] if directives_path else []
     presentation = number_policy.default_presentation()
@@ -117,8 +121,35 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
     code, out = _run_stage("editorial_composer.py", dargs + ["-"], input_bytes)
     semantic = _stage_json(code, out, "FUNC-04 editorial_composer")
 
+    photoset = None
+    if photos_path is not None:  # PH-01 [EXPERIMENTAL]: capa fotográfica opt-in, independiente de report-input
+        if not editorial_mod.STYLES.get(editorial, {}).get("photos"):
+            raise _Exit(3, message="--photos requiere un estilo editorial con soporte fotográfico (--editorial candidate-c).")
+        try:
+            photoset = photo_mod.load_config(photos_path, known_source_ids={s.get("id") for s in semantic.get("sources") or []},
+                                             section_ids={s["id"] for s in semantic.get("sections") or []})
+        except photo_mod.PhotoError as exc:
+            raise _Exit(2, payload={"status": "invalid_photos", "stage": "PH-01 photos", "exit_code": 2,
+                                    "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
+        if photoset.has_errors():
+            raise _Exit(2, payload={"status": "invalid_photos", "stage": "PH-01 photos", "exit_code": 2, "findings": photoset.findings})
+    bench, layout_sem = None, semantic
+    if benchmark_path is not None:  # M3 [EXPERIMENTAL]: benchmark de comparadores declarados (solo maquetación; el modelo semántico no cambia)
+        if not editorial_mod.STYLES.get(editorial, {}).get("photos"):
+            raise _Exit(3, message="--benchmark requiere el estilo editorial candidate-c.")
+        try:
+            bench = benchmark_mod.load_config(benchmark_path, source_ids={s.get("id") for s in semantic.get("sources") or []})
+            if benchmark_mod.has_errors(bench):
+                raise _Exit(2, payload={"status": "invalid_benchmark", "stage": "M3 benchmark", "exit_code": 2,
+                                        "findings": [dict(f, benchmark=r["id"]) for r in bench for f in r["findings"] if f["severity"] == "ERROR"]})
+            layout_sem = benchmark_mod.augment(semantic, bench)
+        except benchmark_mod.BenchmarkError as exc:
+            raise _Exit(2, payload={"status": "invalid_benchmark", "stage": "M3 benchmark", "exit_code": 2,
+                                    "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
     try:
-        plan = layout_plan.build_plan(semantic)
+        # ID-02 [EXPERIMENTAL]: selector editorial explícito; «classic» (predeterminado) es el motor anterior, sin cambios
+        plan = (layout_plan.build_plan(semantic) if editorial == "classic"
+                else editorial_mod.build_plan(layout_sem, editorial, photoset, getattr(presentation, "mode", "reader")))
     except layout_plan.LayoutError as exc:
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
                                 "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
@@ -126,7 +157,8 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
                                 "findings": plan["findings"]})
     try:
-        html = layout_html.render_html(semantic, plan, presentation, resolved_identity)
+        html = layout_html.render_html(layout_sem, plan, presentation, resolved_identity,
+                                       None if editorial == "classic" else editorial_mod.get_style(editorial), photoset)
     except layout_plan.LayoutError as exc:
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_html", "exit_code": 2,
                                 "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
@@ -149,6 +181,9 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
          "detail": "sin scripts ni recursos externos" if scan["self_contained"] else str(scan)},
         {"id": "BLD-NOT-APPROVED-BADGE", "result": "PASS" if scan["not_approved_badge"] else "FAIL",
          "detail": "la portada y los pies declaran «No aprobado»"},
+        *([{"id": "BLD-EDITORIAL", "result": "PASS" if not any(f["severity"] == "ERROR" for f in plan["findings"]) else "FAIL",
+            "detail": f"selector editorial «{editorial}» [EXPERIMENTAL, ID-02]: plan propio con {pages} páginas; la ocupación del plan es "
+                      "una estimación (la medición real está en la inspección del PDF)"}] if editorial != "classic" else []),
         *([{"id": "BLD-IDENTITY", "result": "FAIL" if any(f["severity"] == "ERROR" for f in identity_summary["findings"]) else "PASS",
             "detail": ("perfil de identidad válido; " + (f"{sum(1 for f in identity_summary['findings'] if f['severity'] == 'WARNING')} advertencia(s)"
                                                          if any(f["severity"] == "WARNING" for f in identity_summary["findings"]) else "sin advertencias")
@@ -156,6 +191,15 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
            {"id": "BLD-IDENTITY-CONTRAST", "result": "PASS" if all(c["result"] == "PASS" for c in identity_summary["contrast_checks"]) else "FAIL",
             "detail": (f"{len(identity_summary['contrast_checks'])} pares comprobados con la razón de luminancia (medida de apoyo; "
                        "no es una declaración de conformidad de accesibilidad)")}] if identity_summary else []),
+        *([{"id": "BLD-BENCHMARK", "result": "PASS",
+            "detail": (f"benchmark de comparadores declarados [EXPERIMENTAL, M3]: {len(bench)} componente(s); estados "
+                       f"{', '.join(sorted({r['status'] for r in bench}))}; valores declarados en la configuración, no verificados; "
+                       "la selección automática definitiva no está implementada (SEM-08)")}] if bench is not None else []),
+        *([{"id": "BLD-PHOTOS", "result": "FAIL" if photoset.has_errors() else "PASS",
+            "detail": (f"capa fotográfica [EXPERIMENTAL, PH-01]: {len(photoset.placements)} colocación(es), uso «{photoset.usage}», "
+                       f"{sum(1 for f in photoset.findings if f['severity'] == 'WARNING')} advertencia(s); origen/licencia declarados, "
+                       "no verificados; la superficie es geométrica sobre la página completa; la medición con navegador es aparte")}]
+          if photoset is not None else []),
         {"id": "BLD-OVERFLOW-MEASURED", "result": "NOT_TESTED",
          "detail": "solo se evalúa el presupuesto estático; la medición con navegador es de FUNC-05.2"},
         {"id": "BLD-PDF", "result": "NOT_TESTED", "detail": "FUNC-05.2: el PDF no se genera en este bloque"},
@@ -164,6 +208,8 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
     ]
     return {
         "presentation": presentation.summary(), "date_checks": date_checks, "identity": identity_summary,
+        "editorial": editorial, "photos": photoset.summary() if photoset is not None else None,
+        "benchmark": benchmark_mod.summary(bench) if bench is not None else None,
         "semantic_sha256": _sha256(json.dumps(semantic, ensure_ascii=False, sort_keys=True).encode("utf-8")),
         "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
         "stages": {
@@ -183,13 +229,19 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
             or any(f.get("severity") == "WARNING" for f in plan["findings"])
             or date_checks["status"] == "WARNINGS"
             or bool(identity_summary and any(f["severity"] == "WARNING" for f in identity_summary["findings"]))
+            or bool(photoset is not None and any(f["severity"] == "WARNING" for f in photoset.findings))
+            or bool(bench is not None and any(f["severity"] == "WARNING" for r in bench for f in r["findings"]))
         ),
     }
 
 
 def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
-                  presentation_bytes: bytes | None = None, identity_bytes: bytes | None = None) -> dict:
+                  presentation_bytes: bytes | None = None, identity_bytes: bytes | None = None,
+                  photos_bytes: bytes | None = None, benchmark_bytes: bytes | None = None) -> dict:
     plan = art["plan"]
+    editorial_info = {} if art["editorial"] == "classic" else {"editorial": {
+        "style": art["editorial"], "version": editorial_mod.EDITORIAL_VERSION, "status": editorial_mod.STATUS,
+        "archetypes": plan["editorial"]["archetypes"], "estimated_fill": plan["editorial"]["fill"]}}
     return {
         "builder": BUILDER,
         "status": "html_generated",
@@ -198,9 +250,14 @@ def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
         "inputs": {"input_sha256": _sha256(input_bytes),
                    "directives_sha256": _sha256(directives_bytes) if directives_bytes is not None else None,
                    "presentation_sha256": _sha256(presentation_bytes) if presentation_bytes is not None else None,
-                   **({"identity_sha256": _sha256(identity_bytes)} if identity_bytes is not None else {})},
+                   **({"identity_sha256": _sha256(identity_bytes)} if identity_bytes is not None else {}),
+                   **({"photos_sha256": _sha256(photos_bytes)} if photos_bytes is not None else {}),
+                   **({"benchmark_sha256": _sha256(benchmark_bytes)} if benchmark_bytes is not None else {})},
         "presentation": art["presentation"],
         **({"identity": art["identity"]} if art["identity"] is not None else {}),
+        **editorial_info,
+        **({"photos": art["photos"]} if art.get("photos") is not None else {}),
+        **({"benchmark": art["benchmark"]} if art.get("benchmark") is not None else {}),
         "semantic_sha256": art["semantic_sha256"],
         "date_checks": art["date_checks"],
         "stages": art["stages"],
@@ -253,6 +310,15 @@ def main(argv=None) -> int:
     parser.add_argument("--identity", metavar="ARCHIVO",
                         help="Perfil de identidad corporativa (JSON, ID-01): colores, logotipo local opcional, tipografía y "
                              "tratamiento de marca. Solo cambia la apariencia; sin él, el comportamiento es el predeterminado.")
+    parser.add_argument("--editorial", choices=("classic",) + tuple(editorial_mod.STYLES), default="classic",
+                        help="Selector editorial (ID-02, EXPERIMENTAL): «classic» (predeterminado) es el motor anterior; "
+                             "«candidate-a», «candidate-b» y «candidate-c» son direcciones editoriales ensayables sobre el mismo modelo.")
+    parser.add_argument("--photos", metavar="ARCHIVO",
+                        help="Configuración fotográfica (JSON `photo-config` v0.1, PH-01 EXPERIMENTAL; solo con --editorial candidate-c). "
+                             "Independiente de report-input; sin él no hay fotografías. Prueba privada: no publicar ni distribuir.")
+    parser.add_argument("--benchmark", metavar="ARCHIVO",
+                        help="Benchmark de comparadores declarados (JSON `benchmark-config` v0.1, M3 EXPERIMENTAL; solo con --editorial candidate-c). "
+                             "Independiente de report-input; valores declarados, no verificados.")
     parser.add_argument("--out", required=True, metavar="DIR", help="Directorio de salida (nuevo o vacío).")
     parser.add_argument("--overwrite", action="store_true",
                         help="Permite reescribir solo los tres archivos de salida de una construcción previa.")
@@ -289,10 +355,23 @@ def main(argv=None) -> int:
                 raise _Exit(3, message="No se puede leer un archivo indicado.")
             with open(args.identity, "rb") as fh:
                 identity_bytes = fh.read(identity_mod.MAX_PROFILE_BYTES + 1)
+        photos_bytes = None
+        if args.photos:
+            if not os.path.isfile(args.photos):
+                raise _Exit(3, message="No se puede leer un archivo indicado.")
+            with open(args.photos, "rb") as fh:
+                photos_bytes = fh.read(MAX_INPUT_BYTES + 1)
+        benchmark_bytes = None
+        if args.benchmark:
+            if not os.path.isfile(args.benchmark):
+                raise _Exit(3, message="No se puede leer un archivo indicado.")
+            with open(args.benchmark, "rb") as fh:
+                benchmark_bytes = fh.read(MAX_INPUT_BYTES + 1)
         _prepare_out(args.out, args.overwrite)
         art = build(input_bytes, directives_bytes, os.path.abspath(args.directives) if args.directives else None,
-                    presentation_bytes, os.path.abspath(args.identity) if args.identity else None)
-        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes, identity_bytes)
+                    presentation_bytes, os.path.abspath(args.identity) if args.identity else None, args.editorial,
+                    os.path.abspath(args.photos) if args.photos else None, os.path.abspath(args.benchmark) if args.benchmark else None)
+        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes, identity_bytes, photos_bytes, benchmark_bytes)
         report_text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         os.makedirs(args.out, exist_ok=True)
         _write(args.out, "layout-plan.json", art["plan_json"])

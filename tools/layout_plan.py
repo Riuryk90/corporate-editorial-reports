@@ -73,7 +73,7 @@ SECTION_GAP = 0.8
 KNOWN_BLOCK_TYPES = (
     "heading", "paragraph", "bullet_list", "metric", "metric_group", "table",
     "chart_spec", "finding", "recommendation", "callout", "note",
-    "methodology", "source_reference",
+    "methodology", "source_reference", "benchmark",
 )
 
 COLOPHON_COST = 2.5
@@ -164,6 +164,8 @@ def _base_cost(block: dict) -> float:
         return per_row * rows
     if kind == "table":
         return 3.6 + 1.2 * len(content.get("rows") or []) + 0.8 * _limit_lines(block)
+    if kind == "benchmark":  # solo candidato C (`--benchmark`): ficha, tarjetas de roles, universo completo y criterios
+        return 24.6 + 1.2 * len(content.get("entries") or [])
     if kind == "chart_spec":
         tab = 0.0
         if content.get("total"):

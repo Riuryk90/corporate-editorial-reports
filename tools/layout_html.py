@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import html as _html
 import re
+import sys
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP
 
 import identity as idn
@@ -59,6 +60,7 @@ LABELS = {
     "page": "Página",
     "figure": "Figura",
     "table": "Tabla",
+    "continued": "continuación",
     "source": "Fuente",
     "sources_unlinked": "el modelo no vincula esta figura a una fuente concreta; véase la sección «Fuentes»",
     "note": "Nota",
@@ -277,6 +279,8 @@ _TOKEN_NUM = re.compile(r"[0-9]")
 
 # ---------------------------------------------------------------------------------------------- identidad (ID-01)
 _ID = None  # `identity.Resolved` vigente durante `render_html`; None = comportamiento predeterminado del motor
+_PH = None  # PH-01 [EXPERIMENTAL]: conjunto fotográfico vigente (`photo.PhotoSet`); None = sin fotografías
+_ED = None  # ID-02 [EXPERIMENTAL]: estilo editorial vigente (`editorial.STYLES[...]`); None = motor anterior, byte a byte
 _TOKEN_RE = re.compile(r"\{\{(\w+)\}\}")
 
 TREATMENT_CSS = {
@@ -326,8 +330,8 @@ def _css() -> str:
     tokens = dict(_ID.tokens if _ID is not None else idn.DEFAULT_TOKENS)
     if _ID is not None:
         tokens["font_body"], tokens["font_heading"] = _ID.font_stack("body"), _ID.font_stack("heading")
-        extra = TREATMENT_CSS[_ID.treatment] + (RESTRAINED_ACCENT_CSS if _ID.accent_in_use() else "") \
-            + (_logo_css(_ID) if _ID.logo else "")
+        extra = "" if _ED is not None else (TREATMENT_CSS[_ID.treatment] + (RESTRAINED_ACCENT_CSS if _ID.accent_in_use() else "")
+                                            + (_logo_css(_ID) if _ID.logo else ""))
     else:
         tokens["font_body"] = ",".join(['"Noto Sans"', '"DejaVu Sans"', "sans-serif"])
         tokens["font_heading"] = ",".join(['"Noto Serif"', '"DejaVu Serif"', "serif"])
@@ -406,6 +410,7 @@ class _Ctx:
         self.title_of = plan.get("title_of", {})
         self.fig_no = {f["block_id"]: f["number"] for f in plan.get("figures", [])}
         self.total_pages = len(plan["pages"])
+        self.slices, self.table_part_no = {}, {}   # partes de tablas largas de la página en curso (candidato C)
         self.page_of_section = {sid: p["n"] for p in plan["pages"] for sid in p["section_ids"]}
         self.sources = {s["id"]: s for s in sem.get("sources", []) if isinstance(s, dict) and "id" in s}
         self.indicators = {i["id"]: i for i in sem.get("indicators", []) if isinstance(i, dict) and "id" in i}
@@ -596,6 +601,11 @@ def _discrepancy_notes(notes, decs=None) -> str:
     return "".join(out)
 
 
+def _sub(cls: str) -> str:
+    """Clase de una línea de detalle: el motor anterior emite siempre `sub`; el modo editorial añade el rol de la línea."""
+    return cls if _ED is not None else "sub"
+
+
 def _member_card(m: dict, notes=None, decs=None) -> str:
     kind = m.get("kind")
     unit = m.get("unit")
@@ -617,7 +627,16 @@ def _member_card(m: dict, notes=None, decs=None) -> str:
                 if m.get("declared") is not None else "")
         value_html = f'<div class="val na">{esc(head)}</div>{decl}'
     else:
-        value_html = f'<div class="val">{esc(_q(m["value"], unit, dec=dec, var=var))}</div>'
+        shown = _q(m["value"], unit, dec=dec, var=var)
+        # ID-02: la cifra se ajusta al ancho de su tarjeta según su palabra más larga (las cifras nunca se parten ni se recortan)
+        fit = f' style="--n:{max(5, max(len(w) for w in shown.split(" ")))}"' if _ED is not None else ""
+        body = esc(shown)
+        if _ED is not None and _ED.get("kpi_split"):  # candidato C: cifra protagonista y unidad subordinada (mismo texto, dos tramos)
+            mt = re.match(r"^([+\u2212\-]?\(?[\d.,]+\)?(?:\s?(?:%|pp|p\.\s?p\.))?)\s+(\S.{3,})$", shown)
+            if mt:
+                body = f'<span class="vn">{esc(mt.group(1))}</span> <span class="vu">{esc(mt.group(2))}</span>'
+                fit = f' style="--n:{max(5, len(mt.group(1)))}"'
+        value_html = f'<div class="val"{fit}>{body}</div>'
     extra = ""
     if kind == "change":
         def _wrapped(label, entry):
@@ -626,11 +645,11 @@ def _member_card(m: dict, notes=None, decs=None) -> str:
             return f'{label} {shown}' if shown.startswith("(") else f'{label} ({shown})'
         base = (f'{LABELS["base"]}: {_wrapped(ref.get("label"), ref)} · {LABELS["current"]}: {_wrapped(cur.get("label"), cur)}'
                 if ref.get("value") is not None and cur.get("value") is not None else "")
-        extra += f'<div class="sub">{esc(base)}</div>' if base else ""
+        extra += f'<div class="{_sub("sub base")}">{esc(base)}</div>' if base else ""
         if not disputed:
             direction = DIRECTION_LABELS.get(m.get("math_direction"), "")
             if direction:
-                extra += f'<div class="sub">{esc(direction)}</div>'
+                extra += f'<div class="{_sub("sub dir")}">{esc(direction)}</div>'
         meaning = m.get("contextual_meaning")
         basis = m.get("meaning_basis")
         mstatus = m.get("meaning_status")
@@ -649,16 +668,19 @@ def _member_card(m: dict, notes=None, decs=None) -> str:
             reading = LABELS["reading_no_change"]
         else:
             reading = LABELS["reading_neutral"]
-        extra += f'<div class="sub" data-reading="{esc(meaning or "")}" data-meaning-status="{esc(mstatus)}">{esc(reading)}</div>'
+        extra += f'<div class="{_sub("sub rd")}" data-reading="{esc(meaning or "")}" data-meaning-status="{esc(mstatus)}">{esc(reading)}</div>'
     else:
         if m.get("period"):
             extra += f'<div class="sub">{esc(LABELS["col_period"])}: {esc(m["period"])}</div>'
     extra += _calc_lines(m, notes, decs)
     badge = _badge(m.get("traceability_status"))
     cls = "card dis" if disputed else "card"
+    detail = f'{extra}<div class="sub">{badge}</div>'
+    if _ED is not None:  # ID-02: el detalle (base, actual, lectura, cálculo, estado) se agrupa; no se elimina nada
+        detail = f'<div class="det">{detail}</div>'
     return (f'<div class="{cls}" data-member-id="{esc(m.get("id"))}" '
             f'data-calc-status="{esc(m.get("calculation_status") or "")}">'
-            f'<div class="lbl">{esc(label)}</div>{value_html}{extra}<div class="sub">{badge}</div></div>')
+            f'<div class="lbl">{esc(label)}</div>{value_html}{detail}</div>')
 
 
 def _r_metric_group(b, ctx):
@@ -666,7 +688,8 @@ def _r_metric_group(b, ctx):
     decs = _dec_map(it for m in members for it in _member_items(m))
     notes = []
     cards = "".join(_member_card(m, notes, decs) for m in members)
-    return (f'<div class="cards" {_attrs(b)}>{cards}</div>{_discrepancy_notes(notes, decs)}'
+    kpis = f"cards kpis k{min(len(members), 4)}" if _ED is not None else "cards"
+    return (f'<div class="{kpis}" {_attrs(b)}>{cards}</div>{_discrepancy_notes(notes, decs)}'
             f'{_limitations(b, ctx, skip_calc=True)}')
 
 
@@ -674,7 +697,8 @@ def _r_metric(b, ctx):
     m = b.get("content") or {}
     decs, notes = _dec_map(_member_items(m)), []
     card = _member_card(m, notes, decs)
-    return (f'<div class="cards" {_attrs(b)}>{card}</div>{_discrepancy_notes(notes, decs)}'
+    kpis = "cards kpis k1" if _ED is not None else "cards"
+    return (f'<div class="{kpis}" {_attrs(b)}>{card}</div>{_discrepancy_notes(notes, decs)}'
             f'{_limitations(b, ctx, skip_calc=True)}')
 
 
@@ -700,14 +724,24 @@ def _any_rounded(items, decs) -> bool:
     return False
 
 
-def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=None) -> str:
+def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=None, part=None) -> str:
+    """`part` (solo candidato C, tablas largas): `{"first": bool, "last": bool, "number": int | None, "all_rows": [...]}`.
+    Una parte repite el encabezado, conserva el número de tabla, usa los decimales de la tabla completa y lleva la nota de
+    redondeo y el total solo en la última parte."""
     keys = [c["key"] for c in columns]
     has_unit = "unit" in keys
     if decs is None:
-        decs = _dec_map((r.get("value"), r.get("unit")) for r in rows)
-    ctx.table_no += 1
-    out = [f'<table {block_attrs} data-table-no="{ctx.table_no}">',
-           f'<caption><span data-gen="label">{esc(LABELS["table"])} {ctx.table_no}.</span> {caption}</caption>',
+        decs = _dec_map((r.get("value"), r.get("unit")) for r in (part["all_rows"] if part else rows))
+    if part is None or part["first"]:
+        ctx.table_no += 1
+        number = ctx.table_no
+        if part is not None:
+            ctx.table_part_no[part["key"]] = number
+    else:
+        number = ctx.table_part_no[part["key"]]
+    cont = f' <span class="meta" data-gen="continued">({esc(LABELS["continued"])})</span>' if part is not None and not part["first"] else ""
+    out = [f'<table {block_attrs} data-table-no="{number}"' + (' data-table-part="cont"' if cont else (' data-table-part="first"' if part is not None else "")) + '>',
+           f'<caption><span data-gen="label">{esc(LABELS["table"])} {number}.</span> {caption}{cont}</caption>',
            "<thead><tr>"]
     for col in columns:
         cls = ' class="num"' if col["key"] == "value" else ""
@@ -734,10 +768,10 @@ def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=No
             else:
                 out.append(f'<td>{esc(row.get(key))}</td>')
         out.append("</tr>")
-    if total is not None:
+    if total is not None and (part is None or part["last"]):
         out.append(total)
     out.append("</tbody></table>")
-    if _any_rounded([(r.get("value"), r.get("unit")) for r in rows], decs):
+    if (part is None or part["last"]) and _any_rounded([(r.get("value"), r.get("unit")) for r in (part["all_rows"] if part else rows)], decs):
         out.append(f'<p class="fnote" data-gen="round-note">{esc(LABELS["rounded_note"])}</p>')
     return "".join(out)
 
@@ -745,7 +779,13 @@ def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=No
 def _r_table(b, ctx):
     c = b.get("content") or {}
     caption = esc(PURPOSES.get(b.get("purpose"), "Valores"))
-    html = _table_html(c.get("columns") or [], c.get("rows") or [], ctx, caption=caption, block_attrs=_attrs(b))
+    rows = c.get("rows") or []
+    sl = ctx.slices.get(b["id"])
+    if sl:  # candidato C: parte de una tabla larga que continúa en otra página
+        part = {"first": sl["rows"][0] == 0, "last": sl["rows"][1] >= len(rows), "key": b["id"], "all_rows": rows}
+        html = _table_html(c.get("columns") or [], rows[sl["rows"][0]:sl["rows"][1]], ctx, caption=caption, block_attrs=_attrs(b), part=part)
+        return html + (_limitations(b, ctx) if part["last"] else "")
+    html = _table_html(c.get("columns") or [], rows, ctx, caption=caption, block_attrs=_attrs(b))
     return html + _limitations(b, ctx)
 
 
@@ -938,6 +978,15 @@ def _svg_line(chart, title) -> tuple:
     return "".join(out), not (lo <= 0 <= hi)
 
 
+def _label_w(text) -> float:
+    """Ancho estimado (px del viewBox) de una etiqueta de valor en negrita de 11 px; ligeramente generoso. Se usa solo para que
+    ninguna etiqueta quede recortada por el borde del SVG (M5: cifras extremas)."""
+    w = 0.0
+    for ch in str(text):
+        w += 6.4 if ch.isdigit() else 3.4 if ch in ".,;:\u202f\u00a0 " else 8.0 if ch.isupper() else 6.6
+    return w * 1.04
+
+
 def _svg_bars(chart, title, horizontal: bool) -> tuple:
     c = chart["content"]
     pts, unit = _points(chart), c.get("unit")
@@ -964,13 +1013,19 @@ def _svg_bars(chart, title, horizontal: bool) -> tuple:
             y0, y1 = yy(Decimal(0)), yy(v)
             out.append(f'<rect class="bar" x="{_f(x0)}" y="{_f(min(y0, y1))}" width="{_f(bw)}" '
                        f'height="{_f(abs(y0 - y1))}"/>')
-            out.append(f'<text class="val" x="{_f(x0 + bw / 2)}" y="{_f(min(y0, y1) - 5)}" text-anchor="middle">'
-                       f'{esc(_value_text(p, unit, dec))}</text>')
+            vt = _value_text(p, unit, dec)
+            half = _label_w(vt) / 2 + 2
+            cx = min(max(x0 + bw / 2, half), W - half)   # nunca fuera del SVG (solo cambia con etiquetas anchas)
+            out.append(f'<text class="val" x="{_f(cx)}" y="{_f(min(y0, y1) - 5)}" text-anchor="middle">'
+                       f'{esc(vt)}</text>')
             out.append(_tspans(_wrap(_cat_label(p, periods_vary), 18), x0 + bw / 2, H - 20, "middle"))
         out.append(f'<line class="axis" x1="{left}" x2="{W - right}" y1="{_f(yy(Decimal(0)))}" '
                    f'y2="{_f(yy(Decimal(0)))}"/>')
     else:
         left, right, top, bottom = 150, 54, 24, 28
+        wide = max(_label_w(_value_text(p, unit, dec)) for p in pts)
+        while right < 330 and any(left + (float(max(v, Decimal(0)) - lo) / float(hi - lo)) * (W - left - right) + 5 + wide > W - 3 for v in vals):
+            right += 4   # etiquetas anchas (cifras extremas): se reserva margen a la derecha en vez de recortarlas
         pw, ph = W - left - right, height - top - bottom
         def xx(v):
             return left + (float(v - lo) / float(hi - lo)) * pw
@@ -1207,8 +1262,130 @@ def _r_source_reference(b, ctx):
     return (f'<div class="src" {_attrs(b)}>{bits[0]}<br><span class="meta">{esc(" · ".join(meta))}<br>'
             f'{esc(perm)} {_badge(c.get("traceability_status"))}</span>{_limitations(b, ctx)}</div>')
 
+# --------------------------------------------------- benchmark (candidato C, M3 [EXPERIMENTAL])
+BM_TEXT = {
+    "entity": "Entidad del informe", "next_superior": "Comparable inmediato superior", "next_inferior": "Comparable inmediato inferior",
+    "leader": "Líder del universo", "leader_nopol": "Mayor valor del universo comparable",
+    "rank": "Posición", "of": "de", "comparables": "comparables", "tie": "empate",
+    "diff": "Diferencia frente a la entidad", "declared": "Comparador declarado", "proposal": "Propuesta (no declarada)",
+    "not_adjacent": "Vecino inmediato calculado", "ambiguous": "Empate entre", "needs_decl": "requiere declaración",
+    "na_first": "No aplica: la entidad ocupa el primer lugar", "na_last": "No aplica: la entidad ocupa el último lugar",
+    "not_computed": "No calculado: universo comparable insuficiente o entidad no comparable", "error": "No válido: ver advertencias",
+    "col_pos": "Pos.", "col_entity": "Entidad", "col_value": "Valor", "col_period": "Período", "col_role": "Rol / estado",
+    "role_entity": "Entidad", "excluded": "Excluida", "no_data": "sin dato",
+    "r_INCOMPATIBLE_UNIT": "unidad distinta", "r_INCOMPATIBLE_PERIOD": "período distinto", "r_INCOMPATIBLE_METHODOLOGY": "metodología distinta",
+    "r_METHODOLOGY_NOT_DECLARED": "metodología no declarada", "r_MISSING_VALUE": "sin dato",
+    "criteria": "Criterios de inclusión", "same_unit": "misma unidad", "same_period": "mismo período", "same_method": "misma metodología",
+    "order_desc": "Orden: de mayor a menor valor", "order_desc_pol": "Orden: de mayor a menor valor (mayor es mejor, polaridad declarada)",
+    "order_asc_pol": "Orden: de menor a mayor valor (menor es mejor, polaridad declarada)",
+    "order_nopol": "sin polaridad declarada: el orden es por valor y no es un juicio de calidad",
+    "universe": "Universo completo", "selection": "Selección de comparadores: declarada en la configuración del benchmark",
+    "unverified": "Valores declarados en la configuración del benchmark; no verificados ni sometidos a la cadena de evidencia",
+    "status_needs": "Comparadores pendientes de declaración: lo mostrado es una propuesta, no una elección",
+    "status_insufficient": "Universo comparable insuficiente: no se calculan posiciones relativas",
+    "indicator": "Indicador", "unit": "Unidad", "period": "Período", "method": "Metodología",
+}
+
+
+def _bm_fmt(value, unit, dec=None, var=False):
+    try:
+        return _q(value, unit, dec=dec, var=var)
+    except LayoutError:
+        return BM_TEXT["no_data"]
+
+
+def _bm_diff(ent_v, other_v, unit, dec):
+    try:
+        a, b = Decimal(str(ent_v)), Decimal(str(other_v))
+    except (InvalidOperation, ValueError):
+        return ""
+    d = b - a
+    txt = _bm_fmt(format(d, "f"), unit, dec, var=True)
+    if a != 0:
+        pct = (d / abs(a) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+        sign = "+" if pct > 0 else ("\u2212" if pct < 0 else "")
+        txt += f" ({sign}{_nd(format(abs(pct), "f"), 1)}\u00a0%)"
+    return txt
+
+
+def _r_benchmark(b, ctx):
+    r = b.get("content") or {}
+    m, ents, roles = r["metric"], r["entries"], r["roles"]
+    by_id = {e["id"]: e for e in ents}
+    comp = [e for e in ents if e["status"] == "comparable"]
+    dec = _PRES.decimals_for([(e["value"], m["unit"], None) for e in comp]) if comp else None
+    ent = by_id.get(r["entity"])
+    pol = m.get("polarity")
+    cards = []
+
+    def card(title, name, value, extra, tag, cls=""):
+        return (f'<div class="bm-card {cls}"><div class="bm-ct">{esc(title)}</div><div class="bm-cn">{esc(name)}</div>'
+                f'<div class="bm-cv">{esc(value)}</div>{extra}<div class="bm-tag">{esc(tag)}</div></div>')
+    if ent is not None and ent["status"] == "comparable":
+        pos = f'{BM_TEXT["rank"]} {ent["rank"]} {BM_TEXT["of"]} {len(comp)} {BM_TEXT["comparables"]}' + (f' ({BM_TEXT["tie"]})' if ent["tie_with"] else "")
+        cards.append(card(BM_TEXT["entity"], ent["name"], _bm_fmt(ent["value"], m["unit"], dec), f'<div class="sub">{esc(pos)}</div>', BM_TEXT["declared"], "bm-ent"))
+    for role in ("next_superior", "next_inferior", "leader"):
+        info = roles.get(role) or {}
+        title = BM_TEXT[role] if role != "leader" else BM_TEXT["leader" if pol else "leader_nopol"]
+        st, rid = info.get("status"), info.get("id")
+        if st in ("DECLARED", "DECLARED_NOT_ADJACENT", "COMPUTED") and rid in by_id:
+            o = by_id[rid]
+            extra = ""
+            if ent is not None and rid != ent["id"] and ent["status"] == "comparable":
+                extra += f'<div class="sub">{esc(BM_TEXT["diff"])}: {esc(_bm_diff(ent["value"], o["value"], m["unit"], dec))}</div>'
+            if st == "DECLARED_NOT_ADJACENT":
+                alt = info.get("computed_id") or ", ".join(info.get("computed_candidates") or [])
+                extra += f'<div class="sub">{esc(BM_TEXT["not_adjacent"])}: {esc(by_id[alt]["name"] if alt in by_id else alt)}</div>'
+            if ent is not None and rid == ent["id"]:
+                extra += f'<div class="sub">{esc(BM_TEXT["entity"])}</div>'
+            cards.append(card(title, o["name"], _bm_fmt(o["value"], m["unit"], dec), extra, BM_TEXT["proposal"] if st == "COMPUTED" else BM_TEXT["declared"],
+                              "bm-prop" if st == "COMPUTED" else ""))
+        elif st == "AMBIGUOUS":
+            names = ", ".join(by_id[c]["name"] for c in info["candidates"] if c in by_id)
+            cards.append(card(title, f'{BM_TEXT["ambiguous"]} {names}', "—", "", BM_TEXT["needs_decl"], "bm-prop"))
+        elif st == "NOT_APPLICABLE":
+            cards.append(card(title, BM_TEXT["na_first"] if role == "next_superior" else BM_TEXT["na_last"], "—", "", "", "bm-na"))
+        else:
+            cards.append(card(title, BM_TEXT["error"] if st == "ERROR" else BM_TEXT["not_computed"], "—", "", "", "bm-na"))
+    rows = []
+    order = sorted(comp, key=lambda e: (e["rank"], e["id"])) + [e for e in ents if e["status"] != "comparable"]
+    for e in order:
+        if e["status"] == "comparable":
+            pos = f'{e["rank"]}' + ("=" if e["tie_with"] else "")
+            val = _bm_fmt(e["value"], m["unit"], dec)
+            tags = [BM_TEXT["role_entity"]] if e["id"] == r["entity"] else []
+            tags += [BM_TEXT[k] if k != "leader" else BM_TEXT["leader" if pol else "leader_nopol"] for k in e["roles"] if k != "entity"]
+            state = " · ".join(tags)
+        else:
+            pos = "—"
+            val = _bm_fmt(e["value"], e["unit"] or m["unit"]) if e["value"] not in (None, "") else BM_TEXT["no_data"]
+            state = f'{BM_TEXT["excluded"]}: ' + ", ".join(BM_TEXT.get("r_" + x, x) for x in e["reasons"])
+        cls = ' class="bm-ent-row"' if e["id"] == r["entity"] else (' class="bm-ex"' if e["status"] != "comparable" else "")
+        rows.append(f'<tr{cls} data-bm-entry="{esc(e["id"])}" data-bm-status="{esc(e["status"])}"><td class="num">{esc(pos)}</td><td>{esc(e["name"])}</td>'
+                    f'<td class="num">{esc(val)}</td><td>{esc(e["period"] or m["period"])}</td><td>{esc(state)}</td></tr>')
+    asc = r.get("ordering") == "value_ascending"
+    order_txt = BM_TEXT["order_asc_pol"] if asc else (BM_TEXT["order_desc_pol"] if pol else BM_TEXT["order_desc"])
+    crit = [BM_TEXT["same_unit"] + f' ({m["unit"]})', BM_TEXT["same_period"] + f' ({m["period"]})']
+    if m.get("methodology"):
+        crit.append(BM_TEXT["same_method"] + f' ({m["methodology"]})')
+    notes = [f'{BM_TEXT["criteria"]}: {", ".join(crit)}. {order_txt}' + ("" if pol else f'; {BM_TEXT["order_nopol"]}') + ".",
+             BM_TEXT["selection"] + ".", BM_TEXT["unverified"] + "."]
+    if r["status"] == "NEEDS_DECISION":
+        notes.append(BM_TEXT["status_needs"] + ".")
+    if r["status"] == "INSUFFICIENT":
+        notes.append(BM_TEXT["status_insufficient"] + ".")
+    warn = "".join(f'<li data-code="{esc(f["code"])}">{esc(f["message"])}</li>' for f in r["findings"] if f["severity"] == "WARNING" and f["code"] != "BMK-NO-SOURCE")
+    head = (f'<p class="bm-m"><b>{esc(BM_TEXT["indicator"])}:</b> {esc(m["label"])} · {esc(BM_TEXT["unit"])}: {esc(m["unit"])} · '
+            f'{esc(BM_TEXT["period"])}: {esc(m["period"])}</p>')
+    return (f'<div class="bm" {_attrs(b)} data-bm-status="{esc(r["status"])}">{head}<div class="bm-cards">{"".join(cards)}</div>'
+            f'<table class="bm-t" data-bm-universe="{len(ents)}"><caption>{esc(BM_TEXT["universe"])} ({len(ents)})</caption><thead><tr>'
+            f'<th scope="col" class="num">{esc(BM_TEXT["col_pos"])}</th><th scope="col">{esc(BM_TEXT["col_entity"])}</th><th scope="col" class="num">{esc(BM_TEXT["col_value"])}</th>'
+            f'<th scope="col">{esc(BM_TEXT["col_period"])}</th><th scope="col">{esc(BM_TEXT["col_role"])}</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
+            + (f'<ul class="lims bm-w">{warn}</ul>' if warn else "") + f'<p class="fnote bm-n">{esc(" ".join(notes))}</p></div>')
+
 
 RENDERERS = {
+    "benchmark": _r_benchmark,
     "heading": _r_heading, "paragraph": _r_paragraph, "finding": lambda b, c: _r_text_block(b, c, "finding"),
     "callout": _r_callout, "recommendation": _r_recommendation, "metric_group": _r_metric_group,
     "metric": _r_metric, "table": _r_table, "chart_spec": _r_chart, "methodology": _r_methodology,
@@ -1261,10 +1438,13 @@ def _count(n) -> str:
     return _n(str(n)) if isinstance(n, int) and not isinstance(n, bool) else esc(n)
 
 
-def _index(sem, plan, ctx) -> str:
-    head, foot = _running(sem, 2, ctx.total_pages)
+def _index(sem, plan, ctx, page=None) -> str:
+    """Índice. `page` (solo candidato C, índices largos): página de índice con su tramo `toc_chunk` y si lleva los paneles."""
+    n = page["n"] if page else 2
+    head, foot = _running(sem, n, ctx.total_pages)
     toc = []
-    for item in plan["toc"]:
+    chunk = page.get("toc_chunk") if page else None
+    for item in (plan["toc"][chunk[0]:chunk[1]] if chunk else plan["toc"]):
         toc.append(f'<li><a href="#PG-{item["page"]:02d}">{esc(item["title"])}</a><span class="dots"></span>'
                    f'<span data-gen="toc-page">{item["page"]}</span></li>')
     readiness = sem.get("readiness") or {}
@@ -1285,10 +1465,12 @@ def _index(sem, plan, ctx) -> str:
     status_items.append(f'<li>{esc(LABELS["status_approval"])}: {esc(LABELS["status_approval_text"])}</li>')
     status_items.append(f'<li>{esc(LABELS["status_no_verification"])}</li>')
     legend = "".join(f"<li>{_badge(k)} {esc(v)}</li>" for k, v in LEGEND)
-    return (f'<section class="page" id="PG-02" data-page="2" data-kind="index">{head}<div class="body">'
-            f'<h2>{esc(LABELS["index_title"])}</h2><ul class="toc">{"".join(toc)}</ul>'
-            f'<div class="panel"><h3>{esc(LABELS["status_title"])}</h3><ul>{"".join(status_items)}</ul></div>'
-            f'<div class="panel"><h3>{esc(LABELS["legend_title"])}</h3><ul>{legend}</ul></div>'
+    panels = (f'<div class="panel"><h3>{esc(LABELS["status_title"])}</h3><ul>{"".join(status_items)}</ul></div>'
+              f'<div class="panel"><h3>{esc(LABELS["legend_title"])}</h3><ul>{legend}</ul></div>') if (page is None or page.get("toc_panels", True)) else ""
+    cont = f' <span class="meta">({esc(LABELS["continued"])})</span>' if page and chunk and chunk[0] > 0 else ""
+    return (f'<section class="page" id="PG-{n:02d}" data-page="{n}" data-kind="index">{head}<div class="body">'
+            f'<h2>{esc(LABELS["index_title"])}{cont}</h2><ul class="toc">{"".join(toc)}</ul>'
+            f'{panels}'
             f'</div>{foot}</section>')
 
 
@@ -1312,23 +1494,28 @@ def _content_page(sem, plan, ctx, page) -> str:
             f'{head}<div class="body">{"".join(parts)}{colophon}</div>{foot}</section>')
 
 
-def render_html(sem: dict, plan: dict, presentation=None, identity=None) -> str:
+def render_html(sem: dict, plan: dict, presentation=None, identity=None, editorial=None, photos=None) -> str:
     """HTML multipágina determinista a partir del modelo semántico, su plan, la presentación (opcional, FUNC-05.6) y la
     identidad corporativa resuelta (opcional, ID-01). La identidad solo cambia la apariencia, nunca el contenido."""
-    global _PRES, _ID
-    previous, previous_id = _PRES, _ID
+    global _PRES, _ID, _ED, _PH
+    previous, previous_id, previous_ed, previous_ph = _PRES, _ID, _ED, _PH
     _PRES = presentation if presentation is not None else npol.default_presentation()
     _ID = identity if (identity is not None and not identity.empty) else None
+    _ED = editorial  # ID-02 [EXPERIMENTAL]: estilo editorial (`editorial.STYLES[...]`); None = motor anterior
+    _PH = photos if editorial is not None else None
     try:
         return _render_html(sem, plan)
     finally:
-        _PRES, _ID = previous, previous_id
+        _PRES, _ID, _ED, _PH = previous, previous_id, previous_ed, previous_ph
 
 
 def _render_html(sem: dict, plan: dict) -> str:
     if not isinstance(plan, dict) or not plan.get("pages"):
         raise LayoutError("LAY-PLAN", "plan de maquetación inválido")
     ctx = _Ctx(sem, plan)
+    if _ED is not None:
+        import editorial as _editorial  # ID-02: importación diferida (editorial importa este módulo)
+        return _editorial.render_document(sys.modules[__name__], sem, plan, ctx, _ED, _PH)
     out = []
     for page in plan["pages"]:
         if page["kind"] == "cover":
@@ -1349,6 +1536,8 @@ def _render_html(sem: dict, plan: dict) -> str:
 
 _EXT_ATTR = re.compile(r"""\b(?:src|href|action|poster|data|srcset)\s*=\s*["']([^"'#][^"']*)["']""", re.I)
 _LOGO_IMG = re.compile(r'<img class="logo" alt="[^"<>]*" src="data:image/(?:png|svg\+xml);base64,[A-Za-z0-9+/=]+">')
+_PHOTO_IMG = re.compile(r'<img class="ph [^"]*" alt="[^"<>]*" src="data:image/(?:jpeg|png);base64,[A-Za-z0-9+/=]+" style="object-position:[0-9.]+% [0-9.]+%" '
+                        r'data-photo-id="[^"<>]*" data-photo-kind="[a-z]+"(?: aria-hidden="true" role="presentation")?(?: [a-z-]+="[^"<>]*")*>')
 _FOOT = re.compile(r'<div class="foot"><span>(.*?)</span>', re.S)
 
 
@@ -1363,17 +1552,18 @@ def scan_html(html: str) -> dict:
     # ID-01: el logotipo local va incrustado como imagen `data:` (inerte: sin scripts ni recursos externos). Es la única
     # imagen admitida; cualquier otra `<img>` o `src` sigue marcándose.
     body, logo_images = _LOGO_IMG.subn("", body)
+    body, photo_images = _PHOTO_IMG.subn("", body)  # PH-01: fotografías locales incrustadas (`data:`; inertes)
     external = [m for m in _EXT_ATTR.findall(body)]
     external += re.findall(r"(?:https?:|file:)//[^\s\"'<>)]*", body, flags=re.I)
     low = body.lower()
     forbidden = [t for t in ("<script", "<link", "<img", "<iframe", "<object", "<embed", "url(", "@import")
                  if t in low]
     footers = _FOOT.findall(html)
-    cover = re.search(r'<section class="page cover".*?</section>', html, re.S)
+    cover = re.search(r'<section class="page cover[^"]*".*?</section>', html, re.S)
     return {
         "external_refs": sorted(set(external)),
         "forbidden_tags": forbidden,
-        "logo_images": logo_images,
+        "logo_images": logo_images, "photo_images": photo_images,
         "self_contained": not external and not forbidden,
         "pages": html.count('<section class="page'),
         "footers": len(footers),

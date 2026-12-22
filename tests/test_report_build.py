@@ -343,8 +343,8 @@ class Isolation(unittest.TestCase):
 
     def test_los_modulos_nuevos_son_biblioteca_estandar(self):
         stdlib = set(sys.stdlib_module_names)
-        local = {"number_format", "number_policy", "date_check", "identity", "layout_plan", "layout_html", "report_build"}
-        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py"):
+        local = {"number_format", "number_policy", "date_check", "identity", "layout_plan", "layout_html", "report_build", "editorial", "photo", "benchmark"}
+        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py", "editorial.py", "photo.py", "benchmark.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 lines = fh.read().splitlines()
             for line in lines:
@@ -354,7 +354,7 @@ class Isolation(unittest.TestCase):
                     self.assertTrue(mod in stdlib or mod in local, f"{name}: {line}")
 
     def test_sin_red_ni_fotos_ni_rutas_de_referencia(self):
-        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py"):
+        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py", "editorial.py", "photo.py", "benchmark.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 source = fh.read().lower()
             for banned in ("urllib", "socket", "http.client", "requests", "assets-reference", ".jpg", ".jpeg", "envato"):
