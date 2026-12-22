@@ -29,7 +29,7 @@ BASE = load("synthetic-editorial-output.json")
 
 EXPECTED_EXT_PAGES = [
     ("cover", []), ("index", []), ("content", ["SEC-01"]), ("content", ["SEC-02", "SEC-03"]),
-    ("content", ["SEC-04", "SEC-05"]), ("content", ["SEC-06", "SEC-07"]), ("content", ["SEC-08", "SEC-09"]),
+    ("content", ["SEC-04", "SEC-05"]), ("content", ["SEC-06"]), ("content", ["SEC-07", "SEC-08", "SEC-09"]),
     ("closing", ["SEC-AUTO-methodology", "SEC-AUTO-sources_annexes"]),
 ]
 

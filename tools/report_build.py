@@ -38,6 +38,7 @@ if _HERE not in sys.path:  # con `python -I` el directorio del script no entra e
 
 import layout_html  # noqa: E402
 import number_policy  # noqa: E402
+import date_check  # noqa: E402
 import layout_plan  # noqa: E402
 
 BUILDER = {"name": "report-build", "version": "0.1.0", "status": "proposed"}
@@ -98,6 +99,10 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
 
     code, out = _run_stage("validate_input.py", ["--format", "json", "-"], input_bytes)
     validation = _stage_json(code, out, "FUNC-02 validate_input")
+    try:  # D-01: cronología de las fuentes solo si hay fecha de emisión explícita (nunca la de compilación)
+        date_checks = date_check.check_dates(json.loads(input_bytes.decode("utf-8-sig")), presentation.chronology_date())
+    except (ValueError, UnicodeDecodeError):
+        date_checks = {"status": "N/A", "issue_date": presentation.chronology_date(), "findings": []}
     code, out = _run_stage("evidence_ledger.py", ["-"], input_bytes)
     ledger = _stage_json(code, out, "FUNC-03 evidence_ledger")
     code, out = _run_stage("editorial_composer.py", dargs + ["-"], input_bytes)
@@ -137,7 +142,7 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
          "detail": "tolerancia A4 de 1 pt provisional; se evalúa con el PDF"},
     ]
     return {
-        "presentation": presentation.summary(),
+        "presentation": presentation.summary(), "date_checks": date_checks,
         "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
         "stages": {
             "validator": {"delivery_readiness": {k: (validation.get("delivery_readiness") or {}).get(k)
@@ -154,6 +159,7 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
             (validation.get("structure") or {}).get("warnings")
             or semantic.get("pending_actions")
             or any(f.get("severity") == "WARNING" for f in plan["findings"])
+            or date_checks["status"] == "WARNINGS"
         ),
     }
 
@@ -170,6 +176,7 @@ def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
                    "directives_sha256": _sha256(directives_bytes) if directives_bytes is not None else None,
                    "presentation_sha256": _sha256(presentation_bytes) if presentation_bytes is not None else None},
         "presentation": art["presentation"],
+        "date_checks": art["date_checks"],
         "stages": art["stages"],
         "layout": {
             "pages": len(plan["pages"]),

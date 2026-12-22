@@ -141,21 +141,16 @@
         "PAT-16"
       ],
       "section_ids": [
-        "SEC-06",
-        "SEC-07"
+        "SEC-06"
       ],
       "block_ids": [
         "SEC-06.heading.title",
         "SEC-06.finding.C-09",
         "SEC-06.callout.C-10",
-        "SEC-06.metric_group.g1",
-        "SEC-07.heading.title",
-        "SEC-07.callout.C-11",
-        "SEC-07.callout.C-12",
-        "SEC-07.metric_group.g1"
+        "SEC-06.metric_group.g1"
       ],
       "absorbed": [],
-      "cost": 47.8,
+      "cost": 24.0,
       "capacity": 48.0
     },
     {
@@ -164,21 +159,28 @@
       "kind": "content",
       "pattern_ids": [
         "PAT-03",
+        "PAT-06",
         "PAT-14",
         "PAT-16"
       ],
       "section_ids": [
+        "SEC-07",
         "SEC-08",
         "SEC-09"
       ],
       "block_ids": [
+        "SEC-07.heading.title",
+        "SEC-07.callout.C-11",
+        "SEC-07.callout.C-12",
+        "SEC-07.metric_group.g1",
+        "SEC-07.note.figures",
         "SEC-08.heading.title",
         "SEC-08.finding.C-13",
         "SEC-09.heading.title",
         "SEC-09.recommendation.C-14"
       ],
       "absorbed": [],
-      "cost": 17.8,
+      "cost": 47.2,
       "capacity": 48.0
     },
     {
@@ -244,7 +246,7 @@
     {
       "section_id": "SEC-07",
       "title": "Calidad de la evidencia",
-      "page": 6
+      "page": 7
     },
     {
       "section_id": "SEC-08",

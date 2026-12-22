@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import html as _html
 import re
-from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP
 
 import number_format as nf
 import number_policy as npol
@@ -80,7 +80,9 @@ LABELS = {
     "total_not_confirmed": "el total no está confirmado",
     "disputed": "Cifra en disputa",
     "unconfirmed": "Cifra no confirmada",
-    "reading_neutral": "Lectura neutra (sin polaridad declarada)",
+    "reading_neutral": "Neutralidad declarada: no se califica como favorable ni desfavorable",
+    "reading_not_declared": "Polaridad no declarada: no se califica como favorable ni desfavorable",
+    "reading_no_change": "Sin variación: no hay lectura favorable ni desfavorable",
     "reading_withheld": "Lectura retenida: cifra no confirmada",
     "reading_favorable": "Lectura favorable (polaridad declarada)",
     "reading_unfavorable": "Lectura desfavorable (polaridad declarada)",
@@ -105,6 +107,11 @@ LABELS = {
     "diff_rule": "diferencia (declarado − recálculo)",
     "declared_lc": "Declarado",
     "recalc_lc": "recálculo",
+    "method_operands_reader": "el contrato de entrada no lo define y no se infiere de etiquetas, períodos ni ejemplos: se usa el orden en que se declaran los datos.",
+    "method_ordered_ops": "Operaciones sensibles al orden",
+    "excluded_total": "total declarado; no se grafica",
+    "figures_not_proposed": "Figuras no incluidas",
+    "rounded_note": "Cifras redondeadas para su presentación; el modelo del informe conserva los valores completos.",
     "cover_issue_date": "Fecha de emisión",
     "cover_version": "Versión",
     "running_tag": "Informe sintético ficticio",
@@ -139,24 +146,31 @@ STATE_WORDS = {  # estados agregados de readiness
     "pending": "pendiente de revisión",
     "inconsistent": "con discrepancias",
     "consistent": "sin discrepancias de cálculo",
+    "traceable_not_verified": "trazable, no verificada", "pending_review": "pendiente de revisión humana",
+    "consistent_with_rounding": "coincide solo tras redondear", "incomplete": "incompleto", "none": "sin cálculos",
 }
 CALC_LABELS = {
     "EXACT_MATCH": "Coincide con el recálculo",
     "ROUNDED_MATCH": "Coincide con el recálculo solo tras redondear",
     "MISMATCH": "No coincide con el recálculo",
 }
-DIRECTION_LABELS = {"increase": "Aumento", "decrease": "Disminución", "no_change": "Sin cambio",
+DIRECTION_LABELS = {"increase": "Aumento", "decrease": "Disminución", "no_change": "Sin cambio", "unchanged": "Sin cambio",
                     "unknown": "Dirección no determinada"}
 CLAIM_TYPES = {"fact": "Hecho declarado", "inference": "Inferencia", "interpretation": "Interpretación",
                "recommendation": "Recomendación", "unknown": "Tipo no determinado"}
 CALLOUT_KINDS = {"conflict": "Evidencia contradictoria", "hypothesis": "Hipótesis: respaldo insuficiente"}
 GOALS = {"trend": "Tendencia", "comparison": "Comparación", "composition": "Composición"}
 NATURES = {"measured": "Medido", "declared": "Declarado", "derived": "Derivado", "estimated": "Estimado"}
-PURPOSES = {"exact_values": "Valores exactos"}
+OP_NAMES = {"delta": "variación absoluta", "delta_pp": "variación en puntos porcentuales", "pct_change": "variación porcentual",
+            "ratio": "razón", "sum": "suma", "mean": "promedio"}
+PURPOSES = {"exact_values": "Valores"}  # D-03: «exactos» sugeriría precisión que la presentación puede haber redondeado
 CONFIDENTIALITY = {"public": "Pública", "internal": "Interna", "confidential": "Confidencial",
                    "restricted": "Restringida"}
 PERM_STATES = {"granted": "concedido", "denied": "denegado", "unknown": "desconocido"}
-SOURCE_KINDS = {"spreadsheet": "Hoja de cálculo", "document": "Documento"}
+SOURCE_KINDS = {"spreadsheet": "Hoja de cálculo", "document": "Documento", "dataset": "Conjunto de datos",
+                "presentation": "Presentación", "web": "Página web", "interview": "Entrevista", "note": "Nota", "other": "Otro"}
+SENSITIVITIES = {"public": "pública", "internal": "interna", "confidential": "confidencial", "restricted": "restringida",
+                 "synthetic": "sintética", "unknown": "desconocida"}
 
 ROLE_BREAK = ("methodology",)
 
@@ -448,6 +462,11 @@ def _r_recommendation(b, ctx):
 def _card_label(m: dict):
     if m.get("kind") == "change":
         return (((m.get("compares") or {}).get("current") or {}).get("label")) or m.get("id")
+    if m.get("label"):
+        return m["label"]
+    if m.get("kind") == "aggregate" and not _audit():  # D-02: nunca el identificador interno ante el lector
+        n = len(m.get("inputs") or [])
+        return f'{OP_NAMES.get(m.get("op"), "Resultado").capitalize()} de {n} datos' if n else OP_NAMES.get(m.get("op"), "Resultado").capitalize()
     return m.get("label") or m.get("id")
 
 
@@ -502,13 +521,16 @@ def _discrepancy_notes(notes, decs=None) -> str:
 def _member_card(m: dict, notes=None, decs=None) -> str:
     kind = m.get("kind")
     unit = m.get("unit")
-    decs = decs or {}
-    dec = decs.get(unit)
+    decs = dict(decs or {})
     var = kind == "change"
     disputed = m.get("value") is None
     if kind == "change":
         cmp = m.get("compares") or {}
         cur, ref = cmp.get("current") or {}, cmp.get("reference") or {}
+        ru = ref.get("unit")
+        if ref.get("value") is not None and cur.get("value") is not None and ru == cur.get("unit") and ru in decs:
+            decs[ru] = npol.distinguishing_decimals(ref["value"], cur["value"], decs[ru])  # el redondeo no iguala cifras distintas
+    dec = decs.get(unit)
     label = _card_label(m)
     if disputed:
         status = m.get("value_status")
@@ -520,8 +542,11 @@ def _member_card(m: dict, notes=None, decs=None) -> str:
         value_html = f'<div class="val">{esc(_q(m["value"], unit, dec=dec, var=var))}</div>'
     extra = ""
     if kind == "change":
-        base = (f'{LABELS["base"]}: {ref.get("label")} ({_q(ref["value"], ref.get("unit"), dec=decs.get(ref.get("unit")))}) · '
-                f'{LABELS["current"]}: {cur.get("label")} ({_q(cur["value"], cur.get("unit"), dec=decs.get(cur.get("unit")))})'
+        def _wrapped(label, entry):
+            shown = _q(entry["value"], entry.get("unit"), dec=decs.get(entry.get("unit")))
+            # un nivel negativo ya va entre paréntesis (política numérica): no se anida un segundo par
+            return f'{label} {shown}' if shown.startswith("(") else f'{label} ({shown})'
+        base = (f'{LABELS["base"]}: {_wrapped(ref.get("label"), ref)} · {LABELS["current"]}: {_wrapped(cur.get("label"), cur)}'
                 if ref.get("value") is not None and cur.get("value") is not None else "")
         extra += f'<div class="sub">{esc(base)}</div>' if base else ""
         if not disputed:
@@ -530,15 +555,23 @@ def _member_card(m: dict, notes=None, decs=None) -> str:
                 extra += f'<div class="sub">{esc(direction)}</div>'
         meaning = m.get("contextual_meaning")
         basis = m.get("meaning_basis")
-        if m.get("meaning_basis") == "withheld" or disputed:
+        mstatus = m.get("meaning_status")
+        if mstatus is None:  # modelos anteriores a D-04: la ausencia de polaridad ya no se lee como neutralidad
+            mstatus = ("polarity_not_declared" if basis == "none" else "not_determined" if basis == "withheld" else
+                       meaning if meaning in ("favorable", "unfavorable") else "neutral_declared")
+        if disputed or mstatus == "not_determined":
             reading = LABELS["reading_withheld"]
-        elif meaning == "favorable" and basis == "directive":
+        elif mstatus == "favorable":
             reading = LABELS["reading_favorable"]
-        elif meaning == "unfavorable" and basis == "directive":
+        elif mstatus == "unfavorable":
             reading = LABELS["reading_unfavorable"]
+        elif mstatus == "polarity_not_declared":
+            reading = LABELS["reading_not_declared"]
+        elif mstatus == "no_change":
+            reading = LABELS["reading_no_change"]
         else:
             reading = LABELS["reading_neutral"]
-        extra += f'<div class="sub" data-reading="{esc(meaning or "")}">{esc(reading)}</div>'
+        extra += f'<div class="sub" data-reading="{esc(meaning or "")}" data-meaning-status="{esc(mstatus)}">{esc(reading)}</div>'
     else:
         if m.get("period"):
             extra += f'<div class="sub">{esc(LABELS["col_period"])}: {esc(m["period"])}</div>'
@@ -574,6 +607,21 @@ def _cell_number(row: dict, has_unit_col: bool, decs=None) -> str:
     return esc(_q(row["value"], row.get("unit"), dec=dec))
 
 
+def _any_rounded(items, decs) -> bool:
+    """True si la presentación redondea alguna cifra (el modelo conserva siempre el valor íntegro)."""
+    for value, unit in items:
+        dec = (decs or {}).get(unit)
+        if value is None or dec is None:
+            continue
+        try:
+            d = Decimal(str(value))
+        except InvalidOperation:
+            continue
+        if d.is_finite() and d != d.quantize(Decimal(1).scaleb(-dec), rounding=ROUND_HALF_UP):
+            return True
+    return False
+
+
 def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=None) -> str:
     keys = [c["key"] for c in columns]
     has_unit = "unit" in keys
@@ -600,6 +648,8 @@ def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=No
             elif key == "label":
                 st = row.get("evidence_state")
                 extra = "" if st in (None, "TRACEABLE") else f' {_badge(st)}'
+                if row.get("chart_role") == "excluded_total":
+                    extra += f' <span class="meta">({esc(LABELS["excluded_total"])})</span>'
                 out.append(f'<td>{esc(row.get(key))}{extra}</td>')
             elif key == "unit" and row.get(key):
                 out.append(f'<td>{esc(npol.whole_unit(row.get(key)))}</td>')
@@ -609,6 +659,8 @@ def _table_html(columns, rows, ctx, *, caption, block_attrs, total=None, decs=No
     if total is not None:
         out.append(total)
     out.append("</tbody></table>")
+    if _any_rounded([(r.get("value"), r.get("unit")) for r in rows], decs):
+        out.append(f'<p class="fnote" data-gen="round-note">{esc(LABELS["rounded_note"])}</p>')
     return "".join(out)
 
 
@@ -997,10 +1049,10 @@ def _r_chart(b, ctx):
             f'<p class="fnote">{esc(LABELS["source"])}: {esc(src)}. {_badge(state)}'
             f'{(" " + _lead(LABELS["note"], " ".join(notes))) if notes else ""} {_refs(b.get("evidence"))}</p>',
             _limitations(b, ctx, extra=extra_lims, skip_calc=True), "</figure>"]
-    if c.get("total") and (c.get("tabular_alternative") or {}).get("rows"):
+    if (c.get("total") or c.get("excluded_data")) and (c.get("tabular_alternative") or {}).get("rows"):
         tab = c["tabular_alternative"]
         tot = c.get("total") or {}
-        decs = _dec_map([(r.get("value"), r.get("unit")) for r in tab["rows"]] + [(tot.get("value"), tot.get("unit"))])
+        decs = _dec_map([(r.get("value"), r.get("unit")) for r in tab["rows"]] + ([(tot.get("value"), tot.get("unit"))] if tot else []))
         html.append(_table_html(tab["columns"], tab["rows"], ctx, decs=decs,
                                 caption=f'Datos de la figura <span data-gen="label">{number}</span>',
                                 block_attrs=f'data-block-id="{esc(b["id"])}.table" data-type="figure_table"',
@@ -1010,15 +1062,21 @@ def _r_chart(b, ctx):
 
 def _r_methodology(b, ctx):
     c = b.get("content") or {}
-    steps = "".join(f'<li data-step-id="{esc(s.get("id"))}">{esc(s.get("text"))}</li>' for s in c.get("steps") or [])
+    steps = "".join(f'<li data-step-id="{esc(s.get("id"))}">{esc(s.get("text") if _audit() else (s.get("reader_text") or s.get("text")))}</li>'
+                    for s in c.get("steps") or [])
     conv = c.get("calculation_conventions") or {}
     oper = (conv.get("operand_order") or {})
     ordered = [k for k, v in (oper.get("operations") or {}).items() if v.get("ordered")]
     rounding = conv.get("rounding") or {}
     parts = [f'<h3>{esc(LABELS["method_conventions"])}</h3><ul class="lims">']
     if oper.get("source"):
-        parts.append(f'<li>{esc(LABELS["method_operands"])}: {esc(oper["source"])}. '
-                     f'Operaciones con orden: {esc(", ".join(ordered))}.</li>')
+        if _audit():
+            parts.append(f'<li>{esc(LABELS["method_operands"])}: {esc(oper["source"])}. '
+                         f'Operaciones con orden: {esc(", ".join(ordered))}.</li>')
+        else:  # D-02: sin nombres de herramientas, de campos ni de operaciones internas
+            names = ", ".join(OP_NAMES.get(o, o) for o in ordered)
+            parts.append(f'<li>{esc(LABELS["method_operands"])}: {esc(LABELS["method_operands_reader"])} '
+                         f'{esc(LABELS["method_ordered_ops"])}: {esc(names)}.</li>')
     if rounding.get("mode"):
         parts.append(f'<li>{esc(LABELS["method_rounding"])}: {esc(rounding["mode"])} {esc(LABELS["method_decimals"])}.</li>')
     parts.append(f'<li>{esc(LABELS["method_diff"])}</li>')
@@ -1038,6 +1096,12 @@ def _r_bullet_list(b, ctx):
 def _r_note(b, ctx):
     c = b.get("content") or {}
     title = LABELS["assumptions"] if c.get("kind") == "assumptions_unconfirmed" else "Nota"
+    if c.get("kind") == "figures_not_proposed":  # SEM-09: motivo comprensible para el lector; códigos e ids solo en auditoría
+        title = LABELS["figures_not_proposed"]
+        if _audit() and c.get("entries"):
+            items = "".join(f'<li>{esc(e.get("message"))} Datos afectados: {esc(", ".join(e.get("data_ids") or []))}. '
+                            f'<span class="meta">({esc(e.get("code"))})</span></li>' for e in c["entries"])
+            return (f'<div class="panel" {_attrs(b)}><h3>{esc(title)}</h3><ul>{items}</ul>{_limitations(b, ctx)}</div>')
     items = "".join(f"<li>{esc(i)}</li>" for i in c.get("items") or [])
     return (f'<div class="panel" {_attrs(b)}><h3>{esc(title)}</h3><ul>{items}</ul>'
             f'{_limitations(b, ctx)}</div>')
@@ -1047,7 +1111,8 @@ def _r_source_reference(b, ctx):
     c = b.get("content") or {}
     prov = c.get("provenance") or {}
     perms = c.get("permissions") or {}
-    bits = [f'<b>{esc(c.get("id"))}</b> · {esc(c.get("title"))} ({esc(SOURCE_KINDS.get(c.get("kind"), c.get("kind")))})']
+    head = f'<b>{esc(c.get("id"))}</b> · {esc(c.get("title"))}' if _audit() else f'<b>{esc(c.get("title") or c.get("id"))}</b>'
+    bits = [f'{head} ({esc(SOURCE_KINDS.get(c.get("kind"), c.get("kind")))})']
     who = prov.get("publisher") or prov.get("author")
     meta = []
     if who:
@@ -1057,7 +1122,7 @@ def _r_source_reference(b, ctx):
     if c.get("date"):
         meta.append(f'{LABELS["date"]}: {c["date"]}')
     if c.get("sensitivity"):
-        meta.append(f'{LABELS["sensitivity"]}: {c["sensitivity"]}')
+        meta.append(f'{LABELS["sensitivity"]}: {c["sensitivity"] if _audit() else SENSITIVITIES.get(c["sensitivity"], c["sensitivity"])}')
     perm = (f'{LABELS["permissions"]}: {LABELS["perm_internal"]} {PERM_STATES.get(perms.get("internal_analysis"), "desconocido")}; '
             f'{LABELS["perm_excerpt"]} {PERM_STATES.get(perms.get("excerpt_inclusion"), "desconocido")}; '
             f'{LABELS["perm_redistribution"]} {PERM_STATES.get(perms.get("redistribution"), "desconocido")}')

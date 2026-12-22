@@ -144,10 +144,18 @@ class PresentationFile(unittest.TestCase):
         bad = [[], "x", {"mode": "otro"}, {"decimals": []}, {"decimals": {"by_unit": {"%": True}}},
                {"decimals": {"by_unit": {"%": 9}}}, {"decimals": {"by_unit": {"%": -1}}}, {"decimals": {"by_metric": []}},
                {"unit_families": {"zorks": "inventada"}}, {"issue_date": ""}, {"version": "a\nb"}, {"footer_text": "x" * 500},
-               {"issue_date": 20261221}]
+               {"issue_date": 20261221}, {"issue_date_iso": "21/12/2026"}, {"issue_date_iso": "2026-13-40"}, {"issue_date_iso": 20261221}]
         for obj in bad:
             with self.assertRaises(np_.PolicyError, msg=repr(obj)):
                 np_.parse_presentation(obj)
+
+
+class ChronologyDate(unittest.TestCase):
+    def test_the_iso_date_is_separate_from_the_displayed_text_and_preferred_for_the_check(self):
+        pres = np_.parse_presentation({"issue_date": "21 de diciembre de 2026", "issue_date_iso": "2026-12-21"})
+        self.assertEqual((pres.issue_date, pres.issue_date_iso, pres.chronology_date()), ("21 de diciembre de 2026", "2026-12-21", "2026-12-21"))
+        self.assertEqual(np_.parse_presentation({"issue_date": "2026-12-21"}).chronology_date(), "2026-12-21")
+        self.assertIsNone(np_.parse_presentation({}).chronology_date())
 
 
 class Isolation(unittest.TestCase):

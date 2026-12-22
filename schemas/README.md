@@ -5,6 +5,7 @@
 | Archivo | Estado | Contenido |
 |---|---|---|
 | `report-input.schema.json` | **[PROPUESTO]** v0.1, preliminar | Descripción verificable del contrato de entrada `report-input`: independiente del motor PDF, con cuatro campos de primer nivel obligatorios (`schema_version`, `report`, `request`, `sources`) más el idioma, que tiene valor por defecto `es`. Borrador JSON Schema 2020-12. |
+| `report-input-v0.2.schema.json` | v0.2 (CONTRACT-02): diseño **[APROBADO]** por el propietario; implementación preliminar | Extensión aditiva y opcional de v0.1: `derivations[].result_data_id` y `sources[].date_kind`. Generado por `validate_input.schema_text("0.2")`; una prueba comprueba que coincide. v0.1 no cambia. |
 
 - El esquema **se genera** desde la especificación declarativa de `tools/validate_input.py`; una prueba automática comprueba que el archivo coincide con lo que genera el validador. Para regenerarlo: `python tools/validate_input.py --print-schema` (solo escribe en la salida estándar).
 - **No depende de `jsonschema` ni de paquetes externos.** El validador del repositorio no lo interpreta con una biblioteca: aplica las mismas reglas en Python estándar. El identificador `$schema` no se descarga.

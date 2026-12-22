@@ -1,0 +1,921 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:corporate-editorial-reports:schema:report-input:0.2",
+  "title": "report-input v0.2 (preliminar)",
+  "description": "Contrato de entrada report-input v0.2 (extensión compatible de v0.1).",
+  "x-contract-version": "0.2",
+  "x-agent-policy-levels": {
+    "user": "La aporta la persona; el agente no la inventa.",
+    "infer": "El agente puede inferirla o completarla sin confirmación.",
+    "propose": "El agente puede proponerla; requiere confirmación de la persona.",
+    "confirm": "Nunca se asume; requiere confirmación explícita aunque el agente la sugiera."
+  },
+  "x-checked-by-schema": [
+    "tipos, campos obligatorios, enumeraciones, patrones y formatos de fecha",
+    "mínimos numéricos y máximos de longitud o de elementos"
+  ],
+  "x-checked-only-by-validator": [
+    "campos desconocidos (advertencia, no error)",
+    "unicidad de identificadores entre colecciones y referencias existentes del tipo correcto",
+    "coherencia básica: orden del período, sensibilidad frente a confidencialidad, aridad y unidades de derivaciones",
+    "advertencias: procedencia, fechas, permisos, base de uso, evidencia de afirmaciones, decisiones pendientes",
+    "idioma por defecto y formatos por defecto (INFO)",
+    "números finitos, claves repetidas, UTF-8, tamaño, profundidad y número de nodos",
+    "capacidades de salida y estado de preparación para entrega"
+  ],
+  "type": "object",
+  "x-agent-policy": "user",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Versión del contrato.",
+      "const": "0.2",
+      "maxLength": 20000,
+      "x-agent-policy": "infer"
+    },
+    "report": {
+      "type": "object",
+      "description": "Identificación del informe.",
+      "x-agent-policy": "infer",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Identificador estable del informe.",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "maxLength": 20000,
+          "x-agent-policy": "infer"
+        },
+        "title": {
+          "type": "string",
+          "description": "Título del informe.",
+          "pattern": "\\S",
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        },
+        "organization": {
+          "type": "string",
+          "description": "Organización.",
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        },
+        "audience": {
+          "type": "string",
+          "description": "Audiencia.",
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        },
+        "purpose": {
+          "type": "string",
+          "description": "Objetivo del informe.",
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        },
+        "period": {
+          "type": "object",
+          "description": "Período cubierto.",
+          "x-agent-policy": "propose",
+          "properties": {
+            "start": {
+              "type": "string",
+              "description": "Inicio (AAAA-MM-DD).",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "format": "date",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "end": {
+              "type": "string",
+              "description": "Fin (AAAA-MM-DD).",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+              "format": "date",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "label": {
+              "type": "string",
+              "description": "Etiqueta del período.",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            }
+          },
+          "additionalProperties": true
+        },
+        "confidentiality": {
+          "type": "string",
+          "description": "Confidencialidad del informe.",
+          "enum": [
+            "public",
+            "internal",
+            "confidential"
+          ],
+          "maxLength": 20000,
+          "x-agent-policy": "confirm"
+        },
+        "synthetic": {
+          "type": "boolean",
+          "description": "Indica que los datos son sintéticos (ficticios).",
+          "x-agent-policy": "propose"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": true
+    },
+    "request": {
+      "type": "object",
+      "description": "Solicitud original.",
+      "x-agent-policy": "user",
+      "properties": {
+        "instructions": {
+          "type": "string",
+          "description": "Instrucción natural original de la persona.",
+          "pattern": "\\S",
+          "maxLength": 20000,
+          "x-agent-policy": "user"
+        }
+      },
+      "required": [
+        "instructions"
+      ],
+      "additionalProperties": true
+    },
+    "locale": {
+      "type": "object",
+      "description": "Localización.",
+      "x-agent-policy": "infer",
+      "properties": {
+        "language": {
+          "type": "string",
+          "description": "Idioma (BCP 47). Por defecto «es».",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+          "maxLength": 20000,
+          "default": "es",
+          "x-required-with-default": true,
+          "x-agent-policy": "infer"
+        }
+      },
+      "additionalProperties": true
+    },
+    "sources": {
+      "type": "array",
+      "description": "Fuentes disponibles.",
+      "x-agent-policy": "user",
+      "items": {
+        "type": "object",
+        "description": "Fuente disponible.",
+        "x-agent-policy": "user",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Tipo de fuente.",
+            "enum": [
+              "document",
+              "dataset",
+              "spreadsheet",
+              "presentation",
+              "web",
+              "interview",
+              "note",
+              "other"
+            ],
+            "maxLength": 20000,
+            "default": "other",
+            "x-agent-policy": "infer"
+          },
+          "title": {
+            "type": "string",
+            "description": "Título o nombre de la fuente.",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "locator": {
+            "type": "string",
+            "description": "Localizador (ruta, URI o descripción). No se abre ni se resuelve.",
+            "pattern": "\\S",
+            "maxLength": 20000,
+            "x-agent-policy": "user"
+          },
+          "provenance": {
+            "type": "object",
+            "description": "Procedencia de la fuente.",
+            "x-agent-policy": "propose",
+            "properties": {
+              "publisher": {
+                "type": "string",
+                "description": "Publicador o emisor.",
+                "maxLength": 20000,
+                "x-agent-policy": "propose"
+              },
+              "author": {
+                "type": "string",
+                "description": "Autoría.",
+                "maxLength": 20000,
+                "x-agent-policy": "propose"
+              },
+              "origin": {
+                "type": "string",
+                "description": "Origen o canal por el que llegó la fuente.",
+                "maxLength": 20000,
+                "x-agent-policy": "propose"
+              }
+            },
+            "additionalProperties": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Fecha de la fuente (AAAA-MM-DD).",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "description": "Fecha de obtención (AAAA-MM-DD).",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "format": "date",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "permissions": {
+            "type": "object",
+            "description": "Permisos de uso, separados por finalidad.",
+            "x-agent-policy": "confirm",
+            "properties": {
+              "internal_analysis": {
+                "type": "string",
+                "description": "Lectura o análisis interno autorizado.",
+                "enum": [
+                  "granted",
+                  "denied",
+                  "unknown"
+                ],
+                "maxLength": 20000,
+                "default": "unknown",
+                "x-agent-policy": "confirm"
+              },
+              "excerpt_inclusion": {
+                "type": "string",
+                "description": "Incorporación de fragmentos al informe.",
+                "enum": [
+                  "granted",
+                  "denied",
+                  "unknown"
+                ],
+                "maxLength": 20000,
+                "default": "unknown",
+                "x-agent-policy": "confirm"
+              },
+              "redistribution": {
+                "type": "string",
+                "description": "Redistribución o publicación.",
+                "enum": [
+                  "granted",
+                  "denied",
+                  "unknown"
+                ],
+                "maxLength": 20000,
+                "default": "unknown",
+                "x-agent-policy": "confirm"
+              }
+            },
+            "additionalProperties": true
+          },
+          "usage_basis": {
+            "type": "string",
+            "description": "Base de uso (contrato, consentimiento, licencia, titularidad…).",
+            "maxLength": 20000,
+            "x-agent-policy": "confirm"
+          },
+          "sensitivity": {
+            "type": "string",
+            "description": "Sensibilidad de la fuente.",
+            "enum": [
+              "public",
+              "internal",
+              "confidential",
+              "restricted",
+              "synthetic",
+              "unknown"
+            ],
+            "maxLength": 20000,
+            "default": "unknown",
+            "x-agent-policy": "confirm"
+          },
+          "date_kind": {
+            "type": "string",
+            "description": "Qué significa «date»: publicación, fin del período cubierto, proyección u otro.",
+            "enum": [
+              "publication",
+              "coverage_end",
+              "projection",
+              "other"
+            ],
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          }
+        },
+        "required": [
+          "id",
+          "locator"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    },
+    "data": {
+      "type": "array",
+      "description": "Datos estructurados.",
+      "x-agent-policy": "propose",
+      "items": {
+        "type": "object",
+        "description": "Dato estructurado.",
+        "x-agent-policy": "propose",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "source_id": {
+            "type": "string",
+            "description": "Fuente de la que procede el dato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "label": {
+            "type": "string",
+            "description": "Nombre del dato.",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Valor del dato (número finito o texto).",
+            "x-agent-policy": "propose"
+          },
+          "unit": {
+            "type": "string",
+            "description": "Unidad.",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "period": {
+            "type": "string",
+            "description": "Período al que se refiere.",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "role": {
+            "type": "string",
+            "description": "Rol del dato; solo «indicator» es una cifra analítica.",
+            "enum": [
+              "indicator",
+              "date",
+              "version",
+              "identifier",
+              "ordinal",
+              "reference",
+              "other"
+            ],
+            "maxLength": 20000,
+            "default": "indicator",
+            "x-agent-policy": "infer"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Naturaleza del dato.",
+            "enum": [
+              "measured",
+              "estimated",
+              "forecast",
+              "derived",
+              "unknown"
+            ],
+            "maxLength": 20000,
+            "default": "unknown",
+            "x-agent-policy": "propose"
+          }
+        },
+        "required": [
+          "id",
+          "value"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    },
+    "references": {
+      "type": "array",
+      "description": "Referencias a puntos de las fuentes.",
+      "x-agent-policy": "propose",
+      "items": {
+        "type": "object",
+        "description": "Referencia a un punto de una fuente.",
+        "x-agent-policy": "propose",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "source_id": {
+            "type": "string",
+            "description": "Fuente a la que remite la referencia.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "locator": {
+            "type": "string",
+            "description": "Ubicación dentro de la fuente (página, hoja, celda…).",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "note": {
+            "type": "string",
+            "description": "Nota breve.",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          }
+        },
+        "required": [
+          "id",
+          "source_id"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    },
+    "derivations": {
+      "type": "array",
+      "description": "Derivaciones declaradas.",
+      "x-agent-policy": "propose",
+      "items": {
+        "type": "object",
+        "description": "Derivación o cálculo declarado.",
+        "x-agent-policy": "propose",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "op": {
+            "type": "string",
+            "description": "Operación declarada (no se recalcula en FUNC-02).",
+            "enum": [
+              "delta",
+              "delta_pp",
+              "pct_change",
+              "sum",
+              "ratio",
+              "mean",
+              "other"
+            ],
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "inputs": {
+            "type": "array",
+            "description": "Datos de entrada.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de un dato.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000,
+            "minItems": 1
+          },
+          "declared_result": {
+            "type": "number",
+            "description": "Resultado declarado (no se verifica).",
+            "x-agent-policy": "propose"
+          },
+          "result_data_id": {
+            "type": "string",
+            "description": "Dato (data[].id) que es el resultado declarado de esta derivación. Vínculo explícito y verificable; nunca se infiere por valor, nombre ni período.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "inputs"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    },
+    "claims": {
+      "type": "array",
+      "description": "Afirmaciones.",
+      "x-agent-policy": "propose",
+      "items": {
+        "type": "object",
+        "description": "Afirmación del informe.",
+        "x-agent-policy": "propose",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "text": {
+            "type": "string",
+            "description": "Texto de la afirmación.",
+            "pattern": "\\S",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "type": {
+            "type": "string",
+            "description": "Tipo de afirmación.",
+            "enum": [
+              "fact",
+              "inference",
+              "interpretation",
+              "recommendation",
+              "unknown"
+            ],
+            "maxLength": 20000,
+            "default": "unknown",
+            "x-agent-policy": "propose"
+          },
+          "data_refs": {
+            "type": "array",
+            "description": "Datos que la respaldan.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de un dato.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000
+          },
+          "reference_ids": {
+            "type": "array",
+            "description": "Referencias que la respaldan.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de una referencia.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000
+          },
+          "derivation_ids": {
+            "type": "array",
+            "description": "Derivaciones que la respaldan.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de una derivación.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000
+          },
+          "supports": {
+            "type": "array",
+            "description": "Afirmaciones de apoyo.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de una afirmación.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000
+          },
+          "review_status": {
+            "type": "string",
+            "description": "Estado de revisión humana.",
+            "enum": [
+              "pending",
+              "confirmed",
+              "rejected"
+            ],
+            "maxLength": 20000,
+            "default": "pending",
+            "x-agent-policy": "confirm"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    },
+    "suggested_sections": {
+      "type": "array",
+      "description": "Secciones sugeridas.",
+      "x-agent-policy": "propose",
+      "items": {
+        "type": "object",
+        "description": "Sección sugerida.",
+        "x-agent-policy": "propose",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "role": {
+            "type": "string",
+            "description": "Función editorial de la sección.",
+            "enum": [
+              "cover",
+              "executive_summary",
+              "context",
+              "findings",
+              "analysis",
+              "implications",
+              "recommendations",
+              "methodology",
+              "sources_annexes",
+              "annex",
+              "other"
+            ],
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "title": {
+            "type": "string",
+            "description": "Título sugerido.",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "claim_ids": {
+            "type": "array",
+            "description": "Afirmaciones sugeridas.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de una afirmación.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000
+          },
+          "data_ids": {
+            "type": "array",
+            "description": "Datos sugeridos.",
+            "x-agent-policy": "propose",
+            "items": {
+              "type": "string",
+              "description": "Identificador de un dato.",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+              "maxLength": 20000,
+              "x-agent-policy": "propose"
+            },
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "id",
+          "role"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    },
+    "visual_preferences": {
+      "type": "object",
+      "description": "Preferencias visuales.",
+      "x-agent-policy": "propose",
+      "properties": {
+        "style_profile": {
+          "type": "string",
+          "description": "Perfil de estilo (nombre libre).",
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        },
+        "density": {
+          "type": "string",
+          "description": "Densidad deseada.",
+          "enum": [
+            "airy",
+            "balanced",
+            "compact"
+          ],
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        },
+        "palette": {
+          "type": "object",
+          "description": "Colores por nombre (#RRGGBB).",
+          "x-agent-policy": "propose",
+          "properties": {},
+          "additionalProperties": {
+            "type": "string",
+            "description": "Color #RRGGBB.",
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "description": "Notas de estilo.",
+          "maxLength": 20000,
+          "x-agent-policy": "propose"
+        }
+      },
+      "additionalProperties": true
+    },
+    "outputs": {
+      "type": "object",
+      "description": "Salidas solicitadas.",
+      "x-agent-policy": "user",
+      "properties": {
+        "formats": {
+          "type": "array",
+          "description": "Formatos solicitados (intención; no se renderiza).",
+          "default": [
+            "html"
+          ],
+          "x-agent-policy": "user",
+          "items": {
+            "type": "string",
+            "description": "Formato solicitado.",
+            "enum": [
+              "html",
+              "pdf"
+            ],
+            "maxLength": 20000,
+            "x-agent-policy": "user"
+          },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": true
+    },
+    "constraints": {
+      "type": "object",
+      "description": "Restricciones y advertencias.",
+      "x-agent-policy": "user",
+      "properties": {
+        "page_limit": {
+          "type": "integer",
+          "description": "Máximo de páginas.",
+          "minimum": 1,
+          "x-agent-policy": "user"
+        },
+        "word_limit": {
+          "type": "integer",
+          "description": "Máximo de palabras.",
+          "minimum": 1,
+          "x-agent-policy": "user"
+        },
+        "must_include": {
+          "type": "array",
+          "description": "Debe incluirse.",
+          "x-agent-policy": "user",
+          "items": {
+            "type": "string",
+            "description": "Elemento requerido.",
+            "maxLength": 20000,
+            "x-agent-policy": "user"
+          },
+          "maxItems": 1000
+        },
+        "must_avoid": {
+          "type": "array",
+          "description": "Debe evitarse.",
+          "x-agent-policy": "user",
+          "items": {
+            "type": "string",
+            "description": "Elemento a evitar.",
+            "maxLength": 20000,
+            "x-agent-policy": "user"
+          },
+          "maxItems": 1000
+        },
+        "known_gaps": {
+          "type": "array",
+          "description": "Vacíos de información conocidos.",
+          "x-agent-policy": "propose",
+          "items": {
+            "type": "string",
+            "description": "Vacío conocido.",
+            "maxLength": 20000,
+            "x-agent-policy": "propose"
+          },
+          "maxItems": 1000
+        },
+        "assumptions": {
+          "type": "array",
+          "description": "Supuestos que deben confirmarse.",
+          "x-agent-policy": "confirm",
+          "items": {
+            "type": "string",
+            "description": "Supuesto.",
+            "maxLength": 20000,
+            "x-agent-policy": "confirm"
+          },
+          "maxItems": 1000
+        }
+      },
+      "additionalProperties": true
+    },
+    "decisions": {
+      "type": "array",
+      "description": "Decisiones pendientes o resueltas.",
+      "x-agent-policy": "infer",
+      "items": {
+        "type": "object",
+        "description": "Decisión pendiente o resuelta.",
+        "x-agent-policy": "infer",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificador estable dentro del contrato.",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "path": {
+            "type": "string",
+            "description": "Ruta del campo afectado (por ejemplo, report.title).",
+            "pattern": "^[A-Za-z0-9_-]+(\\[[0-9]+\\])*(\\.[A-Za-z0-9_-]+(\\[[0-9]+\\])*)*$",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "question": {
+            "type": "string",
+            "description": "Pregunta para la persona.",
+            "maxLength": 20000,
+            "x-agent-policy": "infer"
+          },
+          "status": {
+            "type": "string",
+            "description": "Estado de la decisión.",
+            "enum": [
+              "pending",
+              "resolved"
+            ],
+            "maxLength": 20000,
+            "default": "pending",
+            "x-agent-policy": "confirm"
+          },
+          "resolution": {
+            "type": "string",
+            "description": "Resolución indicada por la persona.",
+            "maxLength": 20000,
+            "x-agent-policy": "user"
+          }
+        },
+        "required": [
+          "id",
+          "path"
+        ],
+        "additionalProperties": true
+      },
+      "maxItems": 1000
+    }
+  },
+  "required": [
+    "schema_version",
+    "report",
+    "request",
+    "sources"
+  ],
+  "additionalProperties": true
+}

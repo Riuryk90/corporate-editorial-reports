@@ -69,6 +69,21 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 
 Registro detallado (58 decisiones con alternativa elegida, condiciones y estado) en el material local de auditoría; aquí solo el resumen. **19** aprobadas, **13** aprobadas con condiciones, **11** aprobadas para prueba experimental (candidatas de implementación; ratificación visual pendiente sobre el informe completo regenerado) y **15** (Bloque 4) pendientes, sin aprobación automática. ED-01 se respondió con la alternativa B (directivas de presentación; no se modifica `report-input` v0.1). No se reabren D-4, D-5 ni D-8. VIS-06, VIS-07 y VIS-09 quedan registradas para bloques futuros; la recomendación automática de comparadores y los títulos analíticos automáticos son funciones futuras. **No autorizados:** `report-input` v0.2, cambios funcionales en FUNC-02/03, identidad visual definitiva, integración fotográfica completa, FUNC-05.7. [APROBADO] por el propietario; implementación [EXPERIMENTAL].
 
+### C.3 CONTRACT-02 (2026-12-21): evolución controlada del contrato y ratificación (CONTRACT-02-C)
+
+Autorizado por el propietario: commit local de FUNC-04-R2 y FUNC-05.6 (`64b5879`), diseño e implementación acotada de `report-input` v0.2, resolución de AUD-006 mediante relaciones semánticas explícitas y correcciones objetivas D-01…D-05. En CONTRACT-02-C el propietario **ratificó el diseño**, autorizó el commit local de CONTRACT-02 y, después, el push controlado de los dos commits pendientes (`64b5879` y el de CONTRACT-02), sin force. No se autorizó rediseño visual general ni migración obligatoria de v0.1.
+
+| ID | Decisión | Estado |
+|---|---|---|
+| CON-02-A | v0.2 = v0.1 + `derivations[].result_data_id` y `sources[].date_kind`, ambos opcionales; el vínculo vive en la derivación; **nunca** se infiere por valor, nombre, período ni proximidad. Diseño ratificado por el propietario. | [APROBADO] (diseño); implementación preliminar |
+| CON-02-B | Compatibilidad obligatoria con v0.1: se valida con sus reglas y su salida no cambia; sin migración obligatoria. | [APROBADO] |
+| CON-02-C | AUD-006 se considera resuelto **únicamente para totales vinculados explícitamente**; los totales sin vínculo son una limitación conocida. | [APROBADO] |
+| CON-02-D | La comprobación cronológica exige una fecha de emisión explícita (`issue_date_iso`) y nunca modifica las fechas de las fuentes. | [PROPUESTO] (incluida en la implementación; no mencionada de forma específica en la ratificación) |
+| CON-02-E | Capacidad futura: que la Skill identifique posibles relaciones entre datos y consulte al usuario cuando haya incertidumbre, antes de construir el contrato. **No se implementa ahora.** | [PENDIENTE] |
+| CON-02-F | La tolerancia A4 de 1 pt se mantiene como **provisional**; `PDF-A4-STRICT` sigue siendo FAIL conocido y no bloqueante. | [APROBADO] |
+| CON-02-G | Las figuras siguen pendientes de aprobación editorial humana. No se declara validación independiente ni portabilidad multiplataforma. | [PENDIENTE DE EVIDENCIA] |
+| ID-01 | Identidad corporativa configurable: próximo bloque propuesto; no diseñado ni implementado. | [PENDIENTE] |
+
 ## D. Pendientes de decisión
 
 - Motor PDF definitivo. [PENDIENTE]

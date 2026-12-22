@@ -312,18 +312,36 @@ def _claim_order(elements, order, findings):
 # ====================================================================================================
 # Derivaciones
 # ====================================================================================================
-def _evaluate(der, elements):
+def _linked_result(der, elements, v2):
+    """Dato que `result_data_id` (report-input v0.2) declara como resultado de la derivación; None si no hay vínculo válido.
+    En documentos v0.1 el campo se ignora siempre. El vínculo es explícito: nunca se infiere."""
+    if not v2:
+        return None
+    rid = der["raw"].get("result_data_id")
+    target = elements.get(rid) if isinstance(rid, str) else None
+    return target if target is not None and target["kind"] == "data" else None
+
+
+def _evaluate(der, elements, v2=False):
     """Evalúa una derivación. Devuelve el bloque `evaluation` y el hallazgo (o None)."""
-    ev, finding = _evaluate_raw(der, elements)
+    ev, finding = _evaluate_raw(der, elements, v2)
     for entry in ev["inputs"]:
         entry["unit"] = _shown(entry["unit"])
     return ev, finding
 
 
-def _evaluate_raw(der, elements):
+def _evaluate_raw(der, elements, v2=False):
     did, op, path = der["id"], der["raw"].get("op"), der["path"]
     inputs_raw = _list(der["raw"].get("inputs"))
-    declared_d = _to_decimal(der["raw"].get("declared_result"))
+    declared_raw = der["raw"].get("declared_result")
+    link = _linked_result(der, elements, v2)
+    declared_from = "declared_result" if declared_raw is not None else None
+    if link is not None:
+        if declared_raw is None:  # sin duplicar: el resultado declarado es el valor del dato vinculado
+            declared_raw, declared_from = link["raw"].get("value"), "linked_data"
+        else:
+            declared_from = "both"
+    declared_d = _to_decimal(declared_raw)
     ev = {"op": op if isinstance(op, str) else None, "inputs": [], "formula": None, "unit": None,
           "calculation_status": "NOT_CALCULABLE", "reason": None,
           "computed": None, "declared": _fmt(declared_d, MAX_PLACES) if declared_d is not None else None,
@@ -333,6 +351,8 @@ def _evaluate_raw(der, elements):
                         "internal_significant_digits": CALC_PREC,
                         "declared_decimals": _places(declared_d) if declared_d is not None else None,
                         "comparison_rounding": "ROUND_HALF_UP"}}
+    if link is not None:  # solo v0.2: claves ausentes en v0.1 (la salida de v0.1 no cambia)
+        ev["result_data_id"], ev["declared_from"] = link["id"], declared_from
     roles = OPERAND_ROLES.get(op) if isinstance(op, str) else None
     values, units, failure = [], [], None
     for pos, ref in enumerate(inputs_raw):
@@ -490,6 +510,7 @@ def analyze(doc):
 
     Es defensivo ante tipos inesperados (no lanza por el contenido). No modifica `doc`."""
     doc = doc if isinstance(doc, dict) else {}
+    v2 = doc.get("schema_version") == "0.2"
     findings = []
     elements, order = _index(doc)
     edges = _edges(elements, order, findings)
@@ -540,7 +561,7 @@ def analyze(doc):
         el = elements[eid]
         if el["kind"] != "derivation":
             continue
-        ev, finding = _evaluate(el, elements)
+        ev, finding = _evaluate(el, elements, v2)
         evaluations[eid] = ev
         if finding:
             findings.append(finding)
@@ -608,7 +629,8 @@ def analyze(doc):
     if evaluations:
         findings.append(_finding("EVL-ORDER-CONVENTION", "$.derivations"))
     findings.sort(key=_sort_key)
-    return _assemble(elements, order, edges, status, reasons, evaluations, findings, claim_topo)
+    links = _result_links(elements, order, status, evaluations, v2)
+    return _assemble(elements, order, edges, status, reasons, evaluations, findings, claim_topo, links)
 
 
 def _upstream_counts(elements, order, claim_topo):
@@ -627,7 +649,27 @@ def _upstream_counts(elements, order, claim_topo):
     return {eid: up[eid].bit_count() for eid in order}
 
 
-def _assemble(elements, order, edges, status, reasons, evaluations, findings, claim_topo):
+def _result_links(elements, order, status, evaluations, v2):
+    """Vínculos explícitos derivación → dato-resultado (solo v0.2). No intervienen en la propagación de la trazabilidad:
+    la trazabilidad y la verificación siguen separadas; el vínculo solo declara qué dato es el resultado de qué cálculo."""
+    if not v2:
+        return None
+    out = []
+    for eid in order:
+        ev = evaluations.get(eid)
+        if not ev or "result_data_id" not in ev:
+            continue
+        data = elements[ev["result_data_id"]]["raw"]
+        out.append({"derivation_id": eid, "data_id": ev["result_data_id"], "relation": "declared_result_of",
+                    "op": ev["op"], "inputs": [entry["id"] for entry in ev["inputs"]],
+                    "unit": _shown(_unit(data.get("unit"))), "period": data.get("period") if isinstance(data.get("period"), str) else None,
+                    "declared": ev["declared"], "declared_from": ev["declared_from"], "computed": ev["computed"],
+                    "calculation_status": ev["calculation_status"],
+                    "derivation_traceability_status": status[eid], "data_traceability_status": status[ev["result_data_id"]]})
+    return out
+
+
+def _assemble(elements, order, edges, status, reasons, evaluations, findings, claim_topo, links=None):
     used = {}
     for e in edges:
         used.setdefault(e["to"], []).append(e["from"])
@@ -662,6 +704,7 @@ def _assemble(elements, order, edges, status, reasons, evaluations, findings, cl
         "traceability": {"by_status": by_status, "counts_by_kind": counts_kind},
         "pending_actions": actions,
         "_calc_counts": calc_counts,
+        **({"result_links": links} if links is not None else {}),
     }
 
 
@@ -725,6 +768,8 @@ def _wrap(validation, core):
     }
     base.update({"summary": summary, "elements": elems, "relations": core["relations"], "derivations": core["derivations"],
                  "findings": findings, "traceability": core["traceability"], "pending_actions": core["pending_actions"]})
+    if "result_links" in core:
+        base["result_links"] = core["result_links"]
     return base
 
 

@@ -85,9 +85,10 @@ COMPOSITION_BASES = ("absolute", "percentage_of_total")
 # Reglas de selección de tablas (la regla aplicada consta en `content.selection.rule`)
 TABLE_RULES = {
     "TBL-BRIEF-ESSENTIAL": "Tabla breve en una sección de resumen o de recomendaciones: esencial (aparece desde «executive»).",
-    "TBL-BRIEF": "Tabla breve de valores exactos: importante (aparece desde «balanced»).",
+    "TBL-BRIEF": "Tabla breve de valores: importante (aparece desde «balanced»).",
     "TBL-LARGE": "Tabla extensa: de apoyo (aparece desde «detailed»); no se recortan filas.",
 }
+BENIGN_FIGURE_NOTES = ("CHT-NO-RELATION", "CHT-FEW-POINTS")  # la alternativa (cifras o tabla) ya está en la sección
 PERIOD_RE = re.compile(r"^\d{4}(?:-(?:Q[1-4]|\d{2}))?$")
 
 # Condición para recuperar lo omitido (por código de omisión)
@@ -162,6 +163,8 @@ CHART_WARNINGS = {
     "CHT-EVIDENCE-INSUFFICIENT": "Algún punto tiene respaldo insuficiente.",
     "CHT-ORDER-UNKNOWN": "Los períodos no tienen un formato ordenable: se conserva el orden declarado.",
     "CHT-TOTAL-DECLARED": "El total es el resultado declarado de una derivación: consúltese su estado de cálculo.",
+    "CHT-TOTAL-EXCLUDED": "Un dato declarado como la suma de otras categorías de la figura no se grafica con ellas.",
+    "CHT-TOTAL-LINK-NOT-APPLIED": "Un dato declarado como suma no pudo separarse de la figura: no todos sus componentes están en ella.",
 }
 CHART_NOT_PROPOSED = {
     "CHT-NO-UNIT": "Datos sin unidad: no se puede comparar magnitudes en un gráfico.",
@@ -173,7 +176,12 @@ CHART_NOT_PROPOSED = {
     "CHT-NO-RELATION": "Los datos no comparten unidad y período, ni forman una serie ni una composición declarada: se muestran como cifras o tabla.",
     "CHT-PARTS-INCOMPATIBLE": "Las partes no son comparables (unidades distintas o valores negativos): no se representan como composición del total.",
     "CHT-PERCENT-NOT-WHOLE": "Las partes son porcentajes pero el total declarado no es 100: no son una composición del todo.",
+    "CHT-TOTAL-ONLY": "Tras excluir el total declarado de sus componentes quedan menos de dos categorías: no se propone gráfico (los datos siguen en la tabla).",
 }
+# Advertencias de gráfico con mensaje propio de cada caso (CONTRACT-02 / AUD-006): llevan `data_ids` y se redactan sin códigos
+CALC_WORDS = {"MISMATCH": "no coincide con el recálculo de sus componentes",
+              "NOT_CALCULABLE": "no pudo recalcularse a partir de sus componentes",
+              "NOT_COMPARED": "no declara un resultado con el que compararlo"}
 
 CONTENT_TYPES = ("paragraph", "metric", "metric_group", "table", "chart_spec", "finding", "recommendation", "callout")
 PURPOSES = {"heading": "structure", "paragraph": "state_unclassified", "bullet_list": "list_limitations", "metric": "quantify",
@@ -297,6 +305,21 @@ def _meaning(direction, polarity, trace):
     return ("favorable" if good else "unfavorable"), "directive"
 
 
+def _meaning_status(direction, polarity, trace):
+    """D-04: cinco situaciones distintas, sin convertir la ausencia de polaridad en neutralidad.
+    favorable | unfavorable | neutral_declared (neutralidad expresamente declarada) | polarity_not_declared |
+    not_determined (polaridad declarada, pero dirección desconocida o cifra no trazable) | no_change (la variación es nula)."""
+    if polarity is None:
+        return "polarity_not_declared"
+    if direction == "unknown" or trace != TRACEABLE:
+        return "not_determined"
+    if polarity == "neutral":
+        return "neutral_declared"
+    if direction == "unchanged":
+        return "no_change"
+    return "favorable" if (direction == "increase") == (polarity == "higher_is_better") else "unfavorable"
+
+
 # ====================================================================================================
 # Composición
 # ====================================================================================================
@@ -321,6 +344,8 @@ class _Composition:
         self.not_proposed, self.chart_blocks = [], []
         self.rejected_logged = set()
         self.polarity = dict(directives.get("indicator_polarity", {}))
+        # vínculos explícitos derivación → dato-resultado (report-input v0.2); vacío en documentos v0.1. Nunca se infieren.
+        self.result_links = {l["data_id"]: l for l in ledger.get("result_links", [])}
 
     # ---- utilidades ------------------------------------------------------------------------------
     def add(self, code, element_id=None, **fmt):
@@ -361,6 +386,45 @@ class _Composition:
         return {"sources": [{"id": sid, "data_ids": by_source[sid], "traceability_status": self.trace(sid)}
                             for sid in self.src_by_id if sid in by_source],
                 "data_without_source": without, "source_basis": "declared_not_verified"}
+
+    def linked_totals(self, group):
+        """AUD-006 (CONTRACT-02): separa, entre las categorías comparadas, los datos declarados (vínculo explícito
+        `result_data_id`) como resultado de una suma. Devuelve (excluidos, no aplicados).
+        Se excluye solo si TODOS los componentes de la suma están en la misma figura (misma unidad y período por construcción);
+        la igualdad aritmética, el nombre («Total») o la proximidad no crean ni sustituyen el vínculo."""
+        present = {r["id"] for r in group}
+        excluded, unapplied = [], []
+        for r in group:
+            link = self.result_links.get(r["id"])
+            if not link or link["op"] != "sum":
+                continue
+            parts = link["inputs"]
+            if parts and r["id"] not in parts and all(p in present for p in parts):
+                excluded.append((r, link))
+            else:
+                unapplied.append((r, link))
+        return excluded, unapplied
+
+    def total_warnings(self, group, excluded, unapplied):
+        warns = []
+        remaining = {r["id"] for r in group}
+        for r, link in excluded:
+            cs = CALC_WORDS.get(link["calculation_status"])
+            whole = set(link["inputs"]) == remaining
+            what = ("está declarado como su suma, y mostrarlo como una categoría más duplicaría el total" if whole else
+                    "está declarado como la suma de %d de las categorías de esta figura (un total parcial o subtotal), "
+                    "y mostrarlo junto a ellas contaría esos componentes dos veces" % len(link["inputs"]))
+            msg = "«%s» no se grafica junto a sus componentes: %s. Se conserva en la tabla de datos." % (r["label"] or r["id"], what)
+            if cs:
+                msg += " El total declarado %s." % cs
+            warns.append({"code": "CHT-TOTAL-EXCLUDED", "message": msg, "data_ids": [r["id"]] + list(link["inputs"])})
+        for r, link in unapplied:
+            warns.append({"code": "CHT-TOTAL-LINK-NOT-APPLIED",
+                          "message": "«%s» está declarado como una suma, pero no todos sus componentes están en esta figura "
+                                     "(pueden ser de otro período, unidad o sección): se mantiene en el gráfico y no se pudo "
+                                     "comprobar que sea comparable con las demás categorías." % (r["label"] or r["id"]),
+                          "data_ids": [r["id"]] + list(link["inputs"])})
+        return warns
 
     # ---- perfil: síntesis y densidad ---------------------------------------------------------------
     def synthesis(self):
@@ -412,6 +476,8 @@ class _Composition:
                          "value": None if contested else _val(d), "declared": _val(d),
                          "value_status": "contested" if contested else "declared", "calculation_status": "NOT_APPLICABLE",
                          "traceability_status": e["traceability_status"], "block_ids": [], "_dec": d}
+            if did in self.result_links:
+                inds[did]["result_of"] = self.result_links[did]["derivation_id"]
         for did in self.der_by_id:
             if did in self.evals and did in self.elements:
                 inds[did] = self.derivation_indicator(did)
@@ -436,6 +502,7 @@ class _Composition:
         if trace == CONFLICTING and vs != "unconfirmed":
             value, vs = None, "contested"
         prec = ev["precision"]
+        linked = self.data_by_id.get(ev.get("result_data_id"), {}) if ev.get("result_data_id") else {}
         rec = {"id": did, "kind": "change" if op in CHANGE_OPS else "aggregate", "op": op, "unit": ev["unit"],
                "value": value, "value_status": vs, "declared": declared, "computed": computed, "calculation_status": cs,
                "reason": ev["reason"],
@@ -466,9 +533,14 @@ class _Composition:
             pol = self.polarity.get(did) or self.polarity_of(ids)
             meaning, basis = _meaning(direction, pol, trace)
             rec.update({"math_direction": direction, "direction_note": note, "contextual_meaning": meaning,
-                        "meaning_basis": basis, "polarity": pol})
+                        "meaning_basis": basis, "polarity": pol, "polarity_status": pol or "not_declared",
+                        "meaning_status": _meaning_status(direction, pol, trace)})
         else:
             rec["inputs"] = [entry["id"] for entry in ins]
+        if ev.get("result_data_id"):
+            rec["result_data_id"] = ev["result_data_id"]
+            if _text(linked.get("label")):
+                rec["label"] = _text(linked.get("label"))  # el resultado lleva el nombre del dato que lo declara
         if vs in ("unconfirmed", "contested", "not_calculable"):
             self.add("CMP-FIGURE-UNCONFIRMED", did, id=did, status=vs)
         return rec
@@ -597,7 +669,7 @@ class _Composition:
         return lims
 
     def table_block(self, sec, eligible):
-        """Tabla de valores exactos si los datos varían en más de una dimensión. La prioridad (y con ella el nivel de síntesis
+        """Tabla de valores (los íntegros del modelo; la presentación puede redondearlos) si los datos varían en más de una dimensión. La prioridad (y con ella el nivel de síntesis
         desde el que aparece) depende de la brevedad y de la relevancia de la sección; no hay ningún tipo de bloque prohibido."""
         if len(eligible) < 2:
             return None
@@ -643,7 +715,7 @@ class _Composition:
                     "data_range": {"min": lo["value"], "max": hi["value"]}}}
             return "proportional_no_axes", None
 
-        def chart(key, goal, ctype, orient, recs, order_by, direction="unknown", total=None, warns=(), comp_basis=None):
+        def chart(key, goal, ctype, orient, recs, order_by, direction="unknown", total=None, warns=(), comp_basis=None, excluded=()):
             ids = [r["id"] for r in recs]
             policy, axes = axes_of(ctype, recs)
             pol = self.polarity_of(ids)
@@ -660,10 +732,23 @@ class _Composition:
                                    "nature": r["nature"]} for r in recs],
                        "order": order_by, "total": total, "math_direction": direction if goal == "trend" else None,
                        "contextual_meaning": meaning, "meaning_basis": basis,
-                       "warnings": [{"code": c, "message": CHART_WARNINGS[c]} for c in warns],
+                       **({"polarity_status": pol or "not_declared",
+                           "meaning_status": _meaning_status(direction, pol, _state_of(r["traceability_status"] for r in recs))}
+                          if goal == "trend" else {}),
+                       "warnings": [dict(c) if isinstance(c, dict) else {"code": c, "message": CHART_WARNINGS[c]} for c in warns],
                        "tabular_alternative": self.table_content(recs)}
-            content.update(self.figure_sources(ids, total))
-            ev = ids + ([total["derivation_id"]] if total else [])
+            excluded_ids = [r["id"] for r, _ in excluded]
+            if excluded:  # el total sigue en la tabla de datos de la figura y en su trazabilidad; solo se retira del gráfico
+                content["excluded_data"] = [{"data_id": r["id"], "derivation_id": link["derivation_id"],
+                                             "reason": "declared_sum_of_plotted_categories",
+                                             "calculation_status": link["calculation_status"]} for r, link in excluded]
+                tab = self.table_content([r for r, _ in excluded])
+                for row, (r, link) in zip(tab["rows"], excluded):
+                    row["chart_role"] = "excluded_total"
+                content["tabular_alternative"]["rows"].extend(tab["rows"])
+            total_data = [total["data_id"]] if total and total.get("data_id") else []
+            content.update(self.figure_sources(ids + excluded_ids + total_data, total))
+            ev = ids + excluded_ids + total_data + ([total["derivation_id"]] if total else []) + [link["derivation_id"] for _, link in excluded]
             blk = self.block(sec, "chart_spec", key, content, "essential" if sec["role"] in EXEC_ROLES else "important", ev, [_limit("LMT-NOT-VERIFIED")])
             self.chart_blocks.append(blk["id"])
             blocks.append(blk)
@@ -704,7 +789,8 @@ class _Composition:
             composition_sets.append({p["id"] for p in parts})
             chart("sum-" + did, "composition", "proportional" if len(parts) <= 5 else "stacked_bar", "horizontal", parts,
                   {"by": "value", "direction": "descending"},
-                  total={"derivation_id": did, "value": rec["value"], "unit": rec["unit"], "calculation_status": rec["calculation_status"]},
+                  total={"derivation_id": did, "value": rec["value"], "unit": rec["unit"], "calculation_status": rec["calculation_status"],
+                         **({"data_id": rec["result_data_id"]} if rec.get("result_data_id") else {})},
                   warns=["CHT-TOTAL-DECLARED"], comp_basis=basis)
         # 2) evolución temporal: misma etiqueta y unidad en ≥3 períodos distintos
         series = {}
@@ -738,7 +824,14 @@ class _Composition:
             if r["period"]:
                 cats.setdefault((r["unit"], r["period"]), []).append(r)
         for group in cats.values():
+            excluded, unapplied = self.linked_totals(group)
+            if excluded:
+                gone = {r["id"] for r, _ in excluded}
+                group = [r for r in group if r["id"] not in gone]
             ids = [r["id"] for r in group]
+            if excluded and len(group) < 2:
+                note("CHT-TOTAL-ONLY", ids + [r["id"] for r, _ in excluded])
+                continue
             if len(group) < 2 or {r["id"] for r in group} in composition_sets:
                 continue
             labels = [el._norm_label(r["label"]) for r in group]
@@ -750,10 +843,11 @@ class _Composition:
                 group = sorted(group, key=lambda r: (-r["_dec"], el._norm_label(r["label"]), r["id"]))
                 horizontal = len(group) > CHART_MAX_VERTICAL_CATEGORIES or any(len(r["label"]) > CHART_LONG_LABEL for r in group)
                 chart("bar-" + group[0]["id"], "comparison", "bar", "horizontal" if horizontal else "vertical", group,
-                      {"by": "value", "direction": "descending"})
+                      {"by": "value", "direction": "descending"}, warns=self.total_warnings(group, excluded, unapplied),
+                      excluded=excluded)
         if len(eligible) >= 2 and not blocks and not no_unit and not any(n["section_id"] == sec["id"] for n in self.not_proposed):
             note("CHT-NO-RELATION", [r["id"] for r in eligible])
-        # 4) tabla de valores exactos cuando los datos varían en más de una dimensión
+        # 4) tabla de valores cuando los datos varían en más de una dimensión
         table = self.table_block(sec, eligible)
         if table is not None:
             blocks.append(table)
@@ -824,6 +918,9 @@ class _Composition:
                     self.placed_metrics.add(did)
                     metric_ids.append(did)
                     self.consumed_data.update(i["id"] for i in self.evals[did]["inputs"])
+                    rid = self.evals[did].get("result_data_id")
+                    if rid:  # el dato vinculado ES el resultado de esta derivación: no se repite como una cifra más
+                        self.consumed_data.add(rid)
         eligible = []
         for did in p["data_ids"]:
             rec = self.indicators.get(did)
@@ -846,21 +943,43 @@ class _Composition:
                 metric_ids = [m for m in metric_ids if not (m in covered and self.indicators[m]["kind"] == "value")]
         blocks.extend(self.metric_blocks(sec, metric_ids, essential))
         blocks.extend(visuals)
+        note = self.figure_notes_block(sec)
+        if note is not None:
+            blocks.append(note)
         if p["role"] == "sources_annexes":
             blocks.extend(self.source_blocks(sec))
         return sec
 
+    def figure_notes_block(self, sec):
+        """SEM-09 (D-02): los motivos por los que no se propuso una figura son un bloque del modelo, con texto comprensible
+        (`items`) y los códigos solo en `entries`, para que el modo auditoría los muestre y el modo lector no."""
+        entries = [n for n in self.not_proposed if n["section_id"] == sec["id"]]
+        if not entries:
+            return None
+        items, out = [], []
+        for n in entries:
+            labels = [self.indicators[i]["label"] or i if i in self.indicators else i for i in n["data_ids"]]
+            shown = ", ".join(labels[:6]) + (" y %d más" % (len(labels) - 6) if len(labels) > 6 else "")
+            items.append("%s Datos afectados: %s." % (n["message"], shown))
+            out.append({"code": n["code"], "message": n["message"], "data_ids": list(n["data_ids"]), "labels": labels})
+        priority = "supporting" if all(n["code"] in BENIGN_FIGURE_NOTES for n in entries) else "important"
+        # Sin `evidence`: la nota no afirma nada sobre los datos (no hereda su estado); los ids afectados constan en `entries`.
+        return self.block(sec, "note", "figures", {"kind": "figures_not_proposed", "items": items, "entries": out}, priority)
+
     # ---- bloques por rol -----------------------------------------------------------------------------
     def methodology_content(self):
+        reader = {1: "El contenido recibido se valida antes de componer el informe y no se modifica.",
+                  2: "La evidencia se organiza en un registro de trazabilidad: fuente, dato, derivación, afirmación."}
         steps = [
-            "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica.",
+            "El contenido se valida con el contrato report-input v%s (FUNC-02) y no se modifica." % self.ledger["contract"]["version"],
             "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación.",
             "Las derivaciones se recalculan con aritmética decimal y se comparan con el resultado declarado; el recálculo "
             "comprueba la aritmética, no la veracidad de las entradas.",
             "La composición ordena bloques con reglas deterministas; no redacta interpretaciones ni recomendaciones propias.",
             "El nivel de síntesis y la densidad son propuestas editoriales: no constan como aprobadas por el propietario.",
         ]
-        return {"steps": [{"id": "M%02d" % (i + 1), "text": t} for i, t in enumerate(steps)],
+        return {"steps": [{"id": "M%02d" % (i + 1), "text": t, **({"reader_text": reader[i + 1]} if i + 1 in reader else {})}
+                          for i, t in enumerate(steps)],
                 "calculation_conventions": self.ledger["conventions"], "evidence_verification_performed": False}
 
     def methodology_blocks(self, sec):
@@ -1049,7 +1168,8 @@ class _Composition:
             "indicators": [{"id": r["id"], "kind": r["kind"], "op": r.get("op"), "unit": r["unit"], "value": r["value"],
                             "value_status": r["value_status"], "calculation_status": r["calculation_status"],
                             "traceability_status": r["traceability_status"], "math_direction": r.get("math_direction"),
-                            "contextual_meaning": r.get("contextual_meaning"), "block_ids": r["block_ids"]}
+                            "contextual_meaning": r.get("contextual_meaning"), "block_ids": r["block_ids"],
+                            **{k: r[k] for k in ("result_of", "result_data_id") if k in r}}
                            for r in self.indicators.values()],
             "visualizations": {"proposed": [b for b in self.chart_blocks if b in shown_blocks], "not_proposed": self.not_proposed},
             "interpretations": [conclusion(c) for c in claims_in(("interpretation",))],

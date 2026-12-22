@@ -89,7 +89,7 @@ Cada bloque tiene: `id` estable (`<sección>.<tipo>.<elemento>`), `type`, `purpo
 | `bullet_list` | `list_limitations` | Limitaciones del informe |
 | `metric` | `quantify` | Una cifra (dato o derivación) |
 | `metric_group` | `compare_indicators` | Varias cifras de una sección |
-| `table` | `exact_values` | Valores exactos de datos que varían en más de una dimensión (sección 11) |
+| `table` | `exact_values` | Valores de datos que varían en más de una dimensión (sección 11) |
 | `chart_spec` | `visualize` | Propuesta de visualización (sección 11) |
 | `finding` | `state_finding` | Hecho, inferencia o interpretación respaldados o pendientes de revisión |
 | `recommendation` | `propose_action` | Recomendación recibida |
@@ -162,7 +162,7 @@ Solo se proponen visualizaciones a partir de **relaciones estructuradas** presen
 | Derivación `sum` con total declarado y consistente (`EXACT_MATCH` o `ROUNDED_MATCH`), partes no negativas | `chart_spec` de tipo `proportional` (hasta 5 partes) o `stacked_bar` |
 | Valores que varían en más de una dimensión | `table` (sección 11.2) |
 
-Cada `chart_spec` contiene objetivo comunicativo, tipo, orientación (`vertical`, `horizontal` o `not_applicable`), ids de datos, unidad, etiquetas y valores, orden, política de ejes, base de composición, dirección matemática y significado (solo en tendencias), advertencias y una alternativa tabular. Advertencias de gráfico: `CHT-MIXED-NATURE`, `CHT-EVIDENCE-INSUFFICIENT`, `CHT-ORDER-UNKNOWN`, `CHT-TOTAL-DECLARED`.
+Cada `chart_spec` contiene objetivo comunicativo, tipo, orientación (`vertical`, `horizontal` o `not_applicable`), ids de datos, unidad, etiquetas y valores, orden, política de ejes, base de composición, dirección matemática y significado (solo en tendencias), advertencias y una alternativa tabular. Advertencias de gráfico: `CHT-MIXED-NATURE`, `CHT-EVIDENCE-INSUFFICIENT`, `CHT-ORDER-UNKNOWN`, `CHT-TOTAL-DECLARED`, `CHT-TOTAL-EXCLUDED` y `CHT-TOTAL-LINK-NOT-APPLIED` (ver §11.4). Gráfico no propuesto por exclusión de un total: `CHT-TOTAL-ONLY`.
 
 Cuando falta información no se genera el gráfico y se explica (`visualizations.not_proposed`): `CHT-NO-UNIT`, `CHT-FEW-POINTS`, `CHT-DUPLICATE-PERIOD`, `CHT-DUPLICATE-LABEL`, `CHT-CONFLICTING-DATA`, `CHT-TOTAL-INCONSISTENT`, `CHT-PARTS-INCOMPATIBLE`, `CHT-PERCENT-NOT-WHOLE`, `CHT-NO-RELATION`. Con datos contradictorios o un total inconsistente nunca se grafica. Cada serie es un gráfico propio: no se combinan varias series en uno.
 
@@ -189,7 +189,7 @@ Las partes de una composición se comprueban antes de proponerla: misma unidad, 
 
 ### 11.2 Selección de tablas (FUNC-04-R1)
 
-Una tabla de valores exactos se propone cuando los datos de una sección varían en **más de una dimensión** (`label`, `period`, `unit`) y al menos dos filas tienen valor presentable; los valores contradictorios aparecen como `null` con su estado de evidencia, y sus limitaciones (`LMT-FIGURE-INSUFFICIENT`, `LMT-FIGURE-CONFLICT`, `LMT-NATURE`, `LMT-NOT-VERIFIED`) acompañan al bloque en cualquier nivel. El bloque registra en `content.selection` los criterios aplicados: regla, número de filas y columnas, dimensiones que varían, si las unidades son comparables, si es breve, rol de la sección y filas con límites de evidencia. La **prioridad** (y con ella el nivel de síntesis desde el que aparece) depende de la relevancia y del tamaño:
+Una tabla de valores se propone cuando los datos de una sección varían en **más de una dimensión** (`label`, `period`, `unit`) y al menos dos filas tienen valor presentable; los valores contradictorios aparecen como `null` con su estado de evidencia, y sus limitaciones (`LMT-FIGURE-INSUFFICIENT`, `LMT-FIGURE-CONFLICT`, `LMT-NATURE`, `LMT-NOT-VERIFIED`) acompañan al bloque en cualquier nivel. El bloque registra en `content.selection` los criterios aplicados: regla, número de filas y columnas, dimensiones que varían, si las unidades son comparables, si es breve, rol de la sección y filas con límites de evidencia. La **prioridad** (y con ella el nivel de síntesis desde el que aparece) depende de la relevancia y del tamaño:
 
 | Regla (`selection.rule`) | Condición | Prioridad / aparece desde |
 |---|---|---|
@@ -210,6 +210,23 @@ Cada `chart_spec` lleva tres campos **aditivos** (el modelo sigue siendo `report
 | `source_basis` | Siempre `declared_not_verified`: una fuente declarada **no** verifica la figura. La limitación `LMT-NOT-VERIFIED` se conserva. |
 
 **Totales y componentes.** El compositor excluye un total de los puntos de un gráfico solo cuando el modelo lo demuestra: una derivación `sum` citada produce una composición cuyos puntos son únicamente las partes y el total va aparte en `total`. Un dato llamado «Total» cuyo valor coincide con la suma **no** se trata como total: el contrato v0.1 no enlaza un dato con el resultado de una derivación y no se infiere por nombre ni por coincidencia numérica. Cerrar ese caso (AUD-006) exige un enlace explícito en el contrato (p. ej. un campo que relacione la derivación con su dato resultado), que no existe en v0.1 y queda como propuesta documentada.
+
+### 11.4 Totales vinculados (AUD-006), notas de figuras (SEM-09) y lectura de la polaridad (CONTRACT-02)
+
+**Totales vinculados.** Con un documento `report-input` v0.2, un dato que es el resultado declarado de una derivación `sum` (`derivations[].result_data_id`) deja de ser tratado como «una categoría más»:
+
+- En un gráfico de comparación por categorías, el total vinculado **se excluye de las barras** solo si todas las entradas de la suma están presentes en el mismo grupo (misma sección, unidad y período) y el total no es una de ellas. El mensaje (`CHT-TOTAL-EXCLUDED`) distingue total completo de subtotal/total parcial y, si el recálculo no coincide (`MISMATCH`), lo dice en lenguaje comprensible.
+- El total **no desaparece**: permanece en la alternativa tabular (fila marcada `chart_role: "excluded_total"`), en `content.excluded_data` (`data_id`, `derivation_id`, motivo `declared_sum_of_plotted_categories`, `calculation_status`), en la evidencia y en las fuentes de la figura.
+- Si el vínculo existe pero los componentes no están todos en la figura: `CHT-TOTAL-LINK-NOT-APPLIED` y el total se conserva. Si tras excluirlo quedan menos de dos categorías: no se propone el gráfico (`CHT-TOTAL-ONLY`).
+- En gráficos de composición (suma citada) el total vinculado aporta `total.data_id`.
+- **Sin vínculo no hay inferencia:** nunca se deduce un total por igualdad numérica, nombre («Total»), período ni proximidad. Un total sin vincular se sigue graficando como antes (limitación conocida, aceptada por el propietario: AUD-006 se considera resuelto únicamente para totales vinculados explícitamente).
+- Solo la operación `sum` se trata como total. El vínculo **no** altera la propagación de trazabilidad ni la verificación (trazable ≠ verificado).
+
+**Notas de figuras no propuestas (SEM-09).** Cada motivo de `visualizations.not_proposed` se publica como un bloque `note` (`content.kind: "figures_not_proposed"`; `items` en texto comprensible, `entries` con código, ids y etiquetas). El bloque no hereda el estado de evidencia de los datos que menciona. Prioridad `supporting` si todos los motivos son benignos (`CHT-NO-RELATION`, `CHT-FEW-POINTS`) y `important` en otro caso. El modo lector muestra el texto sin códigos; el modo auditoría añade códigos e ids.
+
+**Polaridad.** Cada indicador de cambio expone, además de `contextual_meaning`, dos campos aditivos: `polarity_status` (`higher_is_better`, `lower_is_better`, `neutral`, `not_declared`) y `meaning_status` (`favorable`, `unfavorable`, `neutral_declared`, `polarity_not_declared`, `not_determined`, `no_change`). La ausencia de polaridad **no** equivale a neutralidad: se muestra «Polaridad no declarada: no se califica como favorable ni desfavorable»; la neutralidad solo aparece si fue declarada expresamente.
+
+**Texto para el lector.** Los pasos de metodología llevan `reader_text` aditivo (sin nombres de herramientas ni de campos internos); `text` conserva la redacción técnica para el modo auditoría.
 
 ## 12. Preparación para entrega
 

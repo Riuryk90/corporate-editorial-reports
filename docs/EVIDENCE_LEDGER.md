@@ -128,6 +128,10 @@ No se comparan los textos de las afirmaciones entre sí.
 
 Objeto JSON determinista (sin fechas ni aleatoriedad; sin `float`): `engine`, `contract`, `status` (`ok` o `input_invalid`), `conventions` (orden de operandos y redondeo), `input_validation` (estructura, `delivery_readiness` copiada del validador con `approved: false`, y los errores si la entrada es inválida), `summary`, `elements`, `relations`, `derivations` (operandos con `role`, valor y unidad acotados, fórmula, `calculation_status`, `computed`, `declared`, `precision`, diferencias), `findings`, `traceability` (`by_status`, `counts_by_kind`) y `pending_actions` (los hallazgos con acción requerida). `summary` trae `by_traceability_status`, `by_calculation_status` y `evidence_verification` (siempre `performed: false`). Con entrada inválida: sin elementos ni cálculos y un único hallazgo `EVL-INPUT-INVALID`.
 
+### Vínculos de resultado (`result_links`, CONTRACT-02) **[EXPERIMENTAL]**
+
+Solo para entradas v0.2: el libro añade `result_links` (lista determinista con `derivation_id`, `data_id`, `operation`, `unit`, `period`, `inputs`, valor declarado, valor recalculado, `declared_from` — `linked_data`, `declared_result` o `both` —, `calculation_status` y estado de trazabilidad del dato). Si `declared_result` falta, el valor declarado es el del dato vinculado. El vínculo **no** entra en la propagación de trazabilidad (la lista es separada) y con entradas v0.1 el resultado del libro es idéntico al anterior.
+
 ## 7. Hallazgos
 
 Misma forma que en FUNC-02 (`code`, `severity`, `path`, `message`, `action_required`) más `element_id`. Orden: severidad, `path`, `code`, `message`.

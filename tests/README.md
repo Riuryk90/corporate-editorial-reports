@@ -39,7 +39,7 @@ Desde FUNC-04-R1 también: política de ejes por tipo de gráfico (barras y barr
 
 ## Pruebas de FUNC-05 (maquetación y PDF) **[PROPUESTO]** · preliminar
 
-Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **686 pruebas** (413 de FUNC-02/03/04 y 273 de FUNC-05, incluidas las de FUNC-05.6).
+Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **778 pruebas**: 686 de la línea base (413 de FUNC-02/03/04 y 273 de FUNC-05, incluidas las de FUNC-05.6) y 92 nuevas de CONTRACT-02 y las correcciones D-01…D-05 (cifra por archivo en la tabla inferior; algunas pruebas de los archivos existentes se ajustaron).
 
 | Archivo | Pruebas | Qué cubre |
 |---|---|---|
@@ -59,3 +59,13 @@ Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), co
 - Verificado solo con Python 3.12.3, Edge 159 y Windows 11; otras versiones y sistemas: **NOT TESTED**.
 
 No añadir implementaciones funcionales definitivas sin autorización del propietario.
+
+## Pruebas de CONTRACT-02 y correcciones D-01…D-05 **[EXPERIMENTAL]**
+
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `test_contract_v02.py` | 43 | Validador v0.1/v0.2 (códigos `LNK-*`, `CTR-FIELD-FROM-V02`), libro (`result_links`, v0.1 sin cambios), AUD-006 (total vinculado, sin vínculo, vínculo inválido, coincidencia numérica accidental, total parcial, subtotales, derivaciones encadenadas, períodos y unidades distintos, categorías duplicadas, componentes en secciones distintas, `MISMATCH`, histórico v0.1) y la salida v0.2 byte a byte. |
+| `test_date_check.py` | 16 | Comprobación cronológica (D-01): acceso, publicación, cobertura, proyección, ambigüedad v0.1, sin fecha de emisión explícita. |
+| `test_corrections.py` | 32 | Modo lector sin códigos ni ids (D-02), notas de figuras (SEM-09), tablas sin «exactos» y aviso de redondeo (D-03), estados de polaridad (D-04) y escenario numérico/símbolos (D-05). |
+
+Los controles negativos por mutación (19 mutaciones, todas detectadas) están en `experiments/contract-02/` (local, fuera de Git).

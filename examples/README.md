@@ -55,3 +55,13 @@ Copy-Item salida/html/report.html examples/synthetic-extended-report.html
 `build-report.json` también se escribe en `salida/html`, pero no se versiona. No se versiona ningún PDF: Chromium incluye la fecha de creación, así que el PDF no es idéntico byte a byte; se genera con `tools/pdf_build.py` (ver `tools/README.md`). Todo es ficticio.
 
 No añadir implementaciones funcionales definitivas sin autorización del propietario.
+
+## Ejemplos de CONTRACT-02 **[EXPERIMENTAL]**
+
+| Archivo | Contenido |
+|---|---|
+| `synthetic-editorial-extended-input-v02.json` | El escenario integral en `report-input` v0.2: dato `M-TOT` («Ingresos totales por segmento», 92,0 MUSD) vinculado a `T-01` con `result_data_id` (sin `declared_result`) y fechas de fuente tipadas (`date_kind: publication`) anteriores a la emisión. El original v0.1 no se modifica. |
+| `synthetic-editorial-extended-output-v02.json` | Salida de FUNC-04 para ese documento (una prueba la compara byte a byte). |
+| `synthetic-numeric-cases-input.json`, `synthetic-numeric-cases-directives.json` | Escenario sintético de cifras cercanas a cero, cero exacto, niveles negativos, precisiones distintas y símbolos (v0.1). |
+
+Regenerar la salida v0.2: `python -I -B -X utf8 tools/editorial_composer.py --directives examples/synthetic-editorial-extended-directives.json examples/synthetic-editorial-extended-input-v02.json > examples/synthetic-editorial-extended-output-v02.json`.

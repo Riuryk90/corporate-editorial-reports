@@ -305,7 +305,7 @@ def check_neutral(html, sem):
             for m in b["content"]["members"]:
                 if m.get("kind") == "change" and m.get("meaning_basis") != "directive":
                     text = cards[m["id"]].text.lower()
-                    if "favorable" in text:
+                    if "lectura favorable" in text or "lectura desfavorable" in text:
                         bad.append(f"{m['id']}: lectura sin polaridad declarada")
     return bad
 
@@ -484,8 +484,10 @@ class Acceptance(unittest.TestCase):
     def test_a07_sin_polaridad_la_lectura_es_neutra(self):
         doc = parse(EXT_HTML)
         v05 = next(n for n in doc.nodes if n.attrs.get("data-member-id") == "V-05")
-        self.assertIn("Lectura neutra", v05.text)
-        self.assertNotIn("favorable", v05.text.lower())
+        self.assertIn("Polaridad no declarada", v05.text)  # D-04: no es neutralidad
+        self.assertNotIn("Neutralidad declarada", v05.text)
+        self.assertNotIn("lectura favorable", v05.text.lower())
+        self.assertNotIn("lectura desfavorable", v05.text.lower())
         v01 = next(n for n in doc.nodes if n.attrs.get("data-member-id") == "V-01")
         self.assertIn("Lectura favorable", v01.text)
         v02 = next(n for n in doc.nodes if n.attrs.get("data-member-id") == "V-02")
@@ -798,15 +800,16 @@ class NegativeControls(unittest.TestCase):
         doc = parse(EXT_HTML)
         v05 = next(n for n in doc.nodes if n.attrs.get("data-member-id") == "V-05")
         self.assertEqual(check_neutral(EXT_HTML, EXT), [])
-        mutated = EXT_HTML.replace("Lectura neutra (sin polaridad declarada)", "Lectura favorable (polaridad declarada)")
-        self.assertIn("Lectura neutra", v05.text)
+        mutated = EXT_HTML.replace("Polaridad no declarada: no se califica como favorable ni desfavorable", "Lectura favorable (polaridad declarada)")
+        self.assertIn("Polaridad no declarada", v05.text)
         self.assertDetected("A-07 neutral", mutated)
 
     def test_nc_polaridad_declarada_si_se_muestra(self):
         sem = copy.deepcopy(EXT)
         member = next(m for s in sem["sections"] for b in s["blocks"] if b["type"] == "metric_group"
                       for m in b["content"]["members"] if m["id"] == "V-05")
-        member.update({"polarity": "higher_is_better", "contextual_meaning": "favorable", "meaning_basis": "directive"})
+        member.update({"polarity": "higher_is_better", "contextual_meaning": "favorable", "meaning_basis": "directive",
+                       "polarity_status": "higher_is_better", "meaning_status": "favorable"})
         html, plan = render(sem)
         card = next(n for n in parse(html).nodes if n.attrs.get("data-member-id") == "V-05")
         self.assertIn("Lectura favorable", card.text)

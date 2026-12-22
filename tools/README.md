@@ -114,3 +114,7 @@ python -I -B -X utf8 tools/pdf_build.py salida/html/report.html --plan salida/ht
 - **Alcance:** los textos fijos están solo en español; las figuras del escenario sintético no enlazan una fuente concreta porque el modelo no la entrega.
 
 No añadir implementaciones funcionales definitivas sin autorización del propietario.
+
+## `date_check.py` y fechas de emisión — **CONTRACT-02 [EXPERIMENTAL]**
+
+`date_check.py` (`check_dates(doc, issue_date)`) compara las fechas de las fuentes con la **fecha de emisión explícita** de la presentación (`issue_date_iso`, AAAA-MM-DD; `issue_date` es solo el texto mostrado y se usa para la comprobación únicamente si ya tiene formato AAAA-MM-DD). Nunca usa la fecha de compilación ni modifica las fechas de las fuentes. Códigos: `DAT-ACCESS-AFTER-ISSUE` y `DAT-PUBLICATION-AFTER-ISSUE` (WARNING), `DAT-DATE-AMBIGUOUS` (WARNING: documento v0.1, fecha sin tipo o de tipo `other` posterior a la emisión), `DAT-COVERAGE-AFTER-ISSUE` y `DAT-PERIOD-AFTER-ISSUE` (INFO); una proyección posterior a la emisión no es hallazgo. `report_build.py` incluye `date_checks` (`N/A`, `PASS`, `INFO`, `WARNINGS`) en `build-report.json` y, con `--strict`, un `WARNINGS` falla. Sin fecha de emisión explícita el resultado es `N/A`.

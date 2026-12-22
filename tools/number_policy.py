@@ -16,6 +16,7 @@ Los valores de `DEFAULT_DECIMALS` son una **configuración inicial revisable**, 
 
 from __future__ import annotations
 
+import datetime
 import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -41,7 +42,7 @@ DEFAULT_DECIMALS = {
 }
 FAMILIES = tuple(DEFAULT_DECIMALS)
 MODES = ("reader", "audit")
-PRESENTATION_KEYS = ("presentation_version", "mode", "decimals", "unit_families", "issue_date", "version", "footer_text")
+PRESENTATION_KEYS = ("presentation_version", "mode", "decimals", "unit_families", "issue_date", "issue_date_iso", "version", "footer_text")
 MAX_TEXT = 120
 MAX_ENTRIES = 200
 
@@ -94,8 +95,9 @@ class Presentation:
     """Configuración de presentación (inmutable salvo los registros de avisos que llena el render)."""
 
     def __init__(self, mode="reader", by_unit=None, by_metric=None, unit_families=None, issue_date=None, version=None,
-                 footer_text=None, warnings=None):
+                 footer_text=None, warnings=None, issue_date_iso=None):
         self.mode = mode
+        self.issue_date_iso = issue_date_iso  # AAAA-MM-DD para la comprobación cronológica (D-01); `issue_date` es el texto mostrado
         self.by_unit = dict(by_unit or {})
         self.by_metric = dict(by_metric or {})
         self.unit_families = dict(unit_families or {})
@@ -132,6 +134,11 @@ class Presentation:
                     r = 0
             best = max(best, r)
         return best
+
+    def chronology_date(self):
+        """Fecha de emisión para comparar con las fuentes: la ISO explícita o, si no hay, `issue_date` (que date_check
+        solo acepta en formato AAAA-MM-DD). Nunca la fecha de compilación."""
+        return self.issue_date_iso or self.issue_date
 
     def summary(self):
         return {"mode": self.mode, "issue_date": self.issue_date, "version": self.version,
@@ -175,9 +182,17 @@ def parse_presentation(obj):
         if not isinstance(v, str) or not v.strip() or len(v) > MAX_TEXT or any(ord(ch) < 32 for ch in v):
             raise PolicyError(f"`{key}` debe ser un texto no vacío de hasta {MAX_TEXT} caracteres, sin saltos de línea")
         texts[key] = v.strip()
+    iso = obj.get("issue_date_iso")
+    if iso is not None:
+        if not isinstance(iso, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso):
+            raise PolicyError("`issue_date_iso` debe ser una fecha AAAA-MM-DD")
+        try:
+            datetime.date.fromisoformat(iso)
+        except ValueError:
+            raise PolicyError("`issue_date_iso` no es una fecha válida") from None
     return Presentation(mode=mode, by_unit=out["by_unit"], by_metric=out["by_metric"], unit_families=fams,
                         issue_date=texts["issue_date"], version=texts["version"], footer_text=texts["footer_text"],
-                        warnings=warnings)
+                        warnings=warnings, issue_date_iso=iso)
 
 
 # ---------------------------------------------------------------------------------------------- formato
@@ -249,6 +264,23 @@ def note_decimals(declared, computed, base) -> int:
     while n < 10:
         q = Decimal(1).scaleb(-n)
         if d.quantize(q, rounding=ROUND_HALF_UP) != c.quantize(q, rounding=ROUND_HALF_UP):
+            break
+        n += 1
+    return n
+
+
+def distinguishing_decimals(first, second, base) -> int:
+    """Decimales para comparar dos cifras (base y actual): al menos `base` y, solo si hace falta, los necesarios para que el
+    redondeo no las muestre iguales cuando son distintas (D-05). Nunca supera los decimales declarados de ambas."""
+    try:
+        a, b = Decimal(str(first)), Decimal(str(second))
+        cap = max(nf.decimals_of(first), nf.decimals_of(second))
+    except (nf.NumberFormatError, InvalidOperation):
+        return base
+    n = base
+    while a != b and n < cap:
+        q = Decimal(1).scaleb(-n)
+        if a.quantize(q, rounding=ROUND_HALF_UP) != b.quantize(q, rounding=ROUND_HALF_UP):
             break
         n += 1
     return n

@@ -1,0 +1,13 @@
+{
+  "directives_version": "0.1",
+  "synthesis_level": "detailed",
+  "density": "balanced",
+  "indicator_polarity": {
+    "V-A": "higher_is_better",
+    "V-B": "lower_is_better",
+    "V-C": "neutral",
+    "V-F": "higher_is_better",
+    "V-G": "lower_is_better",
+    "V-H": "higher_is_better"
+  }
+}

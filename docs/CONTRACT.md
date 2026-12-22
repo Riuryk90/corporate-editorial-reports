@@ -149,3 +149,30 @@ python -I -B -X utf8 -m unittest discover -s tests -v
 ```
 
 Contenido bajo revisión: FUNC-02 no ha sido aprobado ni versionado por el propietario.
+
+## 12. Versión 0.2 (CONTRACT-02)
+
+**Estado:** diseño **[APROBADO]** por el propietario (CONTRACT-02-C, 2026-12-21), incluidos los campos opcionales `derivations[].result_data_id` y `sources[].date_kind`, la compatibilidad obligatoria con v0.1 y la prohibición de inferir relaciones. La implementación es preliminar, sin validación independiente. Probado solo con Python 3.12.3 en Windows 11.
+
+`report-input` v0.2 es una extensión **aditiva y opcional** de v0.1. Un documento v0.1 sigue siendo válido, se valida con las reglas de v0.1 y su salida del validador y del libro de evidencia es idéntica byte a byte a la de antes (comprobado, ver `experiments/contract-02/COMPATIBILITY-REPORT.md`). No hay migración obligatoria ni reinterpretación silenciosa: la versión declarada en `schema_version` decide la especificación (`0.1` o `0.2`; cualquier otra: `STR-VERSION`).
+
+| Campo nuevo | Dónde | Significado |
+|---|---|---|
+| `result_data_id` | `derivations[]` | Id del dato (`data[]`) que es el **resultado declarado** de la derivación. Único por dato. El vínculo vive en la derivación, no en el dato. |
+| `date_kind` | `sources[]` | Qué significa `date`: `publication`, `coverage_end`, `projection` u `other` (comprobación cronológica, `tools/date_check.py`). |
+
+Si `declared_result` falta, el valor declarado es el del dato vinculado. Si ambos existen deben coincidir (`LNK-RESULT-VALUE`).
+
+| Código | Severidad | Condición |
+|---|---|---|
+| `LNK-RESULT-SELF` | ERROR | El dato vinculado es una entrada de la propia derivación. |
+| `LNK-RESULT-DUPLICATE` | ERROR | El mismo dato es resultado de dos derivaciones. |
+| `LNK-RESULT-ROLE` / `LNK-RESULT-NOT-NUMERIC` | ERROR | El dato no es un indicador numérico. |
+| `LNK-RESULT-UNIT` | ERROR | Unidad del dato distinta a la de las entradas (`sum`, `mean`, `delta`). |
+| `LNK-RESULT-VALUE` | ERROR | `declared_result` distinto del valor del dato. |
+| `LNK-RESULT-CYCLE` | ERROR | El resultado de una derivación es entrada de otra que lo produce (ciclo). |
+| `LNK-RESULT-PERIOD` | WARNING | Período del dato distinto al de las entradas. |
+| `REF-BROKEN`, `REF-KIND` | ERROR | El id no existe o no es un dato. |
+| `CTR-FIELD-FROM-V02` | WARNING | Campo v0.2 en un documento v0.1: se ignora. |
+
+Los vínculos **nunca** se infieren (ni por valor numérico, ni por nombre, período o proximidad). El esquema `schemas/report-input-v0.2.schema.json` se genera desde la misma especificación (`validate_input.schema_text("0.2")`); una prueba falla si el archivo se desincroniza. `--print-schema` imprime el de v0.1. `report-semantic` sigue en v0.1 (solo campos aditivos). Un vínculo válido **no** verifica la fuente ni el cálculo: trazabilidad ≠ verificación.

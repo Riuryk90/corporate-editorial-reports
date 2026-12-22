@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import copy
 import os
 import re
 import sys
@@ -42,6 +43,8 @@ VALIDATOR_NAME = "report-input-validator"
 VALIDATOR_VERSION = "0.1.0"
 CONTRACT_NAME = "report-input"
 CONTRACT_VERSION = "0.1"
+CONTRACT_VERSION_V02 = "0.2"  # CONTRACT-02: extensión compatible; v0.1 sigue siendo válido y no se migra
+SUPPORTED_VERSIONS = (CONTRACT_VERSION, CONTRACT_VERSION_V02)
 
 # --- Límites (defensa contra entradas hostiles o desmesuradas) -------------------------------
 MAX_BYTES = 1024 * 1024
@@ -60,6 +63,7 @@ ENUM_DATA_KIND = ("measured", "estimated", "forecast", "derived", "unknown")
 ENUM_DATA_ROLE = ("indicator", "date", "version", "identifier", "ordinal", "reference", "other")
 ENUM_CLAIM_TYPE = ("fact", "inference", "interpretation", "recommendation", "unknown")
 ENUM_REVIEW_STATUS = ("pending", "confirmed", "rejected")
+ENUM_DATE_KIND = ("publication", "coverage_end", "projection", "other")  # solo v0.2
 ENUM_DERIVATION_OP = ("delta", "delta_pp", "pct_change", "sum", "ratio", "mean", "other")
 ENUM_SECTION_ROLE = (
     "cover", "executive_summary", "context", "findings", "analysis", "implications",
@@ -103,7 +107,8 @@ CATALOG = {
     "STR-VALUE": ("ERROR", True, "El valor no es admisible: {detail}."),
     "STR-NUMBER": ("ERROR", True, "El número no es finito (NaN o infinito)."),
     "STR-VERSION": ("ERROR", True, "Versión de contrato no admitida; se esperaba «{expected}»."),
-    "STR-UNKNOWN-FIELD": ("WARNING", False, "Campo no reconocido por el contrato v0.1: «{field}» (se ignora)."),
+    "CTR-FIELD-FROM-V02": ("WARNING", False, "El campo «{field}» pertenece a report-input v0.2 y este documento declara v0.1: se ignora (no se reinterpreta el documento)."),
+    "STR-UNKNOWN-FIELD": ("WARNING", False, "Campo no reconocido por el contrato v{version}: «{field}» (se ignora)."),
     # Límites
     "LIM-SIZE": ("ERROR", True, "La entrada supera el tamaño máximo admitido ({max} bytes)."),
     "LIM-DEPTH": ("ERROR", True, "La entrada supera la profundidad máxima de anidamiento ({max})."),
@@ -119,6 +124,14 @@ CATALOG = {
     "COH-CONFIDENTIALITY": ("WARNING", True, "La fuente «{id}» es más sensible ({src}) que la confidencialidad declarada del informe ({rep})."),
     "COH-DERIVATION-ARITY": ("WARNING", True, "La derivación «{id}» ({op}) declara {n} entrada(s); se esperaban {expected}."),
     "COH-UNIT-MISMATCH": ("WARNING", True, "La derivación «{id}» combina datos con unidades distintas."),
+    "LNK-RESULT-SELF": ("ERROR", True, "La derivación «{id}» declara como resultado «{data}», que es una de sus propias entradas."),
+    "LNK-RESULT-DUPLICATE": ("ERROR", True, "El dato «{data}» ya es el resultado de la derivación «{first}»; no puede serlo también de «{id}»."),
+    "LNK-RESULT-ROLE": ("ERROR", True, "El dato «{data}», resultado de la derivación «{id}», no es un indicador (rol «{role}»)."),
+    "LNK-RESULT-NOT-NUMERIC": ("ERROR", True, "El dato «{data}», resultado de la derivación «{id}», no tiene un valor numérico."),
+    "LNK-RESULT-UNIT": ("ERROR", True, "La unidad del resultado «{data}» ({unit}) no coincide con la de las entradas de la derivación «{id}» ({inputs})."),
+    "LNK-RESULT-VALUE": ("ERROR", True, "La derivación «{id}» declara dos resultados distintos: declared_result ({declared}) y el valor del dato «{data}» ({value})."),
+    "LNK-RESULT-CYCLE": ("ERROR", True, "La derivación «{id}» forma un ciclo: su resultado alimenta, directa o indirectamente, sus propias entradas."),
+    "LNK-RESULT-PERIOD": ("WARNING", False, "El período del resultado «{data}» ({period}) difiere del de alguna entrada de la derivación «{id}»; no se infiere que sean comparables."),
     "COH-DENIED-SOURCE": ("WARNING", True, "El elemento «{id}» procede de una fuente con el análisis interno denegado."),
     # Advertencias y decisiones pendientes
     "CTR-CONFIDENTIALITY-MISSING": ("WARNING", True, "No se declaró la confidencialidad del informe; debe confirmarla una persona."),
@@ -227,6 +240,7 @@ SOURCE_SPEC = _obj({
     "usage_basis": _str("confirm", "Base de uso (contrato, consentimiento, licencia, titularidad…)."),
     "sensitivity": _str("confirm", "Sensibilidad de la fuente.", enum=ENUM_SENSITIVITY, default="unknown"),
 }, "user", "Fuente disponible.", required=("id", "locator"))
+SOURCE_SPEC["future"] = ("date_kind",)
 
 DATA_SPEC = _obj({
     "id": _id(),
@@ -253,6 +267,7 @@ DERIVATION_SPEC = _obj({
     "inputs": _arr(_ref("Identificador de un dato."), "propose", "Datos de entrada.", min_items=1),
     "declared_result": {"type": "number", "policy": "propose", "description": "Resultado declarado (no se verifica)."},
 }, "propose", "Derivación o cálculo declarado.", required=("id", "op", "inputs"))
+DERIVATION_SPEC["future"] = ("result_data_id",)
 
 CLAIM_SPEC = _obj({
     "id": _id(),
@@ -355,6 +370,34 @@ def _build_field_policy():
 FIELD_POLICY = _build_field_policy()
 
 
+def _build_root_spec_v02():
+    """Especificación de report-input v0.2: la de v0.1 más dos campos opcionales (extensión aditiva y compatible)."""
+    spec = copy.deepcopy(ROOT_SPEC)
+    spec["description"] = "Contrato de entrada report-input v0.2 (extensión compatible de v0.1)."
+    spec["properties"]["schema_version"] = _str("infer", "Versión del contrato.", const=CONTRACT_VERSION_V02, const_code="STR-VERSION")
+    der = spec["properties"]["derivations"]["items"]
+    der.pop("future", None)
+    der["properties"]["result_data_id"] = _ref(
+        "Dato (data[].id) que es el resultado declarado de esta derivación. Vínculo explícito y verificable; "
+        "nunca se infiere por valor, nombre ni período.")
+    src = spec["properties"]["sources"]["items"]
+    src.pop("future", None)
+    src["properties"]["date_kind"] = _str(
+        "propose", "Qué significa «date»: publicación, fin del período cubierto, proyección u otro.", enum=ENUM_DATE_KIND)
+    return spec
+
+
+ROOT_SPEC_V02 = _build_root_spec_v02()
+
+
+def _spec_for(version):
+    return ROOT_SPEC_V02 if version == CONTRACT_VERSION_V02 else ROOT_SPEC
+
+
+FIELD_POLICY_V02 = {}
+_collect_policy(ROOT_SPEC_V02, "", FIELD_POLICY_V02)
+
+
 def _to_schema(spec):
     t = spec["type"]
     d = {"type": list(t) if isinstance(t, (list, tuple)) else t}
@@ -394,18 +437,18 @@ def _to_schema(spec):
     return d
 
 
-def build_json_schema():
+def build_json_schema(version=CONTRACT_VERSION):
     """Esquema JSON (borrador 2020-12) generado desde la especificación única de este módulo."""
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "urn:corporate-editorial-reports:schema:report-input:" + CONTRACT_VERSION,
-        "title": "report-input v0.1 (preliminar)",
+        "$id": "urn:corporate-editorial-reports:schema:report-input:" + version,
+        "title": "report-input v%s (preliminar)" % version,
         "description": (
             "Contrato de entrada ligero e independiente del motor de renderizado. "
             "Representación interna que el agente construye progresivamente a partir de documentos "
             "y de una instrucción natural. El identificador de «$schema» no se descarga ni se consulta."
         ),
-        "x-contract-version": CONTRACT_VERSION,
+        "x-contract-version": version,
         "x-agent-policy-levels": dict(POLICY_LEVELS),
         "x-checked-by-schema": [
             "tipos, campos obligatorios, enumeraciones, patrones y formatos de fecha",
@@ -421,12 +464,12 @@ def build_json_schema():
             "capacidades de salida y estado de preparación para entrega",
         ],
     }
-    schema.update(_to_schema(ROOT_SPEC))
+    schema.update(_to_schema(_spec_for(version)))
     return schema
 
 
-def schema_text():
-    return json.dumps(build_json_schema(), indent=2, ensure_ascii=False) + "\n"
+def schema_text(version=CONTRACT_VERSION):
+    return json.dumps(build_json_schema(version), indent=2, ensure_ascii=False) + "\n"
 
 
 # --- Utilidades ------------------------------------------------------------------------------
@@ -565,7 +608,7 @@ def _check_limits(doc):
     return out
 
 
-def _check_node(value, spec, segs, out):
+def _check_node(value, spec, segs, out, version=CONTRACT_VERSION):
     types = [spec["type"]] if isinstance(spec["type"], str) else list(spec["type"])
     if not any(_type_ok(value, t) for t in types):
         expected = " o ".join(TYPE_ES[t] for t in types)
@@ -604,16 +647,19 @@ def _check_node(value, spec, segs, out):
         for key in sorted(value, key=_keystr):
             child = segs + (_keystr(key),)
             if key in props:
-                _check_node(value[key], props[key], child, out)
+                _check_node(value[key], props[key], child, out, version)
             elif add is not None:
-                _check_node(value[key], add, child, out)
+                _check_node(value[key], add, child, out, version)
             else:
-                out.append(_finding("STR-UNKNOWN-FIELD", child, field=_safe(key)))
+                if key in spec.get("future", ()):
+                    out.append(_finding("CTR-FIELD-FROM-V02", child, field=_safe(key)))
+                else:
+                    out.append(_finding("STR-UNKNOWN-FIELD", child, field=_safe(key), version=version))
     elif isinstance(value, list):
         if "min_items" in spec and len(value) < spec["min_items"]:
             out.append(_finding("STR-VALUE", segs, detail="debe tener al menos %d elemento(s)" % spec["min_items"]))
         for i, item in enumerate(value):
-            _check_node(item, spec["items"], segs + (i,), out)
+            _check_node(item, spec["items"], segs + (i,), out, version)
 
 
 # --- Capa 2: referencias ---------------------------------------------------------------------
@@ -649,8 +695,11 @@ def _collect_ids(doc, out):
     return ids
 
 
-def _check_references(doc, ids, out):
-    for coll, field, is_list, expected in REF_FIELDS:
+REF_FIELDS_V02 = REF_FIELDS + (("derivations", "result_data_id", False, "data"),)
+
+
+def _check_references(doc, ids, out, fields=REF_FIELDS):
+    for coll, field, is_list, expected in fields:
         for i, item in enumerate(_list(doc.get(coll))):
             if not isinstance(item, dict) or field not in item:
                 continue
@@ -724,6 +773,86 @@ def _check_coherence(doc, ids, out):
             src = sources.get(sid) if isinstance(sid, str) else None
             if src is not None and _g(_g(src, "permissions"), "internal_analysis") == "denied":
                 out.append(_finding("COH-DENIED-SOURCE", (coll, i, "source_id"), id=_safe(_g(item, "id"))))
+
+
+# --- Capa 3b (solo v0.2): vínculo explícito entre una derivación y el dato que declara su resultado --------
+LINK_SAME_UNIT_OPS = ("sum", "mean", "delta")  # el resultado conserva la unidad de las entradas
+
+
+def _num(v):
+    return v is not None and isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _check_result_links(doc, ids, out):
+    """Comprobación estructural y semántica de `derivations[].result_data_id`. Nunca infiere vínculos."""
+    data_idx = {}
+    for d in _list(doc.get("data")):
+        did = _g(d, "id")
+        if isinstance(did, str) and isinstance(d, dict) and did not in data_idx:
+            data_idx[did] = d
+    owner = {}      # dato resultado -> primera derivación que lo declara
+    produces = {}   # derivación -> dato resultado (solo vínculos que resuelven a un dato)
+    inputs_of = {}
+    for i, der in enumerate(_list(doc.get("derivations"))):
+        if not isinstance(der, dict) or not isinstance(der.get("id"), str):
+            continue
+        did, rid = der["id"], der.get("result_data_id")
+        ins = [r for r in _list(der.get("inputs")) if isinstance(r, str)]
+        inputs_of.setdefault(did, ins)
+        if not isinstance(rid, str) or rid not in data_idx:
+            continue  # ausente (sin vínculo) o ya reportado como REF-BROKEN / REF-KIND
+        segs = ("derivations", i, "result_data_id")
+        data = data_idx[rid]
+        if rid in ins:
+            out.append(_finding("LNK-RESULT-SELF", segs, id=_safe(did), data=_safe(rid)))
+            continue
+        if rid in owner:
+            out.append(_finding("LNK-RESULT-DUPLICATE", segs, id=_safe(did), data=_safe(rid), first=_safe(owner[rid])))
+            continue
+        owner[rid] = did
+        produces.setdefault(did, rid)
+        role = data.get("role", "indicator")
+        if role != "indicator":
+            out.append(_finding("LNK-RESULT-ROLE", segs, id=_safe(did), data=_safe(rid), role=_safe(role)))
+            continue
+        if not _num(data.get("value")):
+            out.append(_finding("LNK-RESULT-NOT-NUMERIC", segs, id=_safe(did), data=_safe(rid)))
+            continue
+        decl = der.get("declared_result")
+        if _num(decl) and decl != data.get("value"):
+            out.append(_finding("LNK-RESULT-VALUE", segs, id=_safe(did), data=_safe(rid), declared=_safe(decl), value=_safe(data.get("value"))))
+        in_units = {data_idx[r]["unit"] for r in ins if r in data_idx and _nonempty(data_idx[r].get("unit"))}
+        r_unit = data.get("unit")
+        if der.get("op") in LINK_SAME_UNIT_OPS and _nonempty(r_unit) and in_units and in_units != {r_unit}:
+            out.append(_finding("LNK-RESULT-UNIT", segs, id=_safe(did), data=_safe(rid), unit=_safe(r_unit),
+                                inputs=_safe(", ".join(sorted(in_units)))))
+        r_period = data.get("period")
+        if der.get("op") in ("sum", "mean") and _nonempty(r_period):
+            periods = {data_idx[r]["period"] for r in ins if r in data_idx and _nonempty(data_idx[r].get("period"))}
+            if periods and periods != {r_period}:
+                out.append(_finding("LNK-RESULT-PERIOD", segs, id=_safe(did), data=_safe(rid), period=_safe(r_period)))
+    # ciclos: D -> D' si el resultado de D es entrada de D'
+    consumers = {}
+    for dprime, ins in inputs_of.items():
+        for r in ins:
+            for d, res in produces.items():
+                if res == r:
+                    consumers.setdefault(d, set()).add(dprime)
+    reported = set()
+    for start in sorted(produces):
+        seen, stack = set(), list(consumers.get(start, ()))
+        while stack:
+            cur = stack.pop()
+            if cur == start:
+                if start not in reported:
+                    reported.add(start)
+                    idx = next((i for i, d in enumerate(_list(doc.get("derivations"))) if _g(d, "id") == start), 0)
+                    out.append(_finding("LNK-RESULT-CYCLE", ("derivations", idx, "result_data_id"), id=_safe(start)))
+                break
+            if cur in seen:
+                continue
+            seen.add(cur)
+            stack.extend(consumers.get(cur, ()))
 
 
 # --- Capa 4: advertencias, decisiones pendientes, valores por defecto y capacidades ------------
@@ -913,7 +1042,7 @@ def _effective(doc, explicit):
     return {"language": lang, "formats": formats}
 
 
-def _make_result(findings, effective=None, defaults=None, explicit=None):
+def _make_result(findings, effective=None, defaults=None, explicit=None, version=CONTRACT_VERSION):
     findings = sorted(findings, key=_sort_key)
     errors = sum(1 for f in findings if f["severity"] == "ERROR")
     warnings = sum(1 for f in findings if f["severity"] == "WARNING")
@@ -931,7 +1060,7 @@ def _make_result(findings, effective=None, defaults=None, explicit=None):
     requested = set(explicit or [])
     return {
         "validator": {"name": VALIDATOR_NAME, "version": VALIDATOR_VERSION},
-        "contract": {"name": CONTRACT_NAME, "version": CONTRACT_VERSION},
+        "contract": {"name": CONTRACT_NAME, "version": version},
         "structure": {"valid": errors == 0, "errors": errors, "warnings": warnings, "infos": infos},
         "by_layer": layers,
         "delivery_readiness": {"state": state, "approved": False, "blocking_codes": blocking,
@@ -951,12 +1080,19 @@ def validate_document(doc):
     if limits:
         return _make_result(limits)
     findings = []
-    _check_node(doc, ROOT_SPEC, (), findings)
+    declared = doc.get("schema_version")
+    version = declared if declared in SUPPORTED_VERSIONS else CONTRACT_VERSION
+    _check_node(doc, _spec_for(version), (), findings, version)
+    if declared not in SUPPORTED_VERSIONS and isinstance(declared, str):
+        findings[:] = [f for f in findings if f["code"] != "STR-VERSION"]
+        findings.append(_finding("STR-VERSION", ("schema_version",), expected=" o ".join(SUPPORTED_VERSIONS)))
     ids = _collect_ids(doc, findings)
-    _check_references(doc, ids, findings)
+    _check_references(doc, ids, findings, REF_FIELDS_V02 if version == CONTRACT_VERSION_V02 else REF_FIELDS)
     _check_coherence(doc, ids, findings)
+    if version == CONTRACT_VERSION_V02:
+        _check_result_links(doc, ids, findings)
     defaults, explicit = _check_advisories(doc, findings)
-    return _make_result(findings, _effective(doc, explicit), defaults, explicit)
+    return _make_result(findings, _effective(doc, explicit), defaults, explicit, version)
 
 
 class _BadConstant(ValueError):

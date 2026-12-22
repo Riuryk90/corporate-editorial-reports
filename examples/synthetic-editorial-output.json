@@ -240,7 +240,9 @@
                 "direction_note": null,
                 "contextual_meaning": "unknown",
                 "meaning_basis": "none",
-                "polarity": null
+                "polarity": null,
+                "polarity_status": "not_declared",
+                "meaning_status": "polarity_not_declared"
               },
               {
                 "id": "V-02",
@@ -279,7 +281,9 @@
                 "direction_note": null,
                 "contextual_meaning": "unknown",
                 "meaning_basis": "none",
-                "polarity": null
+                "polarity": null,
+                "polarity_status": "not_declared",
+                "meaning_status": "polarity_not_declared"
               }
             ]
           },
@@ -579,11 +583,13 @@
             "steps": [
               {
                 "id": "M01",
-                "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica."
+                "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica.",
+                "reader_text": "El contenido recibido se valida antes de componer el informe y no se modifica."
               },
               {
                 "id": "M02",
-                "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación."
+                "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación.",
+                "reader_text": "La evidencia se organiza en un registro de trazabilidad: fuente, dato, derivación, afirmación."
               },
               {
                 "id": "M03",
@@ -1027,11 +1033,13 @@
     "steps": [
       {
         "id": "M01",
-        "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica."
+        "text": "El contenido se valida con el contrato report-input v0.1 (FUNC-02) y no se modifica.",
+        "reader_text": "El contenido recibido se valida antes de componer el informe y no se modifica."
       },
       {
         "id": "M02",
-        "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación."
+        "text": "La evidencia se organiza en un libro de trazabilidad (FUNC-03): fuente, dato, derivación, afirmación.",
+        "reader_text": "La evidencia se organiza en un registro de trazabilidad: fuente, dato, derivación, afirmación."
       },
       {
         "id": "M03",
@@ -1310,7 +1318,22 @@
       }
     }
   },
-  "omissions": [],
+  "omissions": [
+    {
+      "section_id": "SEC-02",
+      "block_id": "SEC-02.note.figures",
+      "block_type": "note",
+      "reason_code": "SYN-LEVEL",
+      "reason": "El nivel de síntesis «balanced» no incluye bloques de prioridad «supporting».",
+      "element_ids": [],
+      "available_from": "detailed",
+      "limitation_codes": [],
+      "recovery": {
+        "condition": "Componer con un nivel de síntesis «detailed» o superior.",
+        "synthesis_level": "detailed"
+      }
+    }
+  ],
   "findings": [
     {
       "code": "EVL-REVIEW-PENDING",
@@ -1336,6 +1359,15 @@
       "path": "$",
       "element_id": null,
       "message": "El motor organiza la evidencia recibida; no verifica fuentes, datos ni afirmaciones.",
+      "action_required": false,
+      "origin": "editorial-composer"
+    },
+    {
+      "code": "CMP-OMISSIONS",
+      "severity": "INFO",
+      "path": "$",
+      "element_id": null,
+      "message": "Con el nivel de síntesis «balanced» quedaron fuera de la presentación 1 elemento(s) (ver `omissions`); pueden recuperarse con otro nivel.",
       "action_required": false,
       "origin": "editorial-composer"
     },

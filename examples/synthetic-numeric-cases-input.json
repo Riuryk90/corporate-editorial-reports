@@ -1,0 +1,426 @@
+{
+  "schema_version": "0.1",
+  "report": {
+    "id": "demo-casos-numericos",
+    "title": "Casos numéricos de presentación (ESCENARIO SINTÉTICO FICTICIO)",
+    "organization": "Demo Numérica Ficticia S.A. (FICTICIA)",
+    "audience": "Revisión técnica (ficticia)",
+    "purpose": "Ejercitar la presentación de cifras cercanas a cero, cero exacto, niveles negativos y símbolos.",
+    "period": {
+      "start": "2025-01-01",
+      "end": "2026-12-31",
+      "label": "2025–2026"
+    },
+    "confidentiality": "internal",
+    "synthetic": true
+  },
+  "request": {
+    "instructions": "Escenario sintético de casos numéricos (D-05)."
+  },
+  "locale": {
+    "language": "es"
+  },
+  "sources": [
+    {
+      "id": "S-01",
+      "kind": "dataset",
+      "title": "Registro numérico (ficticio)",
+      "locator": "ficticio://numerico",
+      "provenance": {
+        "publisher": "Demo Numérica Ficticia S.A."
+      },
+      "date": "2026-12-10",
+      "permissions": {
+        "internal_analysis": "granted",
+        "excerpt_inclusion": "unknown",
+        "redistribution": "unknown"
+      },
+      "usage_basis": "Datos ficticios",
+      "sensitivity": "synthetic"
+    }
+  ],
+  "data": [
+    {
+      "id": "A-25",
+      "label": "Pedidos atendidos 2025",
+      "value": 10000,
+      "unit": "pedidos",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "A-26",
+      "label": "Pedidos atendidos 2026",
+      "value": 10004,
+      "unit": "pedidos",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "B-25",
+      "label": "Reclamos resueltos 2025",
+      "value": 10000,
+      "unit": "reclamos",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "B-26",
+      "label": "Reclamos resueltos 2026",
+      "value": 9996,
+      "unit": "reclamos",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "C-25",
+      "label": "Sucursales 2025",
+      "value": 500,
+      "unit": "sucursales",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "C-26",
+      "label": "Sucursales 2026",
+      "value": 500,
+      "unit": "sucursales",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "D-25",
+      "label": "Margen bruto 2025",
+      "value": 8.45,
+      "unit": "%",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "D-26",
+      "label": "Margen bruto 2026",
+      "value": 8.41,
+      "unit": "%",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "E-25",
+      "label": "Cobertura de entregas 2025",
+      "value": 91.2,
+      "unit": "%",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "E-26",
+      "label": "Cobertura de entregas 2026",
+      "value": 91.23,
+      "unit": "%",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "F-25",
+      "label": "Resultado neto 2025",
+      "value": -3.2,
+      "unit": "MUSD",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "F-26",
+      "label": "Resultado neto 2026",
+      "value": -1.1,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "G-25",
+      "label": "Costo por envío 2025",
+      "value": 5.4,
+      "unit": "USD por envío",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "G-26",
+      "label": "Costo por envío 2026",
+      "value": 4.86,
+      "unit": "USD por envío",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-25",
+      "label": "Ingresos 2025",
+      "value": 80.0,
+      "unit": "MUSD",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "H-26",
+      "label": "Ingresos 2026",
+      "value": 92.4,
+      "unit": "MUSD",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "I-25",
+      "label": "Cotización 2025 (≈ promedio anual)",
+      "value": 1.085,
+      "unit": "USD por EUR",
+      "period": "2025",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "I-26",
+      "label": "Cotización 2026 (≈ promedio anual)",
+      "value": 1.092,
+      "unit": "USD por EUR",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "J-1",
+      "label": "Reserva en € (ficticia)",
+      "value": 12.5,
+      "unit": "M€",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "J-2",
+      "label": "Reserva en £ (ficticia)",
+      "value": 8.25,
+      "unit": "M£",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "J-3",
+      "label": "Reserva en ¥ (ficticia)",
+      "value": 410.0,
+      "unit": "M¥",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    },
+    {
+      "id": "J-4",
+      "label": "Tolerancia ± (ficticia)",
+      "value": 0.5,
+      "unit": "%",
+      "period": "2026",
+      "kind": "measured",
+      "source_id": "S-01"
+    }
+  ],
+  "derivations": [
+    {
+      "id": "V-A",
+      "op": "pct_change",
+      "inputs": [
+        "A-25",
+        "A-26"
+      ],
+      "declared_result": 0.04
+    },
+    {
+      "id": "V-B",
+      "op": "pct_change",
+      "inputs": [
+        "B-25",
+        "B-26"
+      ],
+      "declared_result": -0.04
+    },
+    {
+      "id": "V-C",
+      "op": "delta",
+      "inputs": [
+        "C-25",
+        "C-26"
+      ],
+      "declared_result": 0
+    },
+    {
+      "id": "V-D",
+      "op": "delta_pp",
+      "inputs": [
+        "D-25",
+        "D-26"
+      ],
+      "declared_result": -0.04
+    },
+    {
+      "id": "V-E",
+      "op": "delta_pp",
+      "inputs": [
+        "E-25",
+        "E-26"
+      ],
+      "declared_result": 0.03
+    },
+    {
+      "id": "V-F",
+      "op": "delta",
+      "inputs": [
+        "F-25",
+        "F-26"
+      ],
+      "declared_result": 2.1
+    },
+    {
+      "id": "V-G",
+      "op": "pct_change",
+      "inputs": [
+        "G-25",
+        "G-26"
+      ],
+      "declared_result": -10.0
+    },
+    {
+      "id": "V-H",
+      "op": "pct_change",
+      "inputs": [
+        "H-25",
+        "H-26"
+      ],
+      "declared_result": 15.5
+    },
+    {
+      "id": "V-I",
+      "op": "delta",
+      "inputs": [
+        "I-25",
+        "I-26"
+      ],
+      "declared_result": 0.007
+    }
+  ],
+  "claims": [
+    {
+      "id": "N-1",
+      "text": "Los pedidos atendidos y los reclamos resueltos casi no variaron (±0,04 %); la cifra de sucursales no cambió (dato ficticio).",
+      "type": "fact",
+      "derivation_ids": [
+        "V-A",
+        "V-B",
+        "V-C"
+      ]
+    },
+    {
+      "id": "N-2",
+      "text": "El margen bruto bajó 0,04 pp y la cobertura subió 0,03 pp: diferencias de orden menor (≈ ruido) en datos ficticios.",
+      "type": "fact",
+      "derivation_ids": [
+        "V-D",
+        "V-E"
+      ]
+    },
+    {
+      "id": "N-3",
+      "text": "El resultado neto sigue siendo negativo, pero la pérdida se redujo (→ mejora); el costo por envío cayó y los ingresos subieron (dato ficticio).",
+      "type": "fact",
+      "derivation_ids": [
+        "V-F",
+        "V-G",
+        "V-H"
+      ]
+    },
+    {
+      "id": "N-4",
+      "text": "Objetivo de cobertura ≥ 91 % cumplido; tolerancia ≤ 0,5 %; ∑ de reservas ≈ 410 M¥ ÷ 1 (símbolos de prueba, ficticios).",
+      "type": "fact",
+      "data_refs": [
+        "E-26",
+        "J-4"
+      ]
+    },
+    {
+      "id": "N-5",
+      "text": "La cotización USD por EUR pasó de 1,085 a 1,092 (↑ 0,007); precisión de tres decimales conservada en el modelo.",
+      "type": "fact",
+      "derivation_ids": [
+        "V-I"
+      ]
+    }
+  ],
+  "suggested_sections": [
+    {
+      "id": "SEC-01",
+      "role": "executive_summary",
+      "title": "Variaciones cercanas a cero y cero exacto",
+      "claim_ids": [
+        "N-1",
+        "N-2"
+      ],
+      "data_ids": []
+    },
+    {
+      "id": "SEC-02",
+      "role": "findings",
+      "title": "Niveles negativos y variaciones de signo distinto",
+      "claim_ids": [
+        "N-3"
+      ],
+      "data_ids": [
+        "F-25",
+        "F-26"
+      ]
+    },
+    {
+      "id": "SEC-03",
+      "role": "findings",
+      "title": "Precisiones y símbolos",
+      "claim_ids": [
+        "N-4",
+        "N-5"
+      ],
+      "data_ids": [
+        "J-1",
+        "J-2",
+        "J-3",
+        "J-4"
+      ]
+    }
+  ],
+  "outputs": {
+    "formats": [
+      "html",
+      "pdf"
+    ]
+  },
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "path": "report.confidentiality",
+      "question": "¿Confirma la confidencialidad (ficticia)?",
+      "status": "pending"
+    }
+  ]
+}
