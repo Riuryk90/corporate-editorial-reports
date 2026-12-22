@@ -17,7 +17,8 @@ Las etapas existentes se invocan como **subprocesos** (`validate_input.py`,
 
 Códigos de salida (mismos que FUNC-02/03/04):
   0  HTML generado (no significa aprobado);
-  1  solo con --strict: generado, pero con advertencias o acciones pendientes;
+  1  con --strict, generado pero con advertencias o acciones pendientes; o (siempre) el HTML no conserva el modelo
+     (`status: integrity_failed`, informe no válido);
   2  entrada inválida o no maquetable (no se escribe nada);
   3  error de lectura o de uso (archivo ilegible, `--out` no vacío, argumentos);
   4  error interno (defecto; sin trazas ni datos de entrada).
@@ -39,12 +40,15 @@ if _HERE not in sys.path:  # con `python -I` el directorio del script no entra e
 
 import identity as identity_mod  # noqa: E402
 import layout_html  # noqa: E402
+import coherence as coherence_mod  # noqa: E402
 import number_policy  # noqa: E402
 import date_check  # noqa: E402
 import layout_plan  # noqa: E402
 import editorial as editorial_mod  # noqa: E402
 import photo as photo_mod  # noqa: E402
 import benchmark as benchmark_mod  # noqa: E402
+import integrity as integrity_mod  # noqa: E402
+import selector  # noqa: E402
 
 BUILDER = {"name": "report-build", "version": "0.1.0", "status": "proposed"}
 OUTPUT_NAMES = ("layout-plan.json", "report.html", "build-report.json")
@@ -91,9 +95,56 @@ def _stage_json(code: int, out: str, stage: str) -> dict:
     return parsed
 
 
+def chart_advisories(sem: dict, plan: dict) -> list:
+    """Avisos sobre figuras que una persona debe revisar (CER-MACRO-02 [EXPERIMENTAL]). No cambian la salida ni infieren
+    polaridad, causalidad o comparabilidad: solo señalan lo que no se puede decidir automáticamente."""
+    absorbed = {a["block_id"] for a in plan.get("absorbed") or []}
+    out = []
+    for block in (b for s in sem.get("sections") or [] for b in s["blocks"]):
+        c = block.get("content") or {}
+        if block["type"] != "chart_spec" or block["id"] in absorbed or c.get("suggested_type") not in ("bar", "proportional"):
+            continue
+        points = c.get("points") or []
+
+        def note(code, message):
+            out.append({"code": code, "block": block["id"], "message": message})
+
+        magnitudes = [abs(float(p["value"])) for p in points if p.get("value") not in (None, "")]
+        nonzero = [m for m in magnitudes if m > 0]
+        if nonzero and max(nonzero) / min(nonzero) > 100:
+            note("CHT-SCALE-DISPARITY", "las magnitudes difieren más de cien veces: la barra menor es casi invisible; "
+                                        "la cifra figura en su etiqueta")
+        stems = []
+        for p in points:
+            label, period = str(p.get("label") or ""), str(p.get("period") or "")
+            if period and label.endswith(period):
+                stems.append(label[:-len(period)].split())
+        if len(points) > 1 and len(stems) == len(points) and all(stems) and len({w[0].lower() for w in stems}) == len(stems):
+            note("CHT-CONFIRM-COMPARABLE", "la figura compara indicadores con nombres distintos que solo comparten la unidad: "
+                                           "confirme que son comparables")
+        if not c.get("total") and any(str(p.get("label") or "").strip().lower().startswith("total") for p in points):
+            note("CHT-TOTAL-UNLINKED", "hay un punto rotulado «Total» junto a otros y sin vínculo de total declarado")
+    return out
+
+
+def _engine_suggestion(semantic: dict, editorial: str, mode: str) -> dict:
+    """Si el motor clásico no puede maquetar y el candidato C sí, se dice (CER-MACRO-02). No se cambia el motor solo."""
+    if editorial != "classic":
+        return {}
+    try:
+        adapted = editorial_mod.adapt_figures(semantic, "candidate-c")
+        if layout_plan.has_errors(editorial_mod.build_plan(adapted, "candidate-c", None, mode)):
+            return {}
+    except layout_plan.LayoutError:
+        return {}
+    return {"suggestion": "El motor clásico no admite este contenido; el estilo experimental «--editorial candidate-c» sí puede "
+                          "maquetarlo. El motor no se cambia automáticamente: decídalo usted."}
+
+
 def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: str | None,
           presentation_bytes: bytes | None = None, identity_path: str | None = None,
-          editorial: str = "classic", photos_path: str | None = None, benchmark_path: str | None = None) -> dict:
+          editorial: str = "classic", photos_path: str | None = None, benchmark_path: str | None = None,
+          selection_bytes: bytes | None = None) -> dict:
     """Ejecuta la cadena completa en memoria y devuelve todos los artefactos."""
     dargs = ["--directives", directives_path] if directives_path else []
     presentation = number_policy.default_presentation()
@@ -146,16 +197,36 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
         except benchmark_mod.BenchmarkError as exc:
             raise _Exit(2, payload={"status": "invalid_benchmark", "stage": "M3 benchmark", "exit_code": 2,
                                     "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
+    adaptive = bool(editorial_mod.STYLES.get(editorial, {}).get("adaptive"))
+    if selection_bytes is not None and not adaptive:
+        raise _Exit(3, message="--selection requiere el estilo editorial candidate-c-adaptive.")
+    selection = coherence_report = None
+    if adaptive:  # CER-MACRO-04 [EXPERIMENTAL]: selector de componentes (solo maquetación; el modelo semántico no cambia)
+        try:
+            overrides = selector.parse_overrides(json.loads(selection_bytes.decode("utf-8-sig")) if selection_bytes else None)
+            decisions = selector.select(layout_sem, overrides, figure_fits=editorial_mod._figure_fits)
+            layout_sem = selector.apply(layout_sem, decisions)
+        except (selector.SelectionError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise _Exit(2, payload={"status": "invalid_selection", "stage": "CER-04 selector", "exit_code": 2,
+                                    "findings": [{"code": "SEL-INVALID", "severity": "ERROR", "message": str(exc)}]})
+        layout_sem = {**layout_sem, "layout_options": {k: overrides.get(k) for k in ("cover", "min_pt")}}
+        selection, coherence_report = selector.summary(decisions), coherence_mod.check(semantic)
+    if editorial != "classic":  # CER-MACRO-02: figuras inmaquetables → tabla (solo en la maquetación)
+        layout_sem = editorial_mod.adapt_figures(layout_sem, editorial)
+    if adaptive:  # decimales comunes por cifra y protección de límites, con independencia del modo de presentación
+        layout_sem = selector.apply_precision(layout_sem, presentation)
     try:
         # ID-02 [EXPERIMENTAL]: selector editorial explícito; «classic» (predeterminado) es el motor anterior, sin cambios
         plan = (layout_plan.build_plan(semantic) if editorial == "classic"
                 else editorial_mod.build_plan(layout_sem, editorial, photoset, getattr(presentation, "mode", "reader")))
     except layout_plan.LayoutError as exc:
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
-                                "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
+                                "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}],
+                                **_engine_suggestion(semantic, editorial, getattr(presentation, "mode", "reader"))})
     if layout_plan.has_errors(plan):
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
-                                "findings": plan["findings"]})
+                                "findings": plan["findings"],
+                                **_engine_suggestion(semantic, editorial, getattr(presentation, "mode", "reader"))})
     try:
         html = layout_html.render_html(layout_sem, plan, presentation, resolved_identity,
                                        None if editorial == "classic" else editorial_mod.get_style(editorial), photoset)
@@ -169,6 +240,10 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
         resolved_identity.findings += identity_mod.check_glyphs({"fonts": resolved_identity.fonts}, text)
         identity_summary = resolved_identity.summary()
     scan = layout_html.scan_html(html)
+    # CER-MACRO-02 [EXPERIMENTAL]: el texto visible debe conservar el modelo y la entrada antes de entregar nada
+    differences = integrity_mod.conservation(layout_sem, plan, html, presentation, input_bytes)
+    if adaptive:
+        differences = differences + integrity_mod.selection(semantic, layout_sem)
     plan_json = layout_plan.plan_to_json(plan)
     pages = len(plan["pages"])
     limit = plan["constraints"]["page_limit"]
@@ -179,6 +254,9 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
          "detail": f"{pages} páginas; límite {limit['value']}" if limit["value"] is not None else "sin límite declarado"},
         {"id": "BLD-HTML-SELF-CONTAINED", "result": "PASS" if scan["self_contained"] else "FAIL",
          "detail": "sin scripts ni recursos externos" if scan["self_contained"] else str(scan)},
+        {"id": "BLD-CONSERVATION", "result": "PASS" if not differences else "FAIL",
+         "detail": ("el texto visible conserva cifras, signos, unidades, períodos, etiquetas, estados, advertencias y totales del modelo"
+                    if not differences else f"{len(differences)} diferencia(s) entre el modelo y el HTML: el informe no es válido")},
         {"id": "BLD-NOT-APPROVED-BADGE", "result": "PASS" if scan["not_approved_badge"] else "FAIL",
          "detail": "la portada y los pies declaran «No aprobado»"},
         *([{"id": "BLD-EDITORIAL", "result": "PASS" if not any(f["severity"] == "ERROR" for f in plan["findings"]) else "FAIL",
@@ -200,6 +278,12 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
                        f"{sum(1 for f in photoset.findings if f['severity'] == 'WARNING')} advertencia(s); origen/licencia declarados, "
                        "no verificados; la superficie es geométrica sobre la página completa; la medición con navegador es aparte")}]
           if photoset is not None else []),
+        *([{"id": "BLD-SELECTION", "result": "PASS" if not any(d["code"] == "INT-SELECTION" for d in differences) else "FAIL",
+            "detail": (f"selector de componentes [EXPERIMENTAL]: {selection['components']}; {selection['provisional']} recomendación(es) "
+                       f"provisional(es) y {selection['overrides']} elección(es) del usuario; toda cifra del modelo sigue presente")},
+           {"id": "BLD-COHERENCE", "result": "PASS" if coherence_report["status"] == "OK" else "WARN",
+            "detail": (f"{len(coherence_report['findings'])} aviso(s) de coherencia del encargo; no se modifica el contenido; "
+                       "no evalúa audiencia ni veracidad")}] if adaptive else []),
         {"id": "BLD-OVERFLOW-MEASURED", "result": "NOT_TESTED",
          "detail": "solo se evalúa el presupuesto estático; la medición con navegador es de FUNC-05.2"},
         {"id": "BLD-PDF", "result": "NOT_TESTED", "detail": "FUNC-05.2: el PDF no se genera en este bloque"},
@@ -208,10 +292,12 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
     ]
     return {
         "presentation": presentation.summary(), "date_checks": date_checks, "identity": identity_summary,
+        "selection": selection, "coherence": coherence_report,
         "editorial": editorial, "photos": photoset.summary() if photoset is not None else None,
         "benchmark": benchmark_mod.summary(bench) if bench is not None else None,
         "semantic_sha256": _sha256(json.dumps(semantic, ensure_ascii=False, sort_keys=True).encode("utf-8")),
-        "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
+        "advisories": chart_advisories(layout_sem, plan),
+        "differences": differences, "layout_semantic": layout_sem, "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
         "stages": {
             "validator": {"delivery_readiness": {k: (validation.get("delivery_readiness") or {}).get(k)
                                                  for k in ("state", "approved", "blocking_codes")},
@@ -231,20 +317,22 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
             or bool(identity_summary and any(f["severity"] == "WARNING" for f in identity_summary["findings"]))
             or bool(photoset is not None and any(f["severity"] == "WARNING" for f in photoset.findings))
             or bool(bench is not None and any(f["severity"] == "WARNING" for r in bench for f in r["findings"]))
+            or bool(coherence_report and coherence_report["status"] != "OK")
         ),
     }
 
 
 def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
                   presentation_bytes: bytes | None = None, identity_bytes: bytes | None = None,
-                  photos_bytes: bytes | None = None, benchmark_bytes: bytes | None = None) -> dict:
+                  photos_bytes: bytes | None = None, benchmark_bytes: bytes | None = None,
+                  selection_bytes: bytes | None = None) -> dict:
     plan = art["plan"]
     editorial_info = {} if art["editorial"] == "classic" else {"editorial": {
         "style": art["editorial"], "version": editorial_mod.EDITORIAL_VERSION, "status": editorial_mod.STATUS,
         "archetypes": plan["editorial"]["archetypes"], "estimated_fill": plan["editorial"]["fill"]}}
     return {
         "builder": BUILDER,
-        "status": "html_generated",
+        "status": "integrity_failed" if art["differences"] else "html_generated",
         "approved": False,
         "note": "El código de salida 0 significa HTML generado, no informe aprobado.",
         "inputs": {"input_sha256": _sha256(input_bytes),
@@ -252,12 +340,14 @@ def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
                    "presentation_sha256": _sha256(presentation_bytes) if presentation_bytes is not None else None,
                    **({"identity_sha256": _sha256(identity_bytes)} if identity_bytes is not None else {}),
                    **({"photos_sha256": _sha256(photos_bytes)} if photos_bytes is not None else {}),
-                   **({"benchmark_sha256": _sha256(benchmark_bytes)} if benchmark_bytes is not None else {})},
+                   **({"benchmark_sha256": _sha256(benchmark_bytes)} if benchmark_bytes is not None else {}),
+                   **({"selection_sha256": _sha256(selection_bytes)} if selection_bytes is not None else {})},
         "presentation": art["presentation"],
         **({"identity": art["identity"]} if art["identity"] is not None else {}),
         **editorial_info,
         **({"photos": art["photos"]} if art.get("photos") is not None else {}),
         **({"benchmark": art["benchmark"]} if art.get("benchmark") is not None else {}),
+        **({"selection": art["selection"], "coherence": art["coherence"]} if art.get("selection") is not None else {}),
         "semantic_sha256": art["semantic_sha256"],
         "date_checks": art["date_checks"],
         "stages": art["stages"],
@@ -275,6 +365,8 @@ def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
             "report.html": {"sha256": _sha256(art["html"].encode("utf-8"))},
         },
         "results": art["results"],
+        **({"integrity_findings": art["differences"]} if art["differences"] else {}),
+        **({"advisories": art["advisories"]} if art["advisories"] else {}),
         "limitations": [
             "Solo datos sintéticos; documentos reales NOT TESTED.",
             "El presupuesto de página es estático y provisional; el desbordamiento no se mide aquí.",
@@ -312,13 +404,16 @@ def main(argv=None) -> int:
                              "tratamiento de marca. Solo cambia la apariencia; sin él, el comportamiento es el predeterminado.")
     parser.add_argument("--editorial", choices=("classic",) + tuple(editorial_mod.STYLES), default="classic",
                         help="Selector editorial (ID-02, EXPERIMENTAL): «classic» (predeterminado) es el motor anterior; "
-                             "«candidate-a», «candidate-b» y «candidate-c» son direcciones editoriales ensayables sobre el mismo modelo.")
+                             "«candidate-a», «candidate-b», «candidate-c» y «candidate-c-adaptive» son direcciones ensayables sobre el mismo modelo.")
     parser.add_argument("--photos", metavar="ARCHIVO",
                         help="Configuración fotográfica (JSON `photo-config` v0.1, PH-01 EXPERIMENTAL; solo con --editorial candidate-c). "
                              "Independiente de report-input; sin él no hay fotografías. Prueba privada: no publicar ni distribuir.")
     parser.add_argument("--benchmark", metavar="ARCHIVO",
                         help="Benchmark de comparadores declarados (JSON `benchmark-config` v0.1, M3 EXPERIMENTAL; solo con --editorial candidate-c). "
                              "Independiente de report-input; valores declarados, no verificados.")
+    parser.add_argument("--selection", metavar="ARCHIVO",
+                        help="Elecciones del usuario sobre componentes (JSON `selection` v0.1, CER-MACRO-04 EXPERIMENTAL; solo con "
+                             "--editorial candidate-c-adaptive): tarjetas pedidas, componente por bloque, portada y piso de 8 pt.")
     parser.add_argument("--out", required=True, metavar="DIR", help="Directorio de salida (nuevo o vacío).")
     parser.add_argument("--overwrite", action="store_true",
                         help="Permite reescribir solo los tres archivos de salida de una construcción previa.")
@@ -367,17 +462,28 @@ def main(argv=None) -> int:
                 raise _Exit(3, message="No se puede leer un archivo indicado.")
             with open(args.benchmark, "rb") as fh:
                 benchmark_bytes = fh.read(MAX_INPUT_BYTES + 1)
+        selection_bytes = None
+        if args.selection:
+            if not os.path.isfile(args.selection):
+                raise _Exit(3, message="No se puede leer un archivo indicado.")
+            with open(args.selection, "rb") as fh:
+                selection_bytes = fh.read(MAX_INPUT_BYTES + 1)
         _prepare_out(args.out, args.overwrite)
         art = build(input_bytes, directives_bytes, os.path.abspath(args.directives) if args.directives else None,
                     presentation_bytes, os.path.abspath(args.identity) if args.identity else None, args.editorial,
-                    os.path.abspath(args.photos) if args.photos else None, os.path.abspath(args.benchmark) if args.benchmark else None)
-        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes, identity_bytes, photos_bytes, benchmark_bytes)
+                    os.path.abspath(args.photos) if args.photos else None, os.path.abspath(args.benchmark) if args.benchmark else None,
+                    selection_bytes)
+        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes, identity_bytes, photos_bytes, benchmark_bytes,
+                               selection_bytes)
         report_text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         os.makedirs(args.out, exist_ok=True)
         _write(args.out, "layout-plan.json", art["plan_json"])
         _write(args.out, "report.html", art["html"])
         _write(args.out, "build-report.json", report_text)
         sys.stdout.write(report_text)
+        if art["differences"]:  # los archivos se conservan como evidencia; pdf_build se negará a imprimirlos
+            sys.stderr.write("Integridad: el HTML no conserva el modelo; el informe NO es válido (ver integrity_findings).\n")
+            return 1
         return 1 if (args.strict and art["strict_flag"]) else 0
     except _Exit as exc:
         if exc.payload is not None:

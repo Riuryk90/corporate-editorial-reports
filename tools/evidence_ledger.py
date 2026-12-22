@@ -358,7 +358,9 @@ def _evaluate_raw(der, elements, v2=False):
     for pos, ref in enumerate(inputs_raw):
         el = elements.get(ref) if isinstance(ref, str) else None
         role = "operand" if op in ("sum", "mean") else (roles[pos] if roles and pos < len(roles) else None)
-        entry = {"id": _safe(ref), "role": role, "value": None, "unit": None}
+        # el identificador de un dato existente es una clave (la composición la usa para hallar su etiqueta): va íntegro.
+        # Solo se acota el eco de una referencia que no existe.
+        entry = {"id": ref if el is not None else _safe(ref), "role": role, "value": None, "unit": None}
         if el is None or el["kind"] != "data":
             failure = failure or ("EVL-CALC-INPUT", "dato inexistente")
         else:

@@ -15,6 +15,8 @@ en PASS. Los criterios son de este bloque (provisionales), no normas del product
 
 Códigos de salida:
   0  PDF generado, sin fallos bloqueantes (no significa aprobado);
+     Integridad (CER-MACRO-02): si junto al HTML hay un `build-report.json` (o se indica con --build-report), el HTML y el
+     plan deben coincidir con sus huellas; si no, se rechaza (exit 1), se escribe `pdf-report.json` y **no** se escribe PDF.
   1  hay fallos bloqueantes (el PDF se escribe para poder inspeccionarlo) o, con
      --strict, cualquier FAIL; solo se escribe si el PDF se pudo leer;
   2  el HTML no es un informe de FUNC-05.1 utilizable (no se escribe nada);
@@ -427,12 +429,66 @@ def _check_out(out: str, overwrite: bool) -> None:
             raise _Exit(3, "--out no está vacío (use --overwrite para reescribir solo los archivos propios)")
 
 
+# ------------------------------------------------------------------ integridad de entrada (CER-MACRO-02)
+def check_integrity(build_report_path: str, html_bytes: bytes, plan_bytes: bytes | None, required: bool) -> dict:
+    """El HTML (y el plan) son exactamente los que produjo `report_build`, según su informe de construcción.
+
+    Es una comprobación de huellas: detecta cambios o intercambios **posteriores** a la construcción. No demuestra que la
+    composición fuera correcta (eso lo hace la conservación semántica) ni protege si se reescribe también el informe de
+    construcción (para eso: `integrity.py verify`, que re-deriva desde las entradas)."""
+    if not os.path.isfile(build_report_path):
+        if required:
+            return _res("PDF-INTEGRITY", "FAIL", "se exigió integridad y no hay informe de construcción", True)
+        return _res("PDF-INTEGRITY", "NOT_TESTED", "sin build-report.json: no se puede comprobar el origen del HTML")
+    try:
+        rep = json.loads(_read(build_report_path, "el informe de construcción", MAX_HTML_BYTES).decode("utf-8"))
+        expected = {name: rep["outputs"][name]["sha256"] for name in ("report.html", "layout-plan.json")}
+        status = rep.get("status")
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        return _res("PDF-INTEGRITY", "FAIL", "el informe de construcción no se puede interpretar", True)
+    if status == "integrity_failed":
+        return _res("PDF-INTEGRITY", "FAIL", "la construcción detectó que el HTML no conserva el modelo (integrity_failed)", True,
+                    findings=rep.get("integrity_findings", [])[:10])
+    found = {"report.html": _sha256(html_bytes)}
+    if plan_bytes is not None:
+        found["layout-plan.json"] = _sha256(plan_bytes)
+    changed = {n: {"expected": expected[n], "found": h} for n, h in found.items() if expected[n] != h}
+    if changed:
+        return _res("PDF-INTEGRITY", "FAIL", f"cambiados o sustituidos después de la construcción: {sorted(changed)}", True,
+                    hashes=changed)
+    return _res("PDF-INTEGRITY", "PASS", "HTML" + (" y plan" if plan_bytes is not None else "") + " coinciden con las huellas de la construcción")
+
+
+def _reject(args, result: dict, html_bytes: bytes) -> int:
+    """Rechazo por integridad: diagnóstico y huellas en `pdf-report.json`; no queda ningún `report.pdf` en `--out`."""
+    _check_out(args.out, args.overwrite)
+    report = {"builder": BUILDER, "status": "rejected_integrity", "approved": False,
+              "note": "No se generó PDF: la entrada no es la que produjo la construcción. El HTML se conserva sin tocar como evidencia.",
+              "inputs": {"html_sha256": _sha256(html_bytes), "html_bytes": len(html_bytes)},
+              "results": [result], "blocking_failures": [result["id"]], "failures": [result["id"]]}
+    text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+    os.makedirs(args.out, exist_ok=True)
+    stale = os.path.join(args.out, "report.pdf")
+    if os.path.isfile(stale):  # salida propia de una ejecución anterior (solo con --overwrite): no debe parecer la entrega vigente
+        os.remove(stale)
+    with open(os.path.join(args.out, "pdf-report.json"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    sys.stdout.write(text)
+    sys.stderr.write("Integridad: " + result["detail"] + ". No se generó el PDF.\n")
+    return 1
+
+
 def build(args) -> int:
     html_bytes = _read(args.html, "el HTML", MAX_HTML_BYTES)
     try:
         html = html_bytes.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise _Exit(2, "El HTML no es UTF-8", {"status": "invalid_input", "findings": [{"code": "PDF-HTML-ENCODING"}]}) from exc
+    plan_bytes = _read(args.plan, "el plan", MAX_HTML_BYTES) if args.plan else None
+    record = args.build_report or os.path.join(os.path.dirname(os.path.abspath(args.html)), "build-report.json")
+    integrity = check_integrity(record, html_bytes, plan_bytes, args.require_integrity or bool(args.build_report))
+    if integrity["blocking"]:
+        return _reject(args, integrity, html_bytes)
     scan = layout_html.scan_html(html)
     doc = parse_html(html)
     problems = []
@@ -446,7 +502,7 @@ def build(args) -> int:
     expected = None
     if args.plan:
         try:
-            plan = json.loads(_read(args.plan, "el plan", MAX_HTML_BYTES).decode("utf-8"))
+            plan = json.loads(plan_bytes.decode("utf-8"))
             expected = len(plan["pages"])
         except (ValueError, KeyError, TypeError) as exc:
             raise _Exit(2, "El plan no es válido", {"status": "invalid_input", "findings": [{"code": "PDF-PLAN-INVALID"}]}) from exc
@@ -464,6 +520,9 @@ def build(args) -> int:
         print_to_pdf(edge, src, pdf_path, args.timeout)
         with open(pdf_path, "rb") as fh:
             pdf_bytes = fh.read()
+        with open(src, "rb") as fh:  # la copia que imprimió Edge sigue siendo la verificada en memoria
+            if fh.read() != html_bytes:
+                return _reject(args, _res("PDF-INTEGRITY", "FAIL", "la copia temporal cambió mientras se imprimía", True), html_bytes)
         repeat_fp = None
         if args.repeat:
             second = os.path.join(work, "report2.pdf")
@@ -477,7 +536,7 @@ def build(args) -> int:
     except pdf_inspect.PdfInspectError as exc:
         raise _Exit(3, f"El PDF producido no se pudo inspeccionar: {exc}") from exc
 
-    results = run_checks(doc, pdf, expected, repeat_fp)
+    results = [integrity] + run_checks(doc, pdf, expected, repeat_fp)
     blocking = [r["id"] for r in results if r["blocking"]]
     failing = [r["id"] for r in results if r["result"] == "FAIL"]
     report = {
@@ -518,6 +577,8 @@ def main(argv=None) -> int:
     ap.add_argument("html", help="report.html generado por report_build.py")
     ap.add_argument("--out", required=True, help="directorio de salida (solo se escribe report.pdf y pdf-report.json)")
     ap.add_argument("--plan", help="layout-plan.json para comprobar el número de páginas esperado")
+    ap.add_argument("--build-report", help="build-report.json de la construcción (por defecto, el que esté junto al HTML)")
+    ap.add_argument("--require-integrity", action="store_true", help="rechazar si no se puede comprobar el origen del HTML")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--strict", action="store_true", help="exit 1 ante cualquier FAIL, también los no bloqueantes")
     ap.add_argument("--repeat", action="store_true", help="imprime dos veces y compara el contenido de las páginas")

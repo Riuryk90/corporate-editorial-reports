@@ -1,0 +1,686 @@
+#!/usr/bin/env python3
+"""Ruta del informe redactado por el agente: hechos → plan editorial → comprobación → composición → revisión (**[EXPERIMENTAL]**).
+
+Sobre los mismos datos, etapas oficiales y libro de evidencia que la ruta automática. El agente decide qué contar y cómo
+componerlo; aquí cada frase interpretativa queda registrada como afirmación pendiente de revisión, con sus datos.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import unicodedata
+from decimal import Decimal
+
+import claims
+import compose
+import facts as facts_mod
+import identity as identity_mod
+import integrity
+import narrative
+import pageplan
+import pdf_inspect
+import photo_library
+import premium
+import txt_intake
+import variants
+
+ROLE_OF = {"overview": "findings", "analysis": "analysis", "contrast": "analysis", "detail": "findings",
+           "conclusions": "recommendations", "method": "methodology"}
+UNDERFILL_MM = 38.0
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+_RESULT = re.compile(r"resultado (del (ejercicio|periodo)|neto|antes de impuesto)|utilidad")
+_PROVISION_CHARGE = re.compile(r"provision\w* (del|de la) (periodo|ejercicio)|(gasto|cargo) (en|por|de) provision")
+
+
+def _derivations(intake: dict, table: dict) -> tuple:
+    """(derivaciones, {(indicador, entidad): id}): la diferencia de cada entidad con la propia, verificable en el libro."""
+    focus = intake["focus"]
+    wanted, ids = [], {}
+    if not focus or intake["benchmark"] != "competitive":
+        return wanted, ids
+    for name, rows in table.items():
+        if focus not in rows:
+            continue
+        for entity, row in rows.items():
+            if entity == focus:
+                continue
+            ident = f"G-{len(wanted) + 1:03d}"
+            wanted.append({"id": ident, "op": "delta_pp" if row["new"]["unit"] == "%" else "delta",
+                           "inputs": [rows[focus]["ids"]["new"], row["ids"]["new"]]})
+            ids[(name, entity)] = ident
+    return wanted, ids
+
+
+def _computed(model: dict, ident: str):
+    item = model.get(ident) or {}
+    value = item.get("computed") if item.get("computed") is not None else item.get("value")
+    return None if value is None else Decimal(value)
+
+
+def prepare(ctx: dict) -> dict | None:
+    """Hechos y brechas calculadas por las etapas oficiales; None (con pregunta) si no se pudieron registrar."""
+    intake, table, fig = ctx["intake"], ctx["table"], ctx["fig"]
+    derivations, ids = _derivations(intake, table)
+    pair_gaps = {}
+    if derivations:
+        report_input = txt_intake.to_report_input(intake, ctx["meta"], {"derivations": derivations})[0]
+        validation, ledger, semantic = ctx["official"](report_input)
+        if not validation["structure"]["valid"] or ledger["status"] != "ok" or semantic["status"] != "ok":
+            return None
+        model = {m["id"]: m for m in semantic["indicators"]}
+        for (name, entity), ident in ids.items():
+            value = _computed(model, ident)
+            if value is not None:        # entidad − propia (para «brechas»); la de la propia frente a la líder es la opuesta
+                pair_gaps[(name, entity)] = value
+    gaps = {}
+    for request in facts_mod.gap_requests(intake, table):
+        key = (request["indicator"], request["other"])
+        if key in pair_gaps:
+            gaps[request["indicator"]] = {"value": -pair_gaps[key], "other": request["other"], "derivation": ids[key]}
+    facts = facts_mod.build(intake, table, fig, gaps, ctx["meta"]["organization"])
+    return {"facts": facts, "gaps": gaps, "pair_gaps": pair_gaps, "derivations": derivations, "gap_ids": ids}
+
+
+# ------------------------------------------------------------------------------------------------ hoja y borrador
+def draft(ctx: dict, ready: dict) -> dict:
+    """Esqueleto de plan a partir del planificador automático: estructura y sugerencias; la redacción la pone el agente."""
+    intake, table, brief = ctx["intake"], ctx["table"], dict(ctx["brief"])
+    brief["content_pages"] = brief.get("content_pages") or 9
+    pages, _unused, _missing = pageplan.plan_questions(brief, intake, table)
+    for total in reversed(pageplan.verified_totals(intake, table, signed=True)):
+        if -1 in total["signs"]:          # qué forma el resultado: la primera página del borrador
+            page = pageplan._page(f"composition:{total['total']}", f"¿Qué forma {pageplan.lower_first(total['total'])}?",
+                                  [total["total"]] + total["parts"], (), 0, "Resultado", "composition")
+            page["layout_fixed"] = "bridge"
+            pages = [page] + [p for p in pages if p["indicators"] != [total["total"]]]
+    pages = list(pages)
+    results = [n for n in table if _RESULT.search(txt_intake.plain(n))]
+    covered = {n for p in pages[:brief["content_pages"]] for n in p["indicators"]}
+    if results and not covered & set(results):          # el resultado no puede quedar fuera del borrador
+        name = results[-1]
+        pages.insert(0, pageplan._page(f"result:{name}", f"¿Qué pasó con {pageplan.lower_first(name)}?", [name], (), 0,
+                                       "Resultado", "panels"))
+    for page in pages:                                   # un cargo del período no es un saldo de cobertura
+        if any(_PROVISION_CHARGE.search(txt_intake.plain(n)) for n in page["indicators"]) and page["topic"] == "Cobertura":
+            page.update(topic="Provisiones", question="¿Cuánto pesaron las provisiones en el período?")
+    pages = pages[:brief["content_pages"]]
+    codes = {name: code for code, name in facts_mod.indicator_ids(intake, table).items()}
+    fig = pageplan.Figures(intake["observations"])
+    out = []
+    for page in pages:
+        layout = page.get("layout_fixed") or pageplan.choose_layout(page, intake, table)[0]
+        page["layout"] = layout
+        names = [codes[n] for n in page["indicators"]]
+        if intake["benchmark"] == "competitive":
+            chart = {"ranking": "ranking", "dumbbell": "dumbbell", "duo": "ranking", "matrix": "table",
+                     "diverging": "changes", "bridge": "bridge", "hero": "ranking", "multiples": "table", "table": "table",
+                     "conclusions": "positions", "method": "table"}[layout]
+        else:
+            chart = {"bridge": "bridge", "diverging": "changes", "hero": "columns"}.get(layout, "table")
+        if chart in ("table", "positions", "changes"):
+            exhibits = [{"chart": chart, "indicators": names}]
+        else:
+            exhibits = [{"chart": chart, "indicators": [n]} for n in names[:2 if layout == "duo" else 1]]
+        suggestion = "" if page.get("layout_fixed") else pageplan.narrate(page, intake, table, fig, pages).get("headline", "")
+        out.append({"role": "conclusions" if layout == "conclusions" else "analysis", "topic": page["topic"],
+                    "question": page["question"], "headline": "", "composition": "stack" if layout == "duo" else "split",
+                    "figures": [{"fact": f"{names[0]}.new"}] if len(names) == 1 else [], "exhibits": exhibits,
+                    "statements": [], "_sugerencia": f"dato de partida (no usar como titular tal cual): {suggestion}"})
+    return {"version": narrative.PLAN_VERSION, "title": None, "claims": [], "summary": {"headline": "", "statements": []},
+            "pages": out,
+            "cover": {}, "back": {},
+            "_notas": "Redacte titulares-conclusión y frases citando {hechos}; borre `_sugerencia` y `_notas` si quiere."}
+
+
+def photo_list(photos: list) -> list:
+    return [{"id": p["id"], "conceptos": p["concepts"], "tema": p["theme"], "personas": p["people"], "tono": p["tone"],
+             "etiquetas": sorted(p["tags"]),
+             "sirve_como": [name for name, slot in compose.SLOT_OF.items() if not photo_library.unfit(p, slot)]
+             + [k for k in ("cover", "back") if not photo_library.unfit(p, k)]} for p in photos]
+
+
+# ------------------------------------------------------------------------------------------------ afirmaciones calculadas
+CLAIM_HELP = {
+    "uso": "en el plan, \"claims\": [{\"id\": \"A1\", \"op\": …}]; cite {A1} en una frase `fact` (o dentro de otra frase). El motor "
+           "calcula y redacta la frase; no escriba usted la comparación.",
+    "value": "indicator, entity?, period?", "change": "indicator, entity?, expect? (up|down|same)",
+    "judgement": "indicator, entity?, expect? (better|worse|same) — exige «mejor» declarado",
+    "compare_change": "subject, reference (I.. o E..), entity?, metric? (pct|abs), expect? (greater|less|equal)",
+    "compare_level": "indicator, reference (I.. o E..), entity?, period?, expect?",
+    "rank": "indicator, entity?, period?, expect? (número)",
+    "extreme": "indicator, end (highest|lowest|best|worst), of? (level|change), period?, expect? (códigos E..) — best/worst "
+               "exigen «mejor»",
+    "largest_change": "scope (all | I-total | [I..]), metric? (pct|abs), direction? (up|down|any), expect? (códigos I..)",
+    "share": "total, part (I.. o lista), of? (change|level), expect? (most|nearly_all|all)",
+    "count": "what (up|down|same|improved|worsened|lead|rank_up|rank_down), expect? (número)",
+    "cause": "siempre insuficiente: las causas van como `hypothesis`",
+    "resultado": "`expect` distinto de lo calculado → refutada y el informe no se construye; datos que no alcanzan → "
+                 "insuficiente. La prosa libre queda «pendiente de revisión»: el motor no la verifica.",
+}
+
+
+def evaluate_claims(plan_doc, ctx: dict, facts: dict) -> tuple:
+    """Añade a `facts` cada afirmación pedida y devuelve (evaluaciones, hallazgos). Refutada: error. Sin sustento: error
+    si el plan la usa, aviso si no."""
+    specs = plan_doc.get("claims") if isinstance(plan_doc, dict) else None
+    intake = ctx["intake"]
+    try:
+        evaluated = claims.evaluate(specs, intake, ctx["table"], ctx["fig"], facts_mod.indicator_ids(intake, ctx["table"]),
+                                    facts_mod.entity_ids(intake))
+    except claims.SpecError as exc:
+        return [], [{"code": "CLAIM-SPEC", "severity": "ERROR", "where": "claims", "message": f"claims: {exc}"}]
+    body = json.dumps({k: v for k, v in plan_doc.items() if k != "claims"}, ensure_ascii=False) if specs else ""
+    findings = []
+    for item in evaluated:
+        ident, status = item["id"], item["status"]
+        facts[ident] = {"text": item["text"] or "(sin sustento)", "kind": item["kind"], "label": "afirmación calculada",
+                        "indicator": item["indicator"], "entity": item["entity"], "sign": None, "data": item["data"],
+                        "derivations": sorted(set(item["derivations"])), "claim": True, "status": status}
+        if status == "verified":
+            continue
+        used = f"{{{ident}}}" in body or f'"{ident}"' in body
+        code, severity = (("CLAIM-REFUTED", "ERROR") if status == "refuted" else
+                          ("CLAIM-INSUFFICIENT", "ERROR" if used else "WARNING"))
+        label = "refutada por los datos" if status == "refuted" else "sin información suficiente"
+        findings.append({"code": code, "severity": severity, "where": ident,
+                         "message": f"afirmación {ident} ({item['op']}) {label}: {item['reason']}"})
+    return evaluated, findings
+
+
+CLASSES = {"declared": "hecho declarado", "computed": "hecho calculado", "comparison": "comparación verificada"}
+_PENDING_CLASS = {"hypothesis": "hipótesis", "recommendation": "recomendación", "research": "información insuficiente"}
+
+
+def assertions(plan: dict, facts: dict) -> list:
+    """Cada titular y frase con su clase. Solo lo formado íntegramente por afirmaciones calculadas figura como verificado."""
+    verified = narrative.verified_claims(facts)
+    out = []
+
+    def add(where, text, kind):
+        if not text:
+            return
+        used = [r for r in _refs(text) if facts.get(r, {}).get("claim")]
+        if claims.only_claims(text, verified):
+            kinds = [facts[r]["kind"] for r in used]
+            label = CLASSES[max(kinds, key=list(CLASSES).index)]
+            status = "verified"
+        else:
+            label = _PENDING_CLASS.get(kind, "interpretación")
+            status = "pending_review"
+        out.append({"where": where, "class": label, "status": status, "claims": used,
+                    "text": narrative.resolve(text, facts)})
+
+    if plan["summary"]:
+        add("resumen, titular", plan["summary"]["headline"], "headline")
+        for n, s in enumerate(plan["summary"]["statements"], 1):
+            add(f"resumen, frase {n}", s["text"], s["kind"])
+    for number, page in enumerate(plan["pages"], 1):
+        add(f"página de contenido {number}, titular", page["headline"], "headline")
+        add(f"página de contenido {number}, entradilla", page["lead"], "lead")
+        for n, s in enumerate(page["statements"], 1):
+            add(f"página de contenido {number}, frase {n}", s["text"], s["kind"])
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ afirmaciones
+def _refs(*texts) -> list:
+    return [r for t in texts for r in narrative._REF.findall(t or "")]
+
+
+def _claims(plan: dict, facts: dict, table: dict) -> dict:
+    extra = {"claims": [], "suggested_sections": []}
+
+    def add(text, kind, support):
+        data, derivations = [], []
+        for ident in support:
+            data += facts[ident]["data"]
+            derivations += facts[ident]["derivations"]
+            name = facts[ident]["indicator"]
+            if not facts[ident]["data"] and name in table:
+                data += [r["ids"]["new"] for r in table[name].values()]
+        if not data and not derivations:
+            return None
+        ident = f"C-{len(extra['claims']) + 1:03d}"
+        claim = {"id": ident, "type": kind, "text": narrative.resolve(text, facts)[:600]}
+        if data:
+            claim["data_refs"] = sorted(set(data))
+        if derivations:
+            claim["derivation_ids"] = sorted(set(derivations))
+        extra["claims"].append(claim)
+        return ident
+
+    def section(role, title, ids):
+        ids = [i for i in ids if i]
+        if ids:
+            extra["suggested_sections"].append({"id": f"SEC-{len(extra['suggested_sections']) + 1:03d}", "role": role,
+                                                "title": title[:200], "claim_ids": ids})
+
+    verified = narrative.verified_claims(facts)
+
+    def typed(text, kind):
+        """Lo calculado entra como hecho (o inferencia, si hubo que calcular); la prosa conserva su tipo."""
+        if not claims.only_claims(text, verified):
+            return kind
+        return "fact" if all(facts[r]["kind"] == "declared" for r in _refs(text)) else "inference"
+
+    summary = plan["summary"]
+    if summary:
+        every = [r for s in summary["statements"] for r in s["support"]] + summary["cited"]
+        ids = [add(summary["headline"], typed(summary["headline"], "interpretation"), list(dict.fromkeys(every)))]
+        ids += [add(s["text"], typed(s["text"], narrative.KINDS[s["kind"]][1]), s["support"]) for s in summary["statements"]]
+        section("executive_summary", "Resumen ejecutivo", ids)
+    for page in plan["pages"]:
+        every = list(dict.fromkeys(_refs(page["headline"], page["lead"]) + [f["fact"] for f in page["figures"]]
+                                   + [r for s in page["statements"] for r in s["support"]]))
+        every += [f"{code}.name" for name in {n for e in page["exhibits"] for n in e["indicators"]}
+                  for code, f in ((k.split(".")[0], v) for k, v in facts.items() if k.endswith(".name") and v["indicator"] == name)]
+        ids = [add(page["headline"], typed(page["headline"], "interpretation"), every)]
+        if page["lead"]:
+            ids.append(add(page["lead"], typed(page["lead"], "interpretation"), every))
+        ids += [add(s["text"], typed(s["text"], narrative.KINDS[s["kind"]][1]), s["support"]) for s in page["statements"]]
+        section(ROLE_OF.get(page["role"], "analysis"), narrative.resolve(page["question"], facts), ids)
+    return extra
+
+
+def _support(element: dict) -> str:
+    """TRACEABLE también para lo que solo espera revisión humana (así queda toda interpretación en el libro)."""
+    status = element.get("traceability_status")
+    if status == "PENDING" and set(element.get("status_reasons") or []) <= {"EVL-REVIEW-PENDING"}:
+        return "TRACEABLE"
+    return status
+
+
+# ------------------------------------------------------------------------------------------------ revisión
+def _visible(fragment: str) -> str:
+    import html
+    fragment = re.sub(r"<style.*?</style>|<title>.*?</title>", " ", fragment, flags=re.S)
+    return html.unescape(re.sub(r"<[^>]+>", " ", fragment))
+
+
+def _sections(doc: str) -> list:
+    return [(m.group(1), m.group(2), m.group(0)) for m in
+            re.finditer(r'<section class="page[^"]*" data-kind="(\w+)"(?: data-question="(\d+)")?.*?</section>', doc, re.S)]
+
+
+def _verified(intake: dict, table: dict) -> dict:
+    """{total: {parte: signo}} de las composiciones declaradas que cuadran."""
+    return {t["total"]: dict(zip(t["parts"], t["signs"])) for t in pageplan.verified_totals(intake, table, signed=True)}
+
+
+def shown_names(exhibit: dict, verified: dict) -> list:
+    """Indicadores que la exhibición pone a la vista (un puente o una composición muestran las partes del total)."""
+    names = list(exhibit["indicators"])
+    if exhibit["chart"] in ("bridge", "share"):
+        names += [p for n in exhibit["indicators"] for p in verified.get(n, [])]
+    return names
+
+
+def expected_values(page: dict, facts: dict, table: dict, fig, focus, verified: dict | None = None) -> list:
+    """(qué, texto) que la página está obligada a mostrar: cifras citadas y series de sus exhibiciones."""
+    wanted = [(r, facts[r]["text"]) for r in _refs(page["question"], page["headline"], page["lead"], page["note"],
+                                                   *[s["text"] for s in page["statements"]])]
+    wanted += [(f["fact"], facts[f["fact"]]["text"]) for f in page["figures"]]
+    wanted += [(c, facts[c]["text"]) for f in page["figures"] for c in f["context"]]
+    for exhibit in page["exhibits"]:
+        chart = exhibit["chart"]
+        if chart in ("bridge", "share"):
+            for part, sign in [p for n in exhibit["indicators"] for p in (verified or {}).get(n, {}).items()]:
+                row = table[part][focus]
+                wanted.append((part, fig.delta(sign * row["delta"], part, row["new"]["unit"])
+                               if chart == "bridge" and row["delta"] else fig.value(row["new"])))
+        for name in exhibit["indicators"]:
+            rows = table[name]
+            who = focus if focus in rows else next(iter(rows))
+            if chart in ("ranking", "dumbbell", "slope"):
+                wanted += [(f"{name} · {e}", fig.value(r["new"])) for e, r in
+                           pageplan.ranking(rows, pageplan.polarity_of(rows))[:pageplan.MAX_ENTITIES]]
+            elif chart == "table" and len(rows) > 1:
+                wanted += [(f"{name} · {e}", fig.value(r["new"])) for e, r in rows.items()]
+            elif chart in ("table", "columns"):
+                wanted += [(f"{name} · {who}", fig.value(rows[who][side])) for side in ("old", "new")]
+            elif chart == "positions" and len(rows) > 1:
+                wanted.append((f"{name} · {who}", fig.value(rows[who]["new"])))
+    return wanted
+
+
+def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total: int, statuses: dict,
+           measured: dict | None, findings: list) -> list:
+    intake, table, fig, brief = ctx["intake"], ctx["table"], ctx["fig"], ctx["brief"]
+    checks = []
+
+    def add(ident, ok, detail, level="FAIL"):
+        checks.append({"id": ident, "result": "PASS" if ok else level, "detail": detail})
+
+    sections = _sections(doc)
+    content = [s for s in sections if s[0] == "question"]
+    wanted_pages = brief.get("content_pages") or len(plan["pages"])
+    add("PAGES-CONTENT", len(content) == wanted_pages, f"{len(content)} páginas de contenido; pedidas {wanted_pages}")
+    add("PAGES-TOTAL", len(sections) == total, f"{len(sections)} páginas en total")
+    add("ORIENTATION", f"size:{premium.PAGE_W}mm {premium.PAGE_H}mm" in doc, "todas las páginas en A4 horizontal")
+    warnings = [f["message"] for f in findings if f["severity"] == "WARNING"]
+    add("NARRATIVE-RULES", not warnings, "sin infracciones detectables por reglas léxicas y de cifras; no demuestra que las "
+        "frases sean ciertas" if not warnings else f"sin errores; {len(warnings)} aviso(s): {'; '.join(warnings[:6])}", "WARN")
+    weak = sorted(k for k, v in statuses.items() if v != "TRACEABLE")
+    add("CLAIMS-TRACEABLE", not weak, f"{len(statuses)} titulares y frases registrados en el libro de evidencia"
+        + ("" if not weak else f"; sin respaldo trazable: {weak}"))
+    verified = _verified(intake, table)
+    absent = []
+    for number, page in enumerate(plan["pages"], 1):
+        section = next((s for k, q, s in content if q == str(number)), "")
+        text = _visible(section).casefold()      # una afirmación que abre frase lleva mayúscula inicial
+        for what, value in expected_values(page, facts, table, fig, pageplan.focus_of(intake), verified):
+            if not all(part in text for part in value.casefold().split()):
+                absent.append(f"p.{number} {what}")
+    if plan["summary"]:
+        front = _visible(" ".join(s for k, _q, s in sections if k in ("index", "summary")))
+        absent += [f"resumen {f['fact']}" for f in plan["summary"]["figures"]
+                   if not all(part in front for part in facts[f["fact"]]["text"].split())]
+    add("VALUES-CONSERVED", not absent, "cada cifra citada o mostrada está escrita en su página" if not absent
+        else f"cifras ausentes: {'; '.join(absent[:6])}")
+    left = sorted({m for _k, _q, s in sections for m in re.findall(r"\{[A-Za-z0-9_.]+\}", _visible(s))})
+    add("NO-UNRESOLVED", not left, "ninguna referencia sin sustituir" if not left else f"sin sustituir: {left[:5]}")
+    allowed = set()
+    for text in fig.emitted + [o["indicator"] + " " + o["entity"] + " " + o["unit"] + " " + o["period"][2]
+                               for o in intake["observations"]] + [s["title"] or s["file"] for s in intake["sources"]] + \
+            [ctx["meta"]["title"], ctx["meta"]["organization"]]:
+        allowed.update(_NUMBER.findall(text))
+    allowed.update(str(n) for n in range(0, max(total, len(intake["entities"]), 12) + 1))
+    allowed.update(_NUMBER.findall(" ".join((intake.get("account_codes") or {}).values())))
+    unknown = sorted({n for k, _q, s in sections if k in ("question", "index", "summary") for n in _NUMBER.findall(_visible(s))}
+                     - allowed)
+    add("NUMBERS-SOURCED", not unknown, "ninguna cifra sin origen" if not unknown else f"cifras sin origen: {unknown[:8]}")
+    interior = [p for p in placements if not p.get("exception")]
+    add("PHOTO-SURFACE", all(p["surface_pct"] < premium.PHOTO_LIMIT_PCT for p in interior),
+        f"{len(interior)} fotos interiores, máximo {max((p['surface_pct'] for p in interior), default=0)} % de la página")
+    ids = [p["photo"] for p in placements]
+    add("PHOTO-UNIQUE", len(ids) == len(set(ids)), "ninguna fotografía repetida")
+    if placements:
+        add("PHOTO-RIGHTS", all(p["distribution"] for p in placements),
+            "todas declaran autorización de distribución" if all(p["distribution"] for p in placements)
+            else "hay fotografías sin autorización de distribución: el informe es solo para uso privado", "WARN")
+    else:
+        add("PHOTO-RIGHTS", False, "el informe no lleva fotografías", "N/A")
+    shapes = [(p["composition"], tuple(e["chart"] for e in p["exhibits"])) for p in plan["pages"]]
+    repeats = [i + 1 for i in range(2, len(shapes)) if shapes[i] == shapes[i - 1] == shapes[i - 2]]
+    charts_used = [c for _comp, cs in shapes for c in cs]
+    dominant = max(set(charts_used), key=charts_used.count) if charts_used else None
+    heavy = len(charts_used) >= 6 and charts_used.count(dominant) > len(charts_used) / 2
+    add("PLAN-VARIETY", not repeats and not heavy, "composiciones y exhibiciones variadas" if not repeats and not heavy
+        else (f"tres páginas iguales seguidas hasta {repeats}; " if repeats else "")
+        + (f"«{dominant}» es más de la mitad de las exhibiciones" if heavy else ""), "WARN")
+    used = {name for p in plan["pages"] for e in p["exhibits"] for name in shown_names(e, verified)}
+    used |= {facts[r]["indicator"] for p in plan["pages"] for r, _v in
+             expected_values(dict(p, exhibits=[]), facts, table, fig, pageplan.focus_of(intake))}
+    missing = sorted(n for n in table if n not in used)
+    add("DATA-SHOWN", not missing, "todo indicador aparece en alguna página" if not missing
+        else f"{len(missing)} indicador(es) sin página: {'; '.join(missing[:6])}", "WARN")
+    listed = assertions(plan, facts)
+    computed = sum(a["status"] == "verified" for a in listed)
+    add("CLAIMS-COMPUTED", computed > 0, f"{computed} de {len(listed)} titulares y frases están formados solo por "
+        "afirmaciones calculadas; el resto es prosa del redactor, que el motor no puede verificar", "WARN")
+    add("HUMAN-REVIEW", False, f"{len(listed) - computed} titulares y frases de interpretación pendientes de revisión humana",
+        "PENDING")
+    if measured is None:
+        add("FIT-MEASURED", False, "no hay navegador local para medir la maquetación: revise cada página", "NOT_TESTED")
+    else:
+        tight = measured["tight"]
+        content_of = {p["number"]: n for n, p in enumerate(plan["pages"], 1)}
+        label = lambda n: f"{n} impresa" + (f" (página de contenido {content_of[n]})" if n in content_of else "")
+        add("FIT-MEASURED", not tight, "medido en el navegador: el contenido cabe en todas las páginas" if not tight
+            else f"el contenido no cabe en la página {', '.join(label(n) for n in tight)}: acorte textos o cifras, quite la "
+                 "foto o cambie la composición")
+        numbers = {p["number"] for p in plan["pages"]}
+        empty = {n: v for n, v in measured["gaps"].items() if n in numbers and v > UNDERFILL_MM}
+        add("PAGE-UNDERFILLED", not empty, "ninguna página deja una franja grande sin uso" if not empty
+            else "espacio sin uso sobre el pie (mm): " + ", ".join(f"p.{n}: {v:.0f}" for n, v in sorted(empty.items())), "WARN")
+    return checks
+
+
+# ------------------------------------------------------------------------------------------------ verificación de lo escrito
+def expectations(ctx: dict, plan: dict, facts: dict) -> dict:
+    """Lo que cada página física debe mostrar, derivado de los datos y del plan (no del HTML generado)."""
+    table, fig, focus = ctx["table"], ctx["fig"], pageplan.focus_of(ctx["intake"])
+    verified = _verified(ctx["intake"], table)
+    pages = {}
+    for page in plan["pages"]:
+        texts = [narrative.resolve(page[k], facts) for k in ("question", "headline", "lead", "note") if page[k]]
+        texts += [narrative.resolve(s["text"], facts) for s in page["statements"]]
+        if page["statements"]:
+            texts.append("Interpretación pendiente de revisión")
+        values = [v for _what, v in expected_values(page, facts, table, fig, focus, verified)]
+        rows = []
+        for exhibit in page["exhibits"]:
+            if exhibit["chart"] != "table" or ctx["intake"]["benchmark"] == "competitive":
+                continue
+            for name in exhibit["indicators"]:
+                row = table[name][focus]
+                rows.append({"label": name, "values": [fig.value(row["old"]), fig.value(row["new"])]})
+        pages[str(page["number"])] = {"texts": texts, "values": values, "rows": rows}
+    return pages
+
+
+def _page_nodes(html_text: str) -> list:
+    root = integrity.parse(html_text)
+    return [n for n in root.walk() if n.tag == "section" and n.has_class("page")]
+
+
+def _text(node) -> str:
+    out = []
+
+    def walk(n):
+        for kid in n.kids:
+            if isinstance(kid, str):
+                out.append(kid)
+            elif kid.tag not in ("style", "script", "title", "desc"):
+                walk(kid)
+                out.append(" ")
+    walk(node)
+    return "".join(out)
+
+
+def _flat(text: str) -> str:
+    """Sin espacios ni guiones de corte: compara texto aunque la maquetación lo parta."""
+    text = unicodedata.normalize("NFKC", text).replace("\u2212", "-").replace("\u00ad", "")
+    return re.sub(r"\s+", "", text)
+
+
+def verify_outputs(out_dir: str, expected: dict) -> list:
+    """Comprobaciones sobre los archivos ya escritos en disco (HTML y, si existe, PDF)."""
+    checks = []
+
+    def add(ident, ok, detail, level="FAIL"):
+        checks.append({"id": ident, "result": "PASS" if ok else level, "detail": detail})
+
+    with open(os.path.join(out_dir, "report.html"), "rb") as fh:
+        html_bytes = fh.read()
+    nodes = _page_nodes(html_bytes.decode("utf-8"))
+    lost, misplaced = [], []
+    for number, want in expected.items():
+        if int(number) > len(nodes):
+            lost.append(f"p.{number} no existe")
+            continue
+        node = nodes[int(number) - 1]
+        flat = _flat(_text(node))
+        folded = flat.casefold()
+        lost += [f"p.{number} «{t[:60]}»" for t in want["texts"] if _flat(t) not in flat]
+        lost += [f"p.{number} {v}" for v in want["values"]
+                 if not all(_flat(p).casefold() in folded for p in v.split("\u0020"))]
+        table_rows = [_flat(_text(tr)) for tr in node.walk() if tr.tag == "tr"]
+        for row in want["rows"]:
+            if not any(_flat(row["label"]) in r and all(_flat(v) in r for v in row["values"]) for r in table_rows):
+                misplaced.append(f"p.{number} {row['label']}")
+    add("DISK-CONSERVATION", not lost, "textos, cifras con signo y unidad, y estado de revisión presentes en su página"
+        if not lost else f"falta: {'; '.join(lost[:6])}")
+    add("DISK-TABLE-ROWS", not misplaced, "cada fila de tabla conserva su etiqueta y sus cifras de ambos períodos"
+        if not misplaced else f"filas alteradas: {'; '.join(misplaced[:6])}")
+    pdf_path = os.path.join(out_dir, "report.pdf")
+    if not os.path.isfile(pdf_path):
+        checks.append({"id": "PDF-CONSERVATION", "result": "NOT_TESTED", "detail": "no hay PDF en el directorio"})
+    else:
+        with open(pdf_path, "rb") as fh:
+            info = pdf_inspect.inspect_pdf(fh.read())
+        texts = [_flat("".join(r["text"] for r in p["runs"])) for p in info["pages"]]
+        absent = []
+        for number, want in expected.items():
+            text = texts[int(number) - 1] if int(number) <= len(texts) else ""
+            for value in want["values"]:
+                digits = _NUMBER.findall(value)
+                if any(d not in text for d in digits):
+                    absent.append(f"p.{number} {value}")
+        add("PDF-CONSERVATION", len(texts) == len(nodes) and not absent,
+            "mismas páginas y cada cifra esperada aparece en su página del PDF (solo dígitos; no posición ni rótulo)"
+            if len(texts) == len(nodes) and not absent else
+            f"páginas PDF {len(texts)} frente a {len(nodes)}; cifras no encontradas: {'; '.join(absent[:6])}")
+    record = os.path.join(out_dir, "build.json")
+    if os.path.isfile(record):
+        with open(record, "rb") as fh:
+            stored = json.loads(fh.read())
+        changed = [name for name, digest in stored.get("outputs", {}).items()
+                   if not os.path.isfile(os.path.join(out_dir, name)) or _sha(os.path.join(out_dir, name)) != digest]
+        add("RECORDED-HASHES", not changed, "los archivos coinciden con las huellas registradas al construir (no prueban "
+            "autenticidad: quien altere archivo y registro pasaría)" if not changed else f"cambiaron: {', '.join(changed)}")
+    return checks
+
+
+def _sha(path: str) -> str:
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def write_record(out_dir: str, inputs: list) -> None:
+    """build.json: huellas de entradas y salidas de esta construcción."""
+    record = {"inputs": {os.path.basename(p): _sha(p) for p in inputs if p},
+              "outputs": {n: _sha(os.path.join(out_dir, n)) for n in ("report.html", "report.pdf", "report-input.json")
+                          if os.path.isfile(os.path.join(out_dir, n))}}
+    with open(os.path.join(out_dir, "build.json"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(record, ensure_ascii=False, indent=1) + "\n")
+
+
+# ------------------------------------------------------------------------------------------------ construcción
+def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> None:
+    result, intake, table, fig, brief = ctx["result"], ctx["intake"], ctx["table"], ctx["fig"], ctx["brief"]
+    ask = result["questions_for_user"]
+    ready = prepare(ctx)
+    if ready is None:
+        ask.append("Las brechas no se pudieron registrar en el libro de evidencia.")
+        result["status"] = "invalid"
+        return
+    facts = ready["facts"]
+    indicators = facts_mod.indicator_ids(intake, table)
+    literals = [ctx["meta"]["title"], ctx["meta"]["organization"], *[s["title"] or s["file"] for s in intake["sources"]]]
+    evaluated, claim_findings = evaluate_claims(plan_doc, ctx, facts)
+    result["claims"] = evaluated
+    plan, findings = narrative.check(plan_doc, facts, indicators, intake["entities"], literals,
+                                     facts_mod.magnitudes(intake, table))
+    findings = claim_findings + findings
+    if any(f["severity"] == "ERROR" for f in claim_findings):
+        plan = None
+    result["findings"] += findings
+    if plan is None:
+        result["status"] = "needs_information"
+        result["plan_errors"] = [f["message"] for f in findings if f["severity"] == "ERROR"]
+        return
+    if plan["title"]:
+        ctx["meta"]["title"] = narrative.resolve(plan["title"], facts)
+    extra = _claims(plan, facts, table)
+    extra["derivations"] = ready["derivations"]
+    report_input = txt_intake.to_report_input(intake, ctx["meta"], extra)[0]
+    validation, ledger, semantic = ctx["official"](report_input)
+    result.update(report_input=report_input, ledger=ledger, semantic=semantic,
+                  validation={"structure": validation["structure"],
+                              "delivery_readiness": validation["delivery_readiness"]["state"]})
+    if not validation["structure"]["valid"] or ledger["status"] != "ok" or semantic["status"] != "ok":
+        ask.append("La narrativa no se pudo registrar en el libro de evidencia.")
+        result["status"] = "invalid"
+        return
+    elements = {e["id"]: e for e in ledger.get("elements") or []}
+    statuses = {c["id"]: _support(elements.get(c["id"]) or {}) for c in extra["claims"]}
+    identity = identity_mod.load_identity(identity_path) if identity_path else None
+    photos, photo_findings = photo_library.load(photos_path)
+    result["findings"] += photo_findings
+    base = (brief, intake, ctx["meta"], [], identity, photos, fig, table, ready["gaps"], {})
+    notices = []
+    if plan["transcription_confirmed"]:
+        notices.append("La transcripción desde los archivos originales fue confirmada por el usuario.")
+    split = bool(plan["summary"] and plan["summary"]["layout"] == "own_page" and brief["executive_index"])
+    boxes, fitted = {}, {}
+
+    def composer(measured_figures):
+        renderer = compose.Composer(base, plan, facts, ready["pair_gaps"], boxes, split)
+        renderer.fitted, renderer.measured_figures = fitted, measured_figures
+        return renderer
+
+    def render(fallback=None):
+        renderer = composer(measure is not None and fallback is None)
+        renderer.default_box = fallback
+        doc, placements, total = renderer.compose(notices)
+        return renderer, doc, placements, total
+
+    def render_trials(items, trial_boxes, trial_fitted):
+        renderer = composer(True)
+        renderer.boxes, renderer.fitted = trial_boxes, trial_fitted
+        return renderer.trials(items)
+
+    emitted = len(fig.emitted)
+    result["composition_choices"] = variants.choose(plan, photos, render_trials, measure)
+    del fig.emitted[emitted:]
+    renderer, doc, placements, total = render()
+    measured = measure(doc) if measure else None
+    if measured is None:            # sin navegador los gráficos se dibujan a un tamaño fijo para que no falte nada
+        del fig.emitted[emitted:]
+        renderer, doc, placements, total = render((150.0, 80.0))
+    else:
+        def again():
+            nonlocal boxes, fitted, renderer, doc, placements, total, measured
+            boxes, fitted = measured["boxes"], {**fitted, **measured["fitted"]}
+            del fig.emitted[emitted:]
+            renderer, doc, placements, total = render()
+            measured = measure(doc) or measured
+
+        again()
+        if plan["summary"] and not split and brief["executive_index"] and 1 + int(bool(brief["cover"])) in measured["tight"]:
+            split, fitted = True, {}    # el resumen no cabe junto al índice: va en su propia página, sin reducir la letra
+            del fig.emitted[emitted:]
+            renderer, doc, placements, total = render()
+            measured = measure(doc) or measured
+            again()
+    errors = renderer.problems
+    result["findings"] += errors
+    checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings)
+    if errors:
+        checks.append({"id": "PLAN-RENDER", "result": "FAIL", "detail": "; ".join(e["message"] for e in errors)})
+        result["plan_errors"] = [e["message"] for e in errors]
+    failed = [c for c in checks if c["result"] == "FAIL"]
+    result["expected"] = expectations(ctx, plan, facts)
+    result["assertions"] = assertions(plan, facts)
+    result.update(html=doc, total_pages=total, checks=checks,
+                  photos={"placed": placements, "needed": renderer.needed, "adjusted_for_fit": {}},
+                  logo="profile" if identity is not None and identity.logo is not None else "wordmark",
+                  summary_page="propia" if split else ("en el índice" if plan["summary"] else None),
+                  pages=[{k: p.get(k) for k in ("number", "question", "headline", "composition", "role", "indicators", "traces",
+                                                "sources")} | {"exhibits": [e["chart"] for e in p["exhibits"]],
+                                                               "photo": p.get("photo_id")} for p in plan["pages"]],
+                  pending_review=[{"id": c["id"], "type": c["type"], "text": c["text"]} for c in extra["claims"]
+                                  if c["type"] in ("interpretation", "recommendation")])
+    result["status"] = ("ready_for_review" if not failed and measured is not None and not measured["tight"]
+                        else "needs_information")
+
+
+def sheet(ctx: dict, photos_path) -> None:
+    result = ctx["result"]
+    ready = prepare(ctx)
+    if ready is None:
+        result["questions_for_user"].append("Las brechas no se pudieron registrar en el libro de evidencia.")
+        return
+    catalogue = facts_mod.sheet(ctx["intake"], ctx["table"], ready["facts"])
+    catalogue["como_afirmar"] = CLAIM_HELP
+    if photos_path:
+        photos, findings = photo_library.load(photos_path)
+        result["findings"] += findings
+        catalogue["fotos"] = photo_list(photos)
+    result["facts_sheet"] = json.loads(json.dumps(catalogue, ensure_ascii=False, default=str))
+    result["plan_draft"] = draft(ctx, ready)
+    result["status"] = "facts_ready"

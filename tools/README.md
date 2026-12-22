@@ -121,3 +121,55 @@ No añadir implementaciones funcionales definitivas sin autorización del propie
 ## `date_check.py` y fechas de emisión — **CONTRACT-02 [EXPERIMENTAL]**
 
 `date_check.py` (`check_dates(doc, issue_date)`) compara las fechas de las fuentes con la **fecha de emisión explícita** de la presentación (`issue_date_iso`, AAAA-MM-DD; `issue_date` es solo el texto mostrado y se usa para la comprobación únicamente si ya tiene formato AAAA-MM-DD). Nunca usa la fecha de compilación ni modifica las fechas de las fuentes. Códigos: `DAT-ACCESS-AFTER-ISSUE` y `DAT-PUBLICATION-AFTER-ISSUE` (WARNING), `DAT-DATE-AMBIGUOUS` (WARNING: documento v0.1, fecha sin tipo o de tipo `other` posterior a la emisión), `DAT-COVERAGE-AFTER-ISSUE` y `DAT-PERIOD-AFTER-ISSUE` (INFO); una proyección posterior a la emisión no es hallazgo. `report_build.py` incluye `date_checks` (`N/A`, `PASS`, `INFO`, `WARNINGS`) en `build-report.json` y, con `--strict`, un `WARNINGS` falla. Sin fecha de emisión explícita el resultado es `N/A`.
+
+## `integrity.py` — integridad de extremo a extremo **[EXPERIMENTAL]** (CER-MACRO-02)
+
+| Control | Cuándo | Detecta | No detecta |
+|---|---|---|---|
+| `BLD-CONSERVATION` (`report_build.py`) | siempre, antes de entregar | El texto visible no conserva el modelo o la entrada: cifras, signos, unidades, períodos, etiquetas, estados, advertencias, totales, filas, páginas. Con diferencias: `status: integrity_failed`, exit 1 | Geometría (alturas de barras); rótulos fijos del motor cambiados en el código |
+| `PDF-INTEGRITY` (`pdf_build.py`) | si hay `build-report.json` junto al HTML | HTML o plan cambiados o sustituidos tras la construcción: exit 1, **sin PDF** (`status: rejected_integrity`) | Que también se reescriba el informe de construcción. Sin ese archivo queda `NOT_TESTED` (`--require-integrity` lo rechaza) |
+| `integrity.py verify` | después de generar | Re-deriva desde las entradas y compara HTML, plan, PDF y sus informes; detecta manipulación o intercambio entre etapas | Quien altere a la vez código, entradas y verificador |
+
+```
+python -I -B -X utf8 tools/report_build.py ENTRADA.json --out DIR
+python -I -B -X utf8 tools/pdf_build.py DIR/report.html --plan DIR/layout-plan.json --out DIR/pdf
+python -I -B -X utf8 tools/integrity.py verify DIR ENTRADA.json --pdf-dir DIR/pdf
+```
+
+`verify` recibe las mismas opciones que `report_build.py` (`--directives`, `--presentation`, `--identity`, `--editorial`, `--photos`,
+`--benchmark`). Exit 0 sin diferencias, 1 con diferencias, 3 lectura o uso, 4 error interno. No verifica la veracidad de las fuentes
+ni aprueba informes.
+
+## Precisión contextual y avisos de figuras **[EXPERIMENTAL]** (CER-MACRO-02; sin ratificar)
+
+- Presentación (opt-in): `{"precision": "contextual"}`. Añade decimales a todo el grupo comparable solo cuando el redondeo estándar
+  igualaría cifras distintas o las llevaría a un límite (0; 100 en %). Nunca supera los decimales significativos, ni 2 más que la
+  política, ni 6. La predeterminada (`standard`) no cambia; anota las coincidencias en `presentation.precision_notes`.
+- `build-report.json` → `advisories`: `CHT-SCALE-DISPARITY`, `CHT-CONFIRM-COMPARABLE`, `CHT-TOTAL-UNLINKED`. Son avisos para una
+  persona; no cambian la salida.
+- Benchmark: las diferencias entre porcentajes se presentan en pp (con la variación relativa rotulada); sin base positiva no se
+  calcula variación relativa; se indica cuántas entradas no tienen fuente.
+
+## Selector adaptativo y coherencia **[EXPERIMENTAL]** (CER-MACRO-04; sin ratificar)
+
+- `report_build.py --editorial candidate-c-adaptive` elige tarjeta, banda, tabla o gráfico por bloque (`selector.py`), con
+  decisiones explicadas en `build-report.json` → `selection`. `classic` sigue siendo el predeterminado.
+- `--selection archivo.json` (solo con ese estilo): `strategic`, `cards`, `components`, `cover` (`light`/`dark`), `min_pt` (8).
+- En ese estilo la precisión protege siempre los valores límite y los decimales que escribe el texto.
+- `build-report.json` → `coherence` (`coherence.py`): título, propósito, período, entidad y secciones. Solo avisa y pregunta.
+
+## `question_report.py` — informe comparativo por preguntas **[EXPERIMENTAL]**
+
+Solicitud en texto y datos de dos períodos (TXT, CSV, XLSX, DOCX, JSON) → A4 horizontal, una pregunta por página, sobre las
+mismas etapas de validación, evidencia y composición semántica. Ver `docs/QUESTION_REPORT.md` (módulos `request_brief.py`,
+`inputs.py`, `txt_intake.py`, `pageplan.py`, `premium.py`, `charts.py` y `photo_library.py`).
+
+## Informe redactado por el agente **[EXPERIMENTAL]** (CER-MACRO-06)
+
+`question_report.py --facts` y `--plan`: ver `docs/QUESTION_REPORT.md`. Módulos: `statements.py` (estados financieros TXT),
+`facts.py` (hoja de hechos), `narrative.py` y `claims_check.py` (reglas sobre la redacción), `compose.py` (composiciones),
+`planned.py` (orquestación, revisión y verificación). Pruebas: `tests/test_planned.py`.
+
+CER-MACRO-07 añade `claims.py` (afirmaciones que el motor calcula y redacta) y `variants.py` (selección medida entre
+composiciones alternativas). Pruebas: `tests/test_claims.py`. Un informe redactado se reproduce con `--verify` solo con la
+versión del motor que lo generó.

@@ -1,0 +1,97 @@
+# Informe comparativo A4 horizontal, una pregunta por página — **[EXPERIMENTAL]**
+
+Ruta aparte del motor multipágina (`report_build.py` no cambia). Sin validación independiente; probada solo con Python
+3.12.3 y Edge en Windows 11. Un código de salida 0 **no** significa informe aprobado.
+
+```
+solicitud → request_brief → datos (inputs: TXT, CSV, XLSX, DOCX, JSON → txt_intake)
+          → report-input v0.2 → validate_input + evidence_ledger + editorial_composer
+          → pageplan (preguntas, composición) → report-input con preguntas como secciones y respuestas como afirmaciones
+          → mismas tres etapas → premium (páginas, gráficos) → cabida medida → revisión propia → HTML / PDF
+
+No es un motor aparte: validación, libro de evidencia, composición semántica, política numérica, identidad e inspección del
+PDF son los del resto del producto; aquí solo se planifica y dibuja la maquetación horizontal.
+```
+
+## Uso
+
+```powershell
+python -I -B -X utf8 tools/question_report.py --request solicitud.txt --data p1.txt p2.txt --organization "Nombre" --out salida --pdf
+```
+
+Opciones: `--brief resumen.json` (en lugar de `--request`), `--identity perfil.json`, `--photos catalogo.json`, `--pages N`,
+`--draft` (borrador parcial cuando faltan datos), `--originals` (transcripción anclada a líneas de un original), `--verify`
+(reconstruye y compara con el HTML escrito).
+
+## Informe redactado por el agente (`--facts` / `--plan`)
+
+```
+--facts  → facts.json (cifras citables con identificador) + plan-draft.json (esqueleto sin redacción)
+--plan   → narrative + claims_check (reglas sobre la redacción) → afirmaciones pendientes en el libro
+          → compose (composiciones declaradas, dos pasadas medidas) → planned (revisión) → HTML / PDF + build.json
+--plan … --verify  → reconstruye, compara y comprueba en disco texto, cifras, filas y huellas
+```
+
+El agente redacta y compone; las cifras solo se citan como `{hecho}`. No admite HTML, CSS ni JavaScript. Las reglas de
+redacción son léxicas y de cifras: atrapan errores frecuentes (causas, tendencias, comparaciones y superlativos falsos) y
+**no** demuestran que un texto sea cierto. Toda interpretación queda pendiente de revisión humana. Los estados
+financieros en TXT con cabecera y tabla de cuentas los lee `statements.py`: relaciones declaradas (también con restas) y
+«mejor» declarado; nada se deduce de los códigos sin confirmación.
+
+### Afirmaciones calculadas (CER-MACRO-07)
+
+El plan puede pedir `claims`: comparaciones de cambio o de nivel, posición, extremos, mayor cambio, peso en un total,
+conteos y juicios de mejora. `claims.py` las calcula sobre los datos, redacta la frase y le da un veredicto:
+
+| Veredicto | Significado | Efecto |
+|---|---|---|
+| verificada | los datos la sustentan | se escribe; una frase `fact` hecha solo de ellas queda como dato calculado |
+| refutada | el redactor esperaba (`expect`) otra cosa; en un empate, nombrar a uno solo también | el informe no se construye |
+| insuficiente | unidades o períodos no comparables, «mejor» sin declarar, causas, porcentajes engañosos | error si se usa |
+
+El resto del texto (titulares y frases libres) queda **pendiente de revisión**. La verificación cubre aritmética, orden y
+composiciones declaradas; no la fuente, la causa ni la prosa. Sin «mejor» declarado, el valor más alto no se trata como
+el mejor ni se habla de quién encabeza.
+
+### Composición y portadas
+
+- `"composition": "auto"` (o `alternatives`): `variants.py` mide las candidatas en el navegador (composición, escala
+  `normal`/`grande`, con o sin la foto `optional`), descarta las que no caben y elige por geometría; deja registro en
+  `composition_choices`. No juzga gusto.
+- `summary.layout`: `with_index` u `own_page`, con hasta cuatro `figures`.
+- `cover.style`: `full`, `split` o `type`; `back.style`: `panel` o `light`.
+
+## Datos
+
+CSV, XLSX, DOCX y JSON se convierten a la misma disposición que un TXT. PDF, imágenes y texto narrativo no se leen: se
+transcriben con columnas «Archivo» y «Línea». `Composición: Total = A + B` declara una suma, que solo se usa si cuadra.
+
+## Disposición
+
+Separador `|`, `;` o tabulador. Líneas de contexto: `Entidad:`, `Entidad foco:`, `Período:`, `Fuente:`.
+
+```
+Período: 2025
+Fuente: Cuadro ficticio 2025
+Entidad foco: Banco A
+Indicador | Unidad | Banco A | Banco B | Mejor
+ROE | % | 12,1 | 13,4 | mayor
+```
+
+También: columnas de período (`Indicador | Unidad | 2025 | 2026`), formato largo
+(`Entidad | Indicador | Unidad | Período | Valor`) y `Indicador: valor unidad`.
+
+Reglas: ninguna línea se descarta en silencio; un número ambiguo («1.234» sin otra pista) se rechaza; un dato ausente es un
+hueco, no un cero; dos valores distintos para lo mismo no se usan; «mejor» solo se interpreta si la columna lo declara.
+
+## Fotografías
+
+`python -I -B -X utf8 tools/photo_library.py scan CARPETA --out catalogo.json` crea el catálogo, que debe revisarse a mano.
+Se elige por concepto, formato del hueco y resolución, sin repetir; `menores` nunca; `oficina`, `traje` y `generica` se excluyen
+si la solicitud lo pide. Con Pillow (opcional) se recorta al punto focal y se reduce; en todo caso sin metadatos. Una fotografía no es evidencia. Sin `distribution: true` el informe es de uso privado.
+
+## Límites
+
+La ruta automática (sin `--plan`) no redacta causas, juicios ni comparadores. Solo dos períodos, A4 horizontal y español. Entre 1 y 16 páginas de contenido; hasta 10 entidades (menos si los
+nombres son largos: se informa que no cabe) y 6 columnas por tabla competitiva. La cabida se mide imprimiendo una copia temporal con el navegador local; sin navegador, el
+informe no se declara listo.

@@ -52,7 +52,7 @@ STYLES = {
     },
     "candidate-c": {
         "key": "candidate-c", "css_class": "ed-c", "label": "Candidato C · editorial refinado (base B + elementos de A)",
-        "table_split": True, "multi_index": True, "two_col_low": True, "flag_cost": 1.7, "note_cost": 3.0, "wrap_cost": True, "exec_block_extra": 0.5, "title_needs_evidence": True, "capacity": 48.4, "section_gap": 1.3, "opener_extra": 1.6, "page_penalty": 40.0, "split_penalty": 7.0, "colophon_slack": 2.0,
+        "table_split": True, "fill_figures": True, "multi_index": True, "two_col_low": True, "flag_cost": 1.7, "note_cost": 3.0, "wrap_cost": True, "exec_block_extra": 0.5, "title_needs_evidence": True, "capacity": 48.4, "section_gap": 1.3, "opener_extra": 1.6, "page_penalty": 40.0, "split_penalty": 7.0, "colophon_slack": 2.0,
         "head": {"mode": "band", "base": 2.3, "open": 3.5, "cpl": 58},
         "kpi_split": True, "extra_archetypes": True, "photos": True,
         "scale": {"finding": 0.9, "metric_group": 1.0, "metric": 1.0, "table": 0.82, "chart_spec": 0.93, "callout": 0.82,
@@ -64,6 +64,22 @@ STYLES = {
                          "balanced": {},
                          "high": {"default": 0.92, "chart_spec": 0.88, "table": 0.93, "bullet_list": 0.62, "metric_group": 0.97}},
     },
+}
+
+# CER-MACRO-04 [EXPERIMENTAL]: candidato C + selector de componentes y composición adaptativa. Es un estilo aparte para que
+# «candidate-c» y los anteriores sigan produciendo exactamente lo mismo.
+_C = STYLES["candidate-c"]
+STYLES["candidate-c-adaptive"] = {
+    **_C, "key": "candidate-c-adaptive", "family": "candidate-c", "adaptive": True, "css_class": "ed-c ed-ad",
+    "label": "Candidato C adaptativo · selector de componentes y flujo editorial",
+    # calibración medida con Edge 159 (bloques que la estimación de C dejaba cortos)
+    "scale": {**_C["scale"], "note": _C["scale"]["note"] * 1.08, "recommendation": _C["scale"]["recommendation"] * 1.2},
+    "density_mult": {**_C["density_mult"],
+                     "high": {"default": 0.95, "chart_spec": 0.9, "table": 0.97, "bullet_list": 0.66, "metric_group": 0.99,
+                              "finding": 1.14}},
+    "high_bonus": False,   # sin el 3,5 % extra de capacidad de la densidad alta: con él hubo recortes medidos
+    "summary_joins_below": 0.45,   # un resumen más corto que esto no fuerza salto de página
+    "opener_limit": 0.74, "opener_penalty": 8.0, "sparse_below": 0.2, "sparse_penalty": 12.0,
 }
 
 SIDE_COLUMN_FACTOR = 1.22
@@ -121,8 +137,21 @@ def _block_cost(block, absorbed_ids, density, style):
                                          if m.get("calculation_status") == "MISMATCH" and m.get("computed") is not None and m.get("declared") is not None)
         if any(m.get("kind") != "change" and m.get("value") is None and m.get("declared") is not None for m in members):
             cost += 3.4 * max(1, -(-len(members) // 4))   # tarjeta de cifra en disputa/no confirmada (declarada + estado): ≈ 3,4 u más que la simple
+    if style.get("adaptive"):
+        if block["type"] == "table" and len((block.get("content") or {}).get("rows") or []) > 6 \
+                and not _wrap_extra(block, density):
+            # calibración medida: las tablas largas quedaban cortas en la estimación. Con etiquetas largas el exceso de líneas
+            # ya se suma aparte, y este factor llegaba a hacer indivisible el último tramo de una tabla muy alta
+            cost *= 1.08
+        if block.get("selected") == "band":
+            cost *= 0.82
+        if block.get("compact"):
+            cost *= 0.87
     if style.get("wrap_cost"):
         cost += _wrap_extra(block, density)
+        if block["type"] == "metric_group":  # medido: a partir de la 4.ª fila cada fila de tarjetas ocupa ≈ 1 u más de lo estimado
+            rows = -(-len((block.get("content") or {}).get("members") or []) // 4)
+            cost += (rows if block.get("split_cards") else max(0, rows - 3)) * 1.0
     return round(cost, 4)
 
 
@@ -130,6 +159,8 @@ def _block_cost(block, absorbed_ids, density, style):
 # etiquetas «típicas». Se suma solo el EXCESO de líneas respecto de una referencia. Constantes medidas con Edge 159 (provisionales).
 LINE_U = 0.72                       # una línea de 7,6–8 pt ≈ 0,72 u (u ≈ 5 mm)
 CARD_CPL = {1: 110, 2: 58, 3: 36, 4: 26}   # caracteres por línea del texto «Base · Actual» según columnas de tarjetas
+CARD_LABEL_LONG = 60
+CARD_GROUP_RESERVE = 8.0   # u reservadas para encabezado y apertura: un grupo de tarjetas que no quepa en el resto se parte
 CARD_REF_CHARS = 100                # texto base de referencia (etiquetas de ≈ 30 caracteres)
 TABLE_LABEL_CPL, TABLE_UNIT_CPL = 46, 15
 
@@ -150,6 +181,9 @@ def _wrap_extra(block, density):
             for m in members[a:a + 4]:
                 cmp_ = m.get("compares") or {}
                 if not cmp_:
+                    long_label = len(str(m.get("label") or ""))
+                    if long_label > CARD_LABEL_LONG:  # etiqueta larga sin comparación: también ocupa líneas
+                        worst = max(worst, _lines(long_label, int(CARD_CPL[k] * 0.85)) - 1)
                     continue
                 ref, cur = cmp_.get("reference") or {}, cmp_.get("current") or {}
                 txt = 14 + sum(len(str(x.get("label") or "")) + len(str(x.get("value") or "")) + len(str(x.get("unit") or "")) + 4 for x in (ref, cur))
@@ -174,18 +208,104 @@ def _title_of(sec):
     return ""
 
 
+# Figuras que no caben o cuyas etiquetas quedarían recortadas (CER-MACRO-02): se presentan como tabla con continuación.
+# Límites medidos con Edge 159; por debajo de ellos la figura no cambia.
+FIGURE_MAX_POINTS = {"bar": 20, "proportional": 12}
+FIGURE_MAX_LABEL_LINE = {"horizontal": 34, "vertical": 24, "proportional": 40}
+
+
+def _figure_fits(content) -> bool:
+    kind, points = content.get("suggested_type"), content.get("points") or []
+    if kind not in FIGURE_MAX_POINTS:
+        return True
+    if len(points) > FIGURE_MAX_POINTS[kind]:
+        return False
+    vary = len({p.get("period") for p in points}) > 1
+    if kind == "proportional":
+        return all(len(str(p.get("label") or "")) <= FIGURE_MAX_LABEL_LINE[kind] for p in points)
+    import layout_html as lh  # importación diferida: layout_html importa este módulo
+    horizontal = content.get("orientation") == "horizontal"
+    wrap = 24 if horizontal else 18
+    limit = FIGURE_MAX_LABEL_LINE["horizontal" if horizontal else "vertical"]
+    return all(len(line) <= limit for p in points for line in lh._wrap(lh._cat_label(p, vary), wrap))
+
+
+def _card_chunks(block, density, style):
+    """Grupo de tarjetas que no cabe en una página → grupos consecutivos (12, 8, 4 o 2 tarjetas; el mayor que quepa)."""
+    budget = style["capacity"] - CARD_GROUP_RESERVE
+    members = (block.get("content") or {}).get("members") or []
+    if len(members) < 3 or _block_cost(block, (), density, style) <= budget:
+        return [block]
+    for size in (12, 8, 4, 2):
+        parts = [{**block, "id": block["id"] if k == 0 else f"{block['id']}~{k + 1}", "split_cards": True,
+                  "content": {**block["content"], "members": members[a:a + size]}}
+                 for k, a in enumerate(range(0, len(members), size))]
+        if all(_block_cost(p, (), density, style) <= budget for p in parts):
+            break
+    return parts
+
+
+def adapt_figures(sem: dict, style_key: str) -> dict:
+    """Modelo **de maquetación** con las figuras inmaquetables convertidas en tablas (solo estilos con división de
+    tablas). El modelo semántico original no se modifica; la tabla usa la alternativa tabular de la propia figura y
+    conserva sus advertencias y fuentes como notas. No se convierten figuras con total o datos excluidos."""
+    style = get_style(style_key)
+    if not style.get("table_split"):
+        return sem
+    density = ((sem.get("editorial_profile") or {}).get("density") or {}).get("level", "balanced")
+    sections, changed = [], False
+    for sec in sem["sections"]:
+        blocks = []
+        for block in sec["blocks"]:
+            c = block.get("content") or {}
+            if (style.get("adaptive") and block["type"] == "chart_spec" and c.get("suggested_type") == "line"
+                    and len(c.get("points") or []) <= 4 and block.get("selected") != "table"):
+                blocks.append({**block, "compact": True})
+                changed = True
+                continue
+            if block["type"] == "metric_group":
+                parts = _card_chunks(block, density, style)
+                changed = changed or len(parts) > 1
+                blocks += parts
+                continue
+            tab = c.get("tabular_alternative") or {}
+            if (block["type"] != "chart_spec" or (_figure_fits(c) and block.get("selected") != "table") or not tab.get("rows")
+                    or c.get("total") or c.get("excluded_data")):
+                blocks.append(block)
+                continue
+            changed = True
+            notes = [{"code": "LMT-FIGURE-AS-TABLE",
+                      "message": "Datos de una figura presentados como tabla: por su extensión o sus etiquetas no caben en un gráfico legible."}]
+            notes += [{"code": w.get("code"), "message": w.get("message")} for w in c.get("warnings") or []]
+            titles = [s.get("title") or s.get("id") for s in (sem.get("sources") or [])
+                      if s.get("id") in {x.get("id") for x in c.get("sources") or []}]
+            if titles:
+                notes.append({"code": "LMT-FIGURE-SOURCES", "message": "Fuentes declaradas: " + "; ".join(map(str, titles)) + "."})
+            blocks.append({**{k: block[k] for k in ("id", "priority", "appears_from", "evidence", "evidence_state") if k in block},
+                           "type": "table", "purpose": "exact_values",
+                           "content": {"columns": tab["columns"], "rows": tab["rows"]},
+                           "limitations": list(block.get("limitations") or []) + notes})
+        sections.append({**sec, "blocks": blocks})
+    return {**sem, "sections": sections} if changed else sem
+
+
 TABLE_SPLIT_FRACTION = 0.33   # una tabla cuyo coste supera esta fracción de la página puede continuar en otra página (candidato C)
 TABLE_GROUP_ROWS = 4          # las partes se forman de a 4 filas; nunca queda una fila sola (el resto <2 se une a la última parte)
 TABLE_HEADER_REPEAT = 1.6     # coste del encabezado repetido en la parte continuada (u)
 
 
-def _table_pieces(block, cost):
+def _table_pieces(block, cost, fixed_notes=False):
     """Partes de una tabla larga: [(id_de_parte, coste)]. El id de parte es `bloque@desde:hasta/total` (filas). Costes
     repartidos con la misma proporción que el coste estático del bloque (encabezado una vez, filas, notas al final)."""
     n = len(((block.get("content") or {}).get("rows")) or [])
     base = lp._base_cost(block)
     scale = cost / base if base else 1.0
     notes = base - 3.6 - 1.2 * n
+    fixed = 0.0
+    if fixed_notes and base > notes and scale > 1:
+        # las notas no crecen con las etiquetas largas: el exceso de coste se reparte entre encabezado y filas, no en el
+        # último tramo (que si no puede quedar indivisible)
+        scale, fixed, notes = (cost - notes) / (base - notes), notes, 0.0
     cuts, a = [], 0
     while a < n:
         b = min(n, a + TABLE_GROUP_ROWS)
@@ -196,7 +316,7 @@ def _table_pieces(block, cost):
     out = []
     for k, (a, b) in enumerate(cuts):
         c = 1.2 * (b - a) + (3.6 if k == 0 else TABLE_HEADER_REPEAT) + (notes if k == len(cuts) - 1 else 0.0)
-        out.append((f"{block['id']}@{a}:{b}/{n}", round(c * scale, 4)))
+        out.append((f"{block['id']}@{a}:{b}/{n}", round(c * scale + (fixed if k == len(cuts) - 1 else 0.0), 4)))
     return out
 
 
@@ -211,11 +331,17 @@ def _section_units(sec, placeable, absorbed_ids, density, style, opener, cap=Non
     if style.get("exec_block_extra") and sec.get("role") == "executive_summary":
         # medido (M5, 11 páginas de resumen con 5–7 bloques): el resumen ejecutivo ocupa ≈ 0,5 u más por bloque de lo estimado
         costs = [c + style["exec_block_extra"] for c in costs]
+    # Las transiciones de varios gráficos a una tabla necesitan una línea de reserva.
+    if (style.get("family", style["key"]) == "candidate-c" and sum(b["type"] == "chart_spec" for b in rest) >= 2
+            and any(b["type"] == "table" for b in rest)):
+        costs = [c + (1.0 if b["type"] == "table" else 0) for b, c in zip(rest, costs)]
+    if style.get("adaptive") and sum(b["type"] == "source_reference" for b in rest) >= 4:
+        costs = [c * 0.6 if b["type"] == "source_reference" else c for b, c in zip(rest, costs)]  # dos columnas
     pieces = []  # [(id, coste)] por unidad; las tablas largas se dividen por filas solo en el estilo que lo admite
     for b, c in zip(rest, costs):
         rows = ((b.get("content") or {}).get("rows")) or []
         if style.get("table_split") and cap and b["type"] == "table" and c > TABLE_SPLIT_FRACTION * cap and len(rows) >= 2 * TABLE_GROUP_ROWS:
-            pieces += _table_pieces(b, c)
+            pieces += _table_pieces(b, c, fixed_notes=bool(style.get("adaptive")))
         else:
             pieces.append((b["id"], c))
     ids_ = [p[0] for p in pieces]
@@ -265,10 +391,11 @@ def _toc_chunks(n):
     return out
 
 
-def _partition(units, cap, page_penalty, split_penalty, flag_cost=0.0):
+def _partition(units, cap, page_penalty, split_penalty, flag_cost=0.0, extra=None):
     """Partición óptima de unidades consecutivas en páginas: minimiza páginas, espacio sobrante al cuadrado y particiones
     de sección (cada corte dentro de una sección penaliza). Determinista (empates → la primera página más larga).
-    `units[k] = (coste, salto_obligatorio_antes, es_continuacion)`."""
+    `units[k] = (coste, salto_obligatorio_antes, es_continuacion[, abre_capitulo])`. `extra` (estilo adaptativo) penaliza
+    abrir un capítulo al pie de una página y dejar una página casi vacía sin un salto obligatorio que lo explique."""
     n = len(units)
     INF = float("inf")
     best = [INF] * (n + 1)
@@ -286,6 +413,14 @@ def _partition(units, cap, page_penalty, split_penalty, flag_cost=0.0):
             slack = max(0.0, cap - shown)
             cost = (best[i] + page_penalty + (slack * slack / cap) * (0.35 if j == n else 1.0)
                     + (split_penalty if units[i][2] else 0.0))
+            if extra:
+                before = 0.0
+                for k in range(i, j):
+                    if k > i and len(units[k]) > 3 and units[k][3] and before > extra["opener_limit"] * cap:
+                        cost += extra["opener_penalty"]
+                    before += units[k][0]
+                if j < n and not units[j][1] and shown < extra["sparse_below"] * cap:
+                    cost += extra["sparse_penalty"]
             if cost < best[j] - 1e-9 or (abs(cost - best[j]) <= 1e-9 and i < prev[j]):
                 best[j], prev[j] = cost, i
     cuts, j = [], n
@@ -329,6 +464,8 @@ def build_plan(sem: dict, style_key: str, photos=None, mode: str = "reader") -> 
     density = base["density"]["level"]
     cap = round(style["capacity"] * (PHOTO_CAPACITY_FACTOR if photos is not None else 1.0)
                 * (AUDIT_CAPACITY_FACTOR if mode == "audit" else 1.0), 2)  # márgenes provisionales: fotografía (PH-01) y modo auditoría (M5)
+    if style.get("family", style["key"]) == "candidate-c" and density == "high" and mode == "reader" and photos is None and style.get("high_bonus", True):
+        cap = round(cap * 1.035, 2)
     absorbed_ids = frozenset(a["block_id"] for a in base["absorbed"])
     info = section_info(sections)
 
@@ -336,7 +473,7 @@ def build_plan(sem: dict, style_key: str, photos=None, mode: str = "reader") -> 
                 and not (style.get("multi_index") and f.get("code") == "LAY-OVERFLOW-STATIC" and f.get("section_id") is None
                          and "índice" in str(f.get("message")))]   # C reparte un índice largo en varias páginas
     unplaced = []
-    all_units, prev_role = [], None   # cada unidad: dict(sid, k, ids, cost, forced)
+    all_units, prev_role, prev_cost = [], None, 0.0   # cada unidad: dict(sid, k, ids, cost, forced)
     for idx, sec in enumerate(sections):
         placeable = []
         for blk in sec["blocks"]:
@@ -348,12 +485,17 @@ def build_plan(sem: dict, style_key: str, photos=None, mode: str = "reader") -> 
                                  "message": f"Tipo de bloque no soportado: {blk['type']}."})
         role = sec.get("role")
         forced0 = (idx == 0 or role in lp.BREAK_BEFORE_ROLES or role in lp.OWN_PAGE_ROLES or prev_role in lp.OWN_PAGE_ROLES)
+        if (style.get("adaptive") and idx and prev_role in lp.OWN_PAGE_ROLES and prev_cost < style["summary_joins_below"] * cap
+                and role not in lp.BREAK_BEFORE_ROLES and role not in lp.OWN_PAGE_ROLES):
+            forced0 = False   # CER-MACRO-04: un resumen de pocas líneas no deja el resto de la página en blanco
         prev_role = role
         su = _section_units(sec, placeable, absorbed_ids, density, style, info[sec["id"]]["chapter_start"], cap)
         if photos is not None:  # PH-01: la fotografía consume espacio de la página donde empieza la sección
             su = _photo_cost(su, sec, photos)
+        prev_cost = sum(c for _i, c in su)
         for k, (ids, c) in enumerate(su):
-            all_units.append({"sid": sec["id"], "k": k, "ids": ids, "cost": c, "forced": forced0 and k == 0})
+            all_units.append({"sid": sec["id"], "k": k, "ids": ids, "cost": c, "forced": forced0 and k == 0,
+                              "opener": k == 0 and info[sec["id"]]["chapter_start"]})
         if style.get("extra_archetypes"):  # candidato C: una sección puede continuar en otra página; solo es error una unidad indivisible
             for k, (_ids, c) in enumerate(su):
                 if c > cap:
@@ -377,9 +519,10 @@ def build_plan(sem: dict, style_key: str, photos=None, mode: str = "reader") -> 
     absorbed_into = {}
     for a_ in base["absorbed"]:
         absorbed_into.setdefault(a_["into"], []).append(a_["block_id"])
-    triples = [(u["cost"], u["forced"], u["k"] > 0) for u in all_units]
+    triples = [(u["cost"], u["forced"], u["k"] > 0, u["opener"]) for u in all_units]
     flag = style.get("flag_cost", 0.0)
-    for i, j in _partition(triples, cap, style["page_penalty"], style["split_penalty"], flag):
+    for i, j in _partition(triples, cap, style["page_penalty"], style["split_penalty"], flag,
+                           style if style.get("adaptive") else None):
         chunk = all_units[i:j]
         sids = []
         for u in chunk:
@@ -755,7 +898,7 @@ CSS_C = """
 .ed-c .card .val{font-family:{{font_heading}};font-size:min(27pt,calc(168cqw / var(--n,6)));line-height:1.06;font-weight:400;color:{{heading}}}
 .ed-c .card .val .vn{white-space:nowrap}
 .ed-c .card .val .vu{display:block;font-family:{{font_body}};font-size:8.4pt;font-weight:600;line-height:1.25;margin-top:.5mm;color:{{ink_2}};letter-spacing:0}
-.ed-c .card .val.na{font-size:12.5pt;line-height:1.2;font-weight:700}
+.ed-c .card .val.na,.ed-c [data-archetype="key-indicators"] .card .val.na{font-size:12.5pt;line-height:1.2;font-weight:700}
 .ed-c [data-archetype="key-indicators"] .card .val{font-size:min(32pt,calc(176cqw / var(--n,6)))}
 .ed-c .card .det .sub{font-size:7.4pt;line-height:1.3;margin-top:.5mm}
 .ed-c .card .det .sub.base{color:{{muted}}}
@@ -780,7 +923,7 @@ CSS_C = """
 .ed-c.d-low .card{padding:3mm 3.4mm 2.6mm}
 .ed-c.d-low .card .val{font-size:min(30pt,calc(190cqw / var(--n,6)))}
 .ed-c.d-low .card .val.na{font-size:13.5pt}
-.ed-c.d-low td{padding:1.5mm 2.2mm 1.5mm 2mm}
+.ed-c.d-low td{padding:1.15mm 2.2mm 1.15mm 2mm}
 .ed-c.d-low .sec{margin-bottom:7.6mm}
 .ed-c.d-low .sh+.finding p:first-child{font-size:11.6pt}
 .ed-c.d-high .body{font-size:8.5pt;line-height:1.36}
@@ -837,7 +980,51 @@ CSS_C = """
 .ed-c .has-side .cards,.ed-c .has-side .cards.k3,.ed-c .has-side .cards.k4{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ed-c .phband{margin:0 0 5mm}
 .ed-c .phband .ph{width:100%;height:var(--h)}
+.ed-c .cover .cv-band{top:43mm;height:87mm}
+.ed-c .cover .cv-band .acc{width:14mm;height:2pt}
+.ed-c .cover .cv-tags .tag{background:#fff;color:#142d40;border:1px solid currentColor;padding:1mm 2mm}
+.ed-c .cover .cv-tags .tag.na{color:#891e30}
+.ed-c .card .lbl{letter-spacing:.025em;font-size:8.5pt}
+.ed-c .card .val{font-weight:600;letter-spacing:-.025em}
+.ed-c .card .val .vu{font-size:9pt;letter-spacing:.015em}
+.ed-c .card .sub,.ed-c .card .det,.ed-c .foot,.ed-c .run,.ed-c .bm-tag,.ed-c .bm-ct,.ed-c .phband figcaption{font-size:8pt}
+.ed-c .card .det{padding-top:1mm;border-top:.5pt solid {{rule}}}
+.ed-c .bm-cards:has(> :nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+.ed-c.d-high .cards{gap:2mm;margin-bottom:2mm}
+.ed-c.d-high .card{padding:1.7mm 2mm}
+.ed-c.d-high tbody td{padding-top:1mm;padding-bottom:1mm}
 .ed-c .phband figcaption{font-size:7.4pt;line-height:1.3;color:{{muted}};margin:1.2mm 0 0}
+"""
+
+
+CSS_ADAPTIVE = """
+/* ===== CER-MACRO-04 [EXPERIMENTAL]: banda de cifras, fuentes en dos columnas, pisos de lectura y variantes ===== */
+.ed-ad .cards.band{gap:2.2mm;margin:0 0 2.6mm}
+.ed-ad .cards.band .card{padding:1.6mm 2mm 1.4mm;background:transparent;border-top-width:1.2pt}
+.ed-ad .cards.band .card .val{font-size:min(19pt,calc(140cqw / var(--n,6)))}
+.ed-ad .sec[data-role="sources_annexes"]:has(.src~.src~.src~.src){column-count:2;column-gap:7mm}
+.ed-ad .sec[data-role="sources_annexes"]>.sh,.ed-ad .sec[data-role="sources_annexes"]>.cont-flag,
+.ed-ad .sec[data-role="sources_annexes"]>table,.ed-ad .sec[data-role="sources_annexes"]>figure{column-span:all}
+.ed-ad .sec[data-role="sources_annexes"] .src{break-inside:avoid}
+.ed-ad.d-high .body{font-size:8.8pt;line-height:1.36}
+.ed-ad.d-high table{font-size:8.1pt}
+.ed-ad.d-high .card .det .sub{font-size:7.6pt}
+.ed-ad.d-high .fig svg{width:93%}
+.ed-ad.pt8 .badge,.ed-ad.pt8 .meta,.ed-ad.pt8 .lims,.ed-ad.pt8 .dnote,.ed-ad.pt8 .fnote,.ed-ad.pt8 .fig .fnote,.ed-ad.pt8 .fig .fkey,
+.ed-ad.pt8 .run,.ed-ad.pt8 .foot,.ed-ad.pt8 .colophon,.ed-ad.pt8 .cont-flag,.ed-ad.pt8 .card .det .sub,.ed-ad.pt8 .card .det .sub .badge,
+.ed-ad.pt8 .card .sub,.ed-ad.pt8 .card .lbl,.ed-ad.pt8 th,.ed-ad.pt8 td,.ed-ad.pt8 caption,.ed-ad.pt8 .bm-ct,.ed-ad.pt8 .bm-card .sub,
+.ed-ad.pt8 .bm-tag,.ed-ad.pt8 .bm-n,.ed-ad.pt8 .phband figcaption{font-size:8pt}
+.ed-ad.pt8 .fig svg{width:100%}
+.ed-ad.pt8 .fig svg text{font-size:11px}
+.ed-ad.cv-dark .cover{background:{{table_head}};color:{{on_table_head}}}
+.ed-ad.cv-dark .cover .cv-logo{background:#fff;padding:2.4mm 3mm}
+.ed-ad.cv-dark .cover .cv-logo.on-dark{background:transparent;padding:0}
+.ed-ad.cv-dark .cover .cv-band{background:transparent;color:{{on_table_head}};border-top:.75pt solid;border-bottom:.75pt solid}
+.ed-ad.cv-dark .cover .cv-band h1,.ed-ad.cv-dark .cover .cv-band .org{color:{{on_table_head}}}
+.ed-ad.cv-dark .cover .cv-band .acc{background:{{on_table_head}}}
+.ed-ad.cv-dark .cover .cv-meta dl{border-top-color:currentColor}
+.ed-ad.cv-dark .cover .cv-meta dt{color:{{on_table_head}};border-bottom-color:currentColor}
+.ed-ad.cv-dark .cover .cv-meta dd{color:{{on_table_head}};border-bottom-color:currentColor}
 """
 
 
@@ -867,7 +1054,8 @@ def _logo_rule(lh, left_mm, top_mm):
 
 def editorial_css(lh, style) -> str:
     tokens = _tokens(lh)
-    css = _COMMON + {"candidate-a": CSS_A, "candidate-b": CSS_B, "candidate-c": CSS_C}[style["key"]] + _logo_rule(lh, 0, 0)
+    css = (_COMMON + {"candidate-a": CSS_A, "candidate-b": CSS_B, "candidate-c": CSS_C}[style.get("family", style["key"])]
+           + (CSS_ADAPTIVE if style.get("adaptive") else "") + _logo_rule(lh, 0, 0))
     return _TOKEN_RE.sub(lambda m: tokens[m.group(1)], css)
 
 
@@ -891,6 +1079,11 @@ def _cover(lh, sem, style, photos=None, pl=None):
             rows.append(f"<dt>{esc(key)}</dt><dd>{esc(val)}</dd>")
     logo = lh._logo_img(lh._ID)
     logo = f'<div class="cv-logo">{logo}</div>' if logo else ""
+    if logo and style.get("adaptive") and (pl is None or photos is None) and (sem.get("layout_options") or {}).get("cover") == "dark" \
+            and lh._ID.logo_dark is not None and lh._ID.tokens["on_table_head"].lower() in ("#fff", "#ffffff"):
+        # variante declarada «para fondo oscuro»: sin recuadro blanco, solo si el fondo corporativo es realmente oscuro
+        logo = (f'<div class="cv-logo on-dark"><img class="logo" alt="{esc(lh._ID.logo["alt"])}" '
+                f'src="{lh._ID.logo_dark["data_uri"]}"></div>')
     if photos is not None and pl is not None:  # portada fotográfica a sangre (excepción explícita; texto sobre panel protegido)
         a = photos.assets[pl["asset"]]
         title = f'<h1>{esc(rep.get("title"))}</h1><div class="org">{esc(rep.get("organization"))}</div>'
@@ -905,7 +1098,7 @@ def _cover(lh, sem, style, photos=None, pl=None):
         return (f'{head}{logo}<div class="cv-tags">{"".join(tags)}</div>'
                 f'<div class="cv-main"><div class="acc"></div>{title}</div>'
                 f'<div class="cv-meta"><dl>{"".join(rows)}</dl></div></section>')
-    acc = '<div class="acc"></div>' if style["key"] == "candidate-c" else ""
+    acc = '<div class="acc"></div>' if style.get("family", style["key"]) == "candidate-c" else ""
     return (f'{head}{logo}<div class="cv-band">{acc}{title}</div><div class="cv-tags">{"".join(tags)}</div>'
             f'<div class="cv-meta"><dl>{"".join(rows)}</dl></div></section>')
 
@@ -927,7 +1120,7 @@ def _backcover(lh, sem, plan, page, photos):
 
 def _running(lh, sem, n, total, style, page_title):
     head, foot = lh._running(sem, n, total)
-    if style["key"] in ("candidate-b", "candidate-c") and page_title:  # continuidad de cabeceras: la sección de la página (texto del modelo)
+    if style.get("family", style["key"]) in ("candidate-b", "candidate-c") and page_title:  # continuidad de cabeceras: la sección de la página (texto del modelo)
         head = re.sub(r'(<div class="run"><span>.*?</span><span>)(.*?)(</span></div>)',
                       lambda m: m.group(1) + lh.esc(page_title) + m.group(3), head, count=1, flags=re.S)
     return head, foot
@@ -957,6 +1150,8 @@ def _content_page(lh, sem, plan, ctx, page, style, photos=None):
                 hl = max([5] + [len(w) for w in str(_title_of(sec)).split()])  # palabra más larga: ajusta el título colgante
                 html = f'<div class="sh" style="--hl:{hl}"><span class="num" data-gen="ordinal">{si["ordinal"]}</span>{html}</div>'
             first_block = False
+            if style.get("adaptive") and blk.get("selected") == "band":
+                html = html.replace('class="cards kpis k', 'class="cards band kpis k', 1)
             inner.append(html)
         cont = sid in (page.get("continues") or [])
         shown = [ctx.blocks[b] for b in page["block_ids"] if ctx.blocks[b] in sec["blocks"] and ctx.blocks[b]["type"] != "heading"]
@@ -992,6 +1187,14 @@ def _content_page(lh, sem, plan, ctx, page, style, photos=None):
             f'{side}{head}<div class="body">{"".join(parts)}{colophon}</div>{foot}</section>')
 
 
+def _option_classes(sem, style) -> str:
+    """Clases de las variantes pedidas en el archivo de selección (portada oscura, piso de 8 pt). Solo estilo adaptativo."""
+    if not style.get("adaptive"):
+        return ""
+    opts = sem.get("layout_options") or {}
+    return (" cv-dark" if opts.get("cover") == "dark" else "") + (" pt8" if opts.get("min_pt") == 8 else "")
+
+
 def render_document(lh, sem, plan, ctx, style, photos=None) -> str:
     """Documento HTML editorial completo (invocado por `layout_html._render_html` con un estilo `STYLES[...]`)."""
     if not isinstance(plan.get("editorial"), dict) or plan["editorial"].get("style") != style["key"]:
@@ -1021,5 +1224,5 @@ def render_document(lh, sem, plan, ctx, style, photos=None) -> str:
             + (f'<meta name="photo-usage" content="{lh.esc(photos.usage)}">' if photos is not None else "") +
             f"{lh._identity_meta(lh._ID)}"
             f"<style>{lh._css()}{editorial_css(lh, style)}</style></head>\n"
-            f'<body class="d-{lh.esc(plan.get("density", {}).get("level", "balanced"))} ed {style["css_class"]}">\n'
+            f'<body class="d-{lh.esc(plan.get("density", {}).get("level", "balanced"))} ed {style["css_class"]}{_option_classes(sem, style)}">\n'
             + "\n".join(out) + "\n</body>\n</html>\n")

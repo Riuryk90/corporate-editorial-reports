@@ -126,6 +126,25 @@ class Evaluacion(unittest.TestCase):
         self.assertIn("BMK-INSUFFICIENT", codes(r))
         self.assertTrue(all(v["status"] == "NOT_COMPUTED" for v in r["roles"].values()))
 
+    def test_diferencias_entre_porcentajes_en_puntos_y_sin_relativa_con_base_no_positiva(self):
+        import layout_html as lh
+        self.assertEqual(lh._bm_diff("10.0", "12.5", "%", 1), "+2,5\u202fpp (relativa: +25,0\u00a0%)")
+        self.assertEqual(lh._bm_diff("100", "110", "MUSD", 1), "+10,0\u202fMUSD (+10,0\u00a0%)")
+        self.assertEqual(lh._bm_diff("-5", "5", "MUSD", 1), "+10,0\u202fMUSD")
+        self.assertEqual(lh._bm_diff("0", "5", "MUSD", 1), "+5,0\u202fMUSD")
+        self.assertEqual(lh._bm_diff("1.2", "1.5", "pp", 1), "+0,3\u202fpp")
+
+    def test_un_mismo_comparador_no_puede_ser_superior_e_inferior(self):
+        r = run(BASE, roles={"next_superior": "E2", "next_inferior": "E2"})
+        self.assertIn("BMK-ROLE-REPEATED", codes(r, "ERROR"))
+        self.assertNotIn("BMK-ROLE-REPEATED", codes(run(BASE, roles={"next_superior": "E1", "leader": "E1"})))
+
+    def test_sin_fuente_no_se_presenta_como_hecho(self):
+        r = run(BASE)
+        self.assertEqual(sum(1 for f in r["findings"] if f["code"] == "BMK-NO-SOURCE"), len(BASE))
+        self.assertIn("BMK-PROPOSAL", codes(r))
+        self.assertEqual(r["status"], "NEEDS_DECISION")
+
     def test_errores_bloqueantes(self):
         self.assertIn("BMK-DUP-ID", codes(run(BASE + [ent("E1", "1")]), "ERROR"))
         self.assertIn("BMK-NO-ENTITY", codes(run(BASE, entity="ZZ"), "ERROR"))

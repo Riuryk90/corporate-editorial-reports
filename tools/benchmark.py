@@ -151,7 +151,7 @@ def evaluate(b: dict, *, source_ids=None) -> dict:
         findings.append(_f("BMK-ENTITY-NOT-COMPARABLE", "ERROR",
                            f"la entidad no es comparable consigo misma en este indicador: {', '.join(by_id[entity_id]['reasons'])}."))
     comp = [e for e in entries if e["status"] == "comparable"]
-    comp.sort(key=lambda e: (e["_v"] if polarity == "lower_is_better" else -e["_v"], e["id"]))
+    comp.sort(key=lambda e: (e["_v"] if polarity == "lower_is_better" else e["_v"].copy_negate(), e["id"]))
     # posiciones con empates: «1, 2, 2, 4»
     rank = 0
     for i, e in enumerate(comp):
@@ -210,6 +210,10 @@ def evaluate(b: dict, *, source_ids=None) -> dict:
             elif c.get("status") == "COMPUTED":
                 findings.append(_f("BMK-PROPOSAL", "WARNING",
                                    f"rol {r}: no declarado; se muestra la propuesta «{c['id']}» (no es un comparador elegido).", role=r))
+    sup, inf = (roles.get(r) or {} for r in ("next_superior", "next_inferior"))
+    if sup.get("origin") == inf.get("origin") == "declared" and sup.get("id") == inf.get("id"):
+        findings.append(_f("BMK-ROLE-REPEATED", "ERROR", f"«{sup['id']}» no puede ser a la vez comparable superior e inferior.",
+                           role="next_inferior"))
     leader_tie = comp and len([e for e in comp if e["rank"] == 1]) > 1
     status = "OK"
     if any(f["severity"] == "ERROR" for f in findings):

@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""Afirmaciones estructuradas: el redactor declara qué quiere decir y el motor lo calcula y lo redacta (**[EXPERIMENTAL]**, CER-MACRO-07).
+
+Cada afirmación tiene un veredicto: `verified` (la sustentan los datos), `refuted` (el redactor esperaba otra cosa) o
+`insufficient` (los datos no permiten decidirlo). La frase la escribe este módulo, así que no puede decir más de lo calculado.
+Verifica cifras, órdenes y composiciones declaradas; no verifica fuentes, causas ni el texto libre que la acompañe.
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal
+
+import pageplan
+
+OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "rank", "extreme", "largest_change", "share",
+              "count", "cause")
+_KEYS = {"id", "op", "indicator", "entity", "period", "subject", "reference", "metric", "expect", "end", "scope", "direction",
+         "part", "total", "of", "what"}
+_ID = re.compile(r"A\d{1,3}")
+_THRESHOLDS = {"most": Decimal("0.5"), "nearly_all": Decimal("0.8"), "all": Decimal("0.99")}
+_CONNECTORS = re.compile(r"(?i)\b(y|e|mientras( que)?|en cambio|adem[aá]s|pero)\b|[\s,;:.\u2014-]+")
+
+
+class SpecError(ValueError):
+    """La afirmación está mal formada (no es un problema de datos)."""
+
+
+class Insufficient(Exception):
+    pass
+
+
+def only_claims(text: str, verified: set) -> bool:
+    """True si el texto es solo afirmaciones verificadas unidas por conectores sin contenido factual."""
+    refs = re.findall(r"\{([A-Za-z0-9_.]+)\}", text or "")
+    rest = _CONNECTORS.sub("", re.sub(r"\{[A-Za-z0-9_.]+\}", " ", text or ""))
+    return bool(refs) and not rest and all(r in verified for r in refs)
+
+
+def _join(names: list) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " y " + names[-1]
+
+
+class _Context:
+    def __init__(self, intake, table, fig, indicators, entities):
+        self.intake, self.table, self.fig = intake, table, fig
+        self.indicators, self.entities = indicators, entities                 # {I01: nombre}, {E0: nombre}
+        self.focus = pageplan.focus_of(intake)
+        self.old, self.new = (p[2] for p in intake["periods"])
+        self.totals = {t["total"]: t for t in pageplan.verified_totals(intake, table, signed=True)}
+
+    def indicator(self, code):
+        if code not in self.indicators:
+            raise SpecError(f"indicador inexistente: {code}")
+        return self.indicators[code]
+
+    def entity(self, code):
+        if code is None:
+            return self.focus
+        if code not in self.entities:
+            raise SpecError(f"entidad inexistente: {code}")
+        return self.entities[code]
+
+    def row(self, name, entity):
+        if entity not in self.table[name]:
+            raise Insufficient(f"{entity} no tiene {name} en ambos períodos")
+        return self.table[name][entity]
+
+    def side(self, label):
+        if label is None:
+            return "new"
+        if label in (self.old, "old"):
+            return "old"
+        if label in (self.new, "new"):
+            return "new"
+        raise Insufficient(f"el período «{label}» no está en los datos ({self.old} y {self.new})")
+
+    def name(self, indicator):
+        return pageplan.lower_first(indicator)
+
+    def who(self, entity):
+        return "" if entity == self.focus else f" de {entity}"
+
+    def pct(self, value):
+        return self.fig._keep(self.fig.pct(value))
+
+
+def _moved(c, name, row):
+    return c.fig._keep(c.fig.delta(row["delta"], name, row["new"]["unit"]))
+
+
+def _metric(c, spec, name, row):
+    metric = spec.get("metric", "pct")
+    if metric not in ("pct", "abs"):
+        raise SpecError("`metric` debe ser «pct» o «abs»")
+    if metric == "pct":
+        if row["pct"] is None:
+            raise Insufficient(f"{name} no tiene variación relativa calculable")
+        return metric, row["pct"], c.pct(row["pct"])
+    return metric, row["delta"], _moved(c, name, row)
+
+
+def _expect(result, spec, allowed, out, exact=False):
+    """Si el redactor declaró qué esperaba y los datos dicen otra cosa, la afirmación queda refutada. Con `exact`, lo
+    esperado es el conjunto completo de ganadores: nombrar solo uno de un empate también queda refutado."""
+    wanted = spec.get("expect")
+    if wanted is None:
+        return
+    if allowed and wanted not in allowed:
+        raise SpecError(f"`expect` debe ser uno de: {', '.join(map(str, allowed))}")
+    if exact:
+        listed = wanted if isinstance(wanted, list) else [wanted]
+        agrees = all(isinstance(w, str) for w in listed) and set(listed) == set(result)
+    else:
+        agrees = wanted in (result if isinstance(result, list) else [result])
+    if not agrees:
+        out["status"] = "refuted"
+        out["reason"] = f"se esperaba «{wanted}» y los datos dan «{result}»"
+
+
+def _value(c, spec, out):
+    name, entity = c.indicator(spec.get("indicator")), c.entity(spec.get("entity"))
+    side = c.side(spec.get("period"))
+    row = c.row(name, entity)
+    period = c.new if side == "new" else c.old
+    out.update(kind="declared", indicator=name, entity=entity, period=period, unit=row[side]["unit"],
+               result=str(row[side]["value"]), data=[row["ids"][side]])
+    out["text"] = f"{c.name(name)}{c.who(entity)} en {period}: {c.fig.value(row[side])}"
+
+
+def _change(c, spec, out):
+    name, entity = c.indicator(spec.get("indicator")), c.entity(spec.get("entity"))
+    row = c.row(name, entity)
+    direction = "up" if row["delta"] > 0 else "down" if row["delta"] < 0 else "same"
+    out.update(kind="computed", indicator=name, entity=entity, unit=row["new"]["unit"], result=direction,
+               data=[row["ids"]["old"], row["ids"]["new"]], derivations=row["trace"])
+    moved = c.pct(row["pct"]) if row["pct"] is not None else _moved(c, name, row)
+    out["text"] = (f"{c.name(name)}{c.who(entity)}, sin cambio: {c.fig.value(row['new'])}" if direction == "same" else
+                   f"{c.name(name)}{c.who(entity)}: de {c.fig.value(row['old'])} a {c.fig.value(row['new'])} ({moved})")
+    _expect(direction, spec, ("up", "down", "same"), out)
+
+
+def _judgement(c, spec, out):
+    name, entity = c.indicator(spec.get("indicator")), c.entity(spec.get("entity"))
+    row, polarity = c.row(name, entity), pageplan.polarity_of(c.table[name])
+    out.update(kind="computed", indicator=name, entity=entity, polarity=polarity,
+               data=[row["ids"]["old"], row["ids"]["new"]], derivations=row["trace"])
+    if polarity is None:
+        raise Insufficient(f"los datos no declaran qué es mejor en {name}")
+    result = "same" if row["delta"] == 0 else "better" if pageplan.verdict(row, polarity) == "mejora" else "worse"
+    out.update(result=result, text=f"el cambio de {c.name(name)}{c.who(entity)} ({_moved(c, name, row)}) "
+               + {"better": "es una mejora según la regla declarada", "worse": "es un retroceso según la regla declarada",
+                  "same": "es nulo"}[result])
+    _expect(result, spec, ("better", "worse", "same"), out)
+
+
+def _compare_change(c, spec, out):
+    name, entity = c.indicator(spec.get("subject")), c.entity(spec.get("entity"))
+    row = c.row(name, entity)
+    other = spec.get("reference")
+    if other in c.entities:
+        other_name, other_entity, label = name, c.entities[other], c.entities[other]
+    else:
+        other_name, other_entity, label = c.indicator(other), entity, None
+    against = c.row(other_name, other_entity)
+    metric, a, a_text = _metric(c, spec, name, row)
+    _m, b, b_text = _metric(c, spec, other_name, against)
+    if metric == "abs" and row["new"]["unit"] != against["new"]["unit"]:
+        raise Insufficient(f"{name} ({row['new']['unit']}) y {other_name} ({against['new']['unit']}) tienen unidades distintas")
+    result = "equal" if abs(a) == abs(b) else "greater" if abs(a) > abs(b) else "less"
+    kind = "relativo" if metric == "pct" else "en monto"
+    target = f"de {label}" if label else f"de {c.name(other_name)}"
+    out.update(kind="comparison", indicator=name, entity=entity, comparators=[label or other_name], result=result,
+               operation=f"|cambio {kind}|", data=[row["ids"]["old"], row["ids"]["new"], against["ids"]["old"],
+                                                   against["ids"]["new"]], derivations=row["trace"] + against["trace"])
+    subject = f"{c.name(name)}{c.who(entity)}"
+    out["text"] = (f"el cambio {kind} de {subject} ({a_text}) " +
+                   (f"tiene la misma magnitud que el {target}" if result == "equal" else
+                    f"es {'mayor' if result == 'greater' else 'menor'} en magnitud que el {target}") + f" ({b_text})")
+    _expect(result, spec, ("greater", "less", "equal"), out)
+
+
+def _compare_level(c, spec, out):
+    name, entity = c.indicator(spec.get("indicator")), c.entity(spec.get("entity"))
+    side = c.side(spec.get("period"))
+    row = c.row(name, entity)
+    other = spec.get("reference")
+    if other in c.entities:
+        against, label = c.row(name, c.entities[other]), c.entities[other]
+    else:
+        other_name = c.indicator(other)
+        against, label = c.row(other_name, entity), c.name(other_name)
+    if row[side]["unit"] != against[side]["unit"]:
+        raise Insufficient(f"las unidades {row[side]['unit']} y {against[side]['unit']} no son comparables")
+    a, b = row[side]["value"], against[side]["value"]
+    result = "equal" if a == b else "greater" if a > b else "less"
+    period = c.new if side == "new" else c.old
+    out.update(kind="comparison", indicator=name, entity=entity, comparators=[label], period=period, unit=row[side]["unit"],
+               result=result, data=[row["ids"][side], against["ids"][side]])
+    mine, theirs, past = c.fig.value(row[side]), c.fig.value(against[side]), side == "old"
+    if other in c.entities:
+        verb = "quedaba" if past else "queda"
+        how = {"equal": "igualado con", "greater": "por encima de", "less": "por debajo de"}[result]
+        out["text"] = f"en {c.name(name)}, {entity} {verb} {how} {label} en {period}: {mine} frente a {theirs}"
+    else:
+        how = {"equal": "igual a", "greater": "mayor que", "less": "menor que"}[result]
+        verb = "era" if past else "es"
+        out["text"] = (f"en {period}, la cifra de {c.name(name)}{c.who(entity)} ({mine}) {verb} {how} la de {label} "
+                       f"({theirs})")
+    _expect(result, spec, ("greater", "less", "equal"), out)
+
+
+def _ordered(c, name, side):
+    polarity = pageplan.polarity_of(c.table[name])
+    rows = c.table[name]
+    if len(rows) < 2:
+        raise Insufficient(f"solo hay una entidad con {name}: no hay orden que establecer")
+    return polarity, sorted(rows, key=lambda e: rows[e][side]["value"], reverse=polarity != "lower")
+
+
+def _rank(c, spec, out):
+    name, entity = c.indicator(spec.get("indicator")), c.entity(spec.get("entity"))
+    side = c.side(spec.get("period"))
+    row = c.row(name, entity)
+    polarity, order = _ordered(c, name, side)
+    rows = c.table[name]
+    mine = row[side]["value"]
+    better = [e for e in order if rows[e][side]["value"] != mine and order.index(e) < order.index(entity)]
+    place = len(better) + 1
+    tied = [e for e in order if e != entity and rows[e][side]["value"] == mine]
+    rule = "de mejor a peor" if polarity else "de mayor a menor"
+    period = c.new if side == "new" else c.old
+    out.update(kind="comparison", indicator=name, entity=entity, period=period, polarity=polarity, scope=order,
+               result=place, data=[rows[e]["ids"][side] for e in order])
+    past = side == "old"
+    verb = (f"{'compartía' if past else 'comparte'} con {_join(tied)} el {place}.º puesto" if tied else
+            f"{'fue' if past else 'es'} {place}.º")
+    out["text"] = f"{entity} {verb} de {len(order)} en {c.name(name)} en {period}, {rule}"
+    _expect(place, spec, None, out)
+
+
+def _extreme(c, spec, out):
+    name = c.indicator(spec.get("indicator"))
+    side = c.side(spec.get("period"))
+    end = spec.get("end", "highest")
+    if end not in ("highest", "lowest", "best", "worst"):
+        raise SpecError("`end` debe ser highest, lowest, best o worst")
+    if spec.get("of", "level") == "change":
+        return _extreme_change(c, spec, out, name, end)
+    polarity, order = _ordered(c, name, side)
+    rows = c.table[name]
+    if end in ("best", "worst") and polarity is None:
+        raise Insufficient(f"los datos no declaran qué es mejor en {name}: solo se puede hablar de la cifra más alta o más baja")
+    high = (end == "highest") or (end == "best" and polarity == "higher") or (end == "worst" and polarity == "lower")
+    target = (max if high else min)(rows[e][side]["value"] for e in order)
+    who = [e for e in order if rows[e][side]["value"] == target]
+    codes = [k for k, v in c.entities.items() if v in who]
+    words = {"highest": "la cifra más alta", "lowest": "la cifra más baja", "best": "el mejor valor", "worst": "el peor valor"}
+    period = c.new if side == "new" else c.old
+    out.update(kind="comparison", indicator=name, entity=who[0], period=period, polarity=polarity, scope=order,
+               result=codes, data=[rows[e]["ids"][side] for e in order])
+    verb = (("compartían" if side == "old" else "comparten") if len(who) > 1 else
+            ("tenía" if side == "old" else "tiene"))
+    out["text"] = f"{_join(who)} {verb} {words[end]} de {c.name(name)} en {period} ({c.fig.value(rows[who[0]][side])})"
+    _expect(codes, spec, None, out, exact=True)
+
+
+def _largest_change(c, spec, out):
+    entity = c.entity(spec.get("entity"))
+    scope = spec.get("scope", "all")
+    where = "entre los indicadores"
+    if scope == "all":
+        names = list(c.table)
+    elif isinstance(scope, str):
+        total = c.indicator(scope)
+        if total not in c.totals:
+            raise Insufficient(f"{total} no tiene una composición declarada que cuadre")
+        names, where = c.totals[total]["parts"], f"entre las partes de {c.name(total)}"
+    elif isinstance(scope, list) and len(scope) > 1:
+        names = [c.indicator(code) for code in scope]
+        where = f"entre {_join([c.name(n) for n in names])}"
+    else:
+        raise SpecError("`scope` debe ser «all», el identificador de un total o una lista de indicadores")
+    metric, direction = spec.get("metric", "pct"), spec.get("direction", "any")
+    if metric not in ("pct", "abs") or direction not in ("up", "down", "any"):
+        raise SpecError("`metric` es pct o abs; `direction` es up, down o any")
+    rows = {n: c.table[n][entity] for n in names if entity in c.table[n]}
+    if metric == "abs" and len({r["new"]["unit"] for r in rows.values()}) != 1:
+        raise Insufficient("el alcance mezcla unidades: compare en variación relativa o reduzca el alcance")
+    values = {n: (r["pct"] if metric == "pct" else r["delta"]) for n, r in rows.items()}
+    left_out = [n for n, v in values.items() if v is None]
+    values = {n: v for n, v in values.items() if v is not None and not (direction == "up" and v <= 0)
+              and not (direction == "down" and v >= 0)}
+    if not values:
+        raise Insufficient("ningún indicador del alcance se mueve en esa dirección")
+    peak = max(abs(v) for v in values.values())
+    who = [n for n, v in values.items() if abs(v) == peak]
+    codes = [k for k, v in c.indicators.items() if v in who]
+    noun = {"up": ("el mayor", "aumento"), "down": ("la mayor", "caída"), "any": ("el mayor", "cambio")}[direction]
+    kind = ("relativ" + ("a" if direction == "down" else "o")) if metric == "pct" else "en monto"
+    if left_out and metric == "pct":
+        where += " con variación relativa"
+    shown = [c.pct(rows[n]["pct"]) if metric == "pct" else _moved(c, n, rows[n]) for n in who]
+    out.update(kind="comparison", indicator=who[0], entity=entity, scope=names, result=codes,
+               operation=f"máximo |cambio| ({metric}, {direction})",
+               data=[r["ids"][s] for r in rows.values() for s in ("old", "new")],
+               derivations=[t for r in rows.values() for t in r["trace"]])
+    phrase = f"{noun[0]} {noun[1]} {kind} {where}"
+    out["text"] = (f"{phrase} es {'la' if noun[0] == 'la mayor' else 'el'} de {c.name(who[0])} ({shown[0]})" if len(who) == 1 else
+                   f"{phrase}: empatan {_join([c.name(n) for n in who])} ({shown[0]})")
+    _expect(codes, spec, None, out, exact=True)
+
+
+def _share(c, spec, out):
+    total = c.indicator(spec.get("total"))
+    wanted = spec.get("part")
+    parts = [c.indicator(p) for p in (wanted if isinstance(wanted, list) else [wanted])]
+    of = spec.get("of", "change")
+    if of not in ("change", "level"):
+        raise SpecError("`of` debe ser change o level")
+    found = c.totals.get(total)
+    if not found or any(p not in found["parts"] for p in parts):
+        raise Insufficient(f"no hay una composición declarada que relacione {_join(parts)} con {total}")
+    signs = dict(zip(found["parts"], found["signs"]))
+    focus = c.focus
+    whole = c.table[total][focus]
+    if of == "change":
+        base = whole["delta"]
+        value = sum(signs[p] * c.table[p][focus]["delta"] for p in parts)
+    else:
+        if any(s < 0 for s in signs.values()):
+            raise Insufficient("un total con restas no tiene participaciones por nivel")
+        base = whole["new"]["value"]
+        value = sum(c.table[p][focus]["new"]["value"] for p in parts)
+    if not base:
+        raise Insufficient(f"el {'cambio' if of == 'change' else 'valor'} de {total} es cero")
+    ratio = value / base
+    if ratio < 0 or ratio > Decimal("1.0005"):
+        raise Insufficient("hay aportes de signo contrario: un porcentaje del total sería engañoso")
+    against = [p for p in found["parts"] if p not in parts and of == "change"
+               and signs[p] * c.table[p][focus]["delta"] * base < 0]
+    share = c.fig._keep(c.fig.amount((ratio * 100).quantize(Decimal("0.1")), "participación", "%"))
+    reached = [k for k, limit in _THRESHOLDS.items() if ratio >= limit]
+    joint = " conjunto" if len(parts) > 1 else ""
+    listed = _join([c.name(p) for p in parts])
+    rows = [c.table[n][focus] for n in [total] + parts]
+    out.update(kind="computed", indicator=total, entity=focus, comparators=parts, result=str(ratio), operation="parte / total",
+               data=[r["ids"][s] for r in rows for s in ("old", "new")], derivations=[t for r in rows for t in r["trace"]]
+               + found["derivations"])
+    out["text"] = (f"el aporte{joint} de {listed} equivale al {share} del cambio de {c.name(total)}" if of == "change" else
+                   f"el peso{joint} de {listed} en {c.name(total)} de {c.new} es del {share}")
+    if against:       # un porcentaje del cambio neto no se presenta sin decir que otras partidas empujan al revés
+        out["text"] += f" neto (en sentido contrario: {_join([c.name(p) for p in against])})"
+        out["text"] = out["text"].replace(f"del cambio de {c.name(total)} neto", f"del cambio neto de {c.name(total)}")
+    _expect(reached, spec, tuple(_THRESHOLDS), out)
+
+
+def _count(c, spec, out):
+    what, entity = spec.get("what"), c.focus
+    if what in ("rank_up", "rank_down"):
+        return _count_places(c, spec, out, what)
+    if what not in ("up", "down", "same", "improved", "worsened", "lead"):
+        raise SpecError("`what` debe ser up, down, same, improved, worsened, lead, rank_up o rank_down")
+    rows = {n: (c.table[n][entity], pageplan.polarity_of(c.table[n])) for n in c.table if entity in c.table[n]}
+    if what in ("improved", "worsened", "lead"):
+        rows = {n: v for n, v in rows.items() if v[1] is not None and (what != "lead" or len(c.table[n]) > 1)}
+        if not rows:
+            raise Insufficient("ningún indicador declara qué es mejor")
+    if what == "lead":
+        hits = [n for n, (_r, p) in rows.items()
+                if c.table[n][entity]["new"]["value"] == (max if p == "higher" else min)(
+                    x["new"]["value"] for x in c.table[n].values())]
+    else:
+        test = {"up": lambda r, p: r["delta"] > 0, "down": lambda r, p: r["delta"] < 0, "same": lambda r, p: r["delta"] == 0,
+                "improved": lambda r, p: pageplan.verdict(r, p) == "mejora",
+                "worsened": lambda r, p: pageplan.verdict(r, p) == "retroceso"}[what]
+        hits = [n for n, (r, p) in rows.items() if test(r, p)]
+    words = {"up": ("suben", "sube"), "down": ("bajan", "baja"), "same": ("no cambian", "se mantiene sin cambio"),
+             "improved": ("mejoran según la regla declarada", "mejora según la regla declarada"),
+             "worsened": ("retroceden según la regla declarada", "retrocede según la regla declarada")}
+    total = f"{len(rows)} indicadores" + (" con «mejor» declarado" if what in ("improved", "worsened", "lead") else "")
+    out.update(kind="computed", entity=entity, scope=list(rows), result=len(hits), operation=what,
+               data=[r["ids"][s] for r, _p in rows.values() for s in ("old", "new")][:40],
+               derivations=[t for r, _p in rows.values() for t in r["trace"]][:40])
+    if what == "lead":
+        out["text"] = (f"{entity} tiene el mejor valor de {c.new} en {len(hits)} de {total}" if hits else
+                       f"{entity} no tiene el mejor valor de {c.new} en ninguno de los {total}")
+    else:
+        out["text"] = f"{len(hits)} de {total} {words[what][0]}" if hits else f"ninguno de los {total} {words[what][1]}"
+    _expect(len(hits), spec, None, out)
+
+
+def _count_places(c, spec, out, what):
+    """Indicadores en los que la entidad propia sube o baja de puesto (solo donde hay orden y «mejor» declarado)."""
+    entity = c.focus
+    rows = [n for n in c.table if entity in c.table[n] and len(c.table[n]) > 1 and pageplan.polarity_of(c.table[n])]
+    if not rows:
+        raise Insufficient("no hay indicadores con comparadores y «mejor» declarado")
+
+    def place(name, side):
+        mine = c.table[name][entity][side]["value"]
+        higher = pageplan.polarity_of(c.table[name]) == "higher"
+        return 1 + sum((r[side]["value"] > mine) if higher else (r[side]["value"] < mine) for r in c.table[name].values())
+
+    hits = [n for n in rows if (place(n, "new") < place(n, "old") if what == "rank_up" else place(n, "new") > place(n, "old"))]
+    out.update(kind="computed", entity=entity, scope=rows, result=len(hits), operation=what,
+               data=[r["ids"][s] for n in rows for r in c.table[n].values() for s in ("old", "new")][:40],
+               derivations=[t for n in rows for t in c.table[n][entity]["trace"]][:40])
+    verb = "sube" if what == "rank_up" else "baja"
+    out["text"] = (f"{entity} {verb} de puesto en {len(hits)} de {len(rows)} indicadores comparados" if hits else
+                   f"{entity} no {verb} de puesto en ninguno de los {len(rows)} indicadores comparados")
+    _expect(len(hits), spec, None, out)
+
+
+def _extreme_change(c, spec, out, name, end):
+    """Qué entidad tiene el mayor o menor cambio de un indicador entre los dos períodos."""
+    rows, polarity = c.table[name], pageplan.polarity_of(c.table[name])
+    if len(rows) < 2:
+        raise Insufficient(f"solo hay una entidad con {name}: no hay comparación")
+    if end in ("best", "worst") and polarity is None:
+        raise Insufficient(f"los datos no declaran qué es mejor en {name}")
+    high = (end == "highest") or (end == "best" and polarity == "higher") or (end == "worst" and polarity == "lower")
+    target = (max if high else min)(r["delta"] for r in rows.values())
+    if target == 0 or (end == "highest" and target < 0) or (end == "lowest" and target > 0):
+        raise Insufficient("ninguna entidad se mueve en esa dirección")
+    if end in ("best", "worst") and ((target > 0) == (polarity == "higher")) != (end == "best"):
+        raise Insufficient("ninguna entidad " + ("mejora" if end == "best" else "empeora") + " en ese indicador")
+    who = [e for e, r in rows.items() if r["delta"] == target]
+    codes = [k for k, v in c.entities.items() if v in who]
+    noun = "la mayor alza" if target > 0 else "la mayor caída"
+    words = {"highest": noun, "lowest": noun, "best": "la mayor mejora", "worst": "el mayor retroceso"}[end]
+    out.update(kind="comparison", indicator=name, entity=who[0], polarity=polarity, scope=list(rows), result=codes,
+               operation=f"{'máximo' if high else 'mínimo'} cambio entre entidades",
+               data=[r["ids"][s] for r in rows.values() for s in ("old", "new")],
+               derivations=[t for r in rows.values() for t in r["trace"]])
+    verb = "comparten" if len(who) > 1 else "tiene"
+    out["text"] = (f"{_join(who)} {verb} {words} de {c.name(name)} entre {c.old} y {c.new} "
+                   f"({_moved(c, name, rows[who[0]])})")
+    _expect(codes, spec, None, out, exact=True)
+
+
+def _cause(c, spec, out):
+    raise Insufficient("los datos registran cifras, no causas: preséntelo como hipótesis")
+
+
+def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: dict) -> list:
+    """[{id, op, status, kind, text, reason, indicator, entity, period, unit, operation, comparators, polarity, result,
+    scope, data, derivations}] en el orden pedido. SpecError si una afirmación está mal formada."""
+    if specs is None:
+        return []
+    if not isinstance(specs, list) or len(specs) > 80:
+        raise SpecError("`claims` debe ser una lista de como mucho 80 afirmaciones")
+    context = _Context(intake, table, fig, indicators, entities)
+    out, seen = [], set()
+    for spec in specs:
+        if not isinstance(spec, dict) or not _ID.fullmatch(str(spec.get("id", ""))) or spec["id"] in seen:
+            raise SpecError("cada afirmación necesita un `id` único del tipo A1, A2…")
+        unknown = set(spec) - _KEYS
+        if unknown or spec.get("op") not in OPERATIONS:
+            raise SpecError(f"{spec['id']}: " + (f"claves no reconocidas: {', '.join(sorted(unknown))}" if unknown else
+                                                 f"`op` debe ser una de: {', '.join(OPERATIONS)}"))
+        seen.add(spec["id"])
+        item = {"id": spec["id"], "op": spec["op"], "status": "verified", "kind": "insufficient", "text": "", "reason": "",
+                "indicator": None, "entity": None, "period": context.new, "unit": None, "operation": spec["op"],
+                "comparators": [], "polarity": None, "result": None, "scope": [], "data": [], "derivations": []}
+        try:
+            globals()["_" + spec["op"]](context, spec, item)
+        except Insufficient as exc:
+            item.update(status="insufficient", kind="insufficient", text="", reason=str(exc))
+        except SpecError as exc:
+            raise SpecError(f"{spec['id']}: {exc}") from None
+        out.append(item)
+    return out

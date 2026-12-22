@@ -1,0 +1,289 @@
+{
+ "schema_version": "0.2",
+ "report": {
+  "id": "p2-resumen-lleno",
+  "title": "Resumen ejecutivo al límite (ESCENARIO SINTÉTICO FICTICIO)",
+  "organization": "Banco Demo Andino S.A. (FICTICIA)",
+  "audience": "Directorio y comité de riesgos (ficticios)",
+  "purpose": "Presentar resultados, calidad de cartera y capital de un banco ficticio con evidencia trazable.",
+  "period": {
+   "start": "2022-01-01",
+   "end": "2026-12-31",
+   "label": "2022–2026"
+  },
+  "confidentiality": "internal",
+  "synthetic": true
+ },
+ "request": {
+  "instructions": "Escenario sintético para validación multidisciplinaria. TODOS LOS DATOS, NOMBRES Y ORGANIZACIONES SON FICTICIOS."
+ },
+ "locale": {
+  "language": "es"
+ },
+ "sources": [
+  {
+   "id": "S-01",
+   "kind": "spreadsheet",
+   "title": "Registro interno (ficticio)",
+   "locator": "synthetic://escenario/registro-interno",
+   "provenance": {
+    "publisher": "Organización ficticia",
+    "origin": "Dato sintético generado para pruebas"
+   },
+   "date": "2026-12-10",
+   "permissions": {
+    "internal_analysis": "granted",
+    "excerpt_inclusion": "granted",
+    "redistribution": "granted"
+   },
+   "usage_basis": "Datos sintéticos creados para este repositorio; sin restricciones de terceros.",
+   "sensitivity": "synthetic",
+   "date_kind": "publication"
+  },
+  {
+   "id": "S-02",
+   "kind": "document",
+   "title": "Estudio externo (ficticio)",
+   "locator": "synthetic://escenario/estudio-externo",
+   "provenance": {
+    "origin": "Dato sintético generado para pruebas"
+   },
+   "date": "2026-12-14",
+   "permissions": {
+    "internal_analysis": "granted",
+    "excerpt_inclusion": "denied",
+    "redistribution": "denied"
+   },
+   "usage_basis": "Datos sintéticos creados para este repositorio.",
+   "sensitivity": "synthetic",
+   "date_kind": "publication"
+  }
+ ],
+ "references": [
+  {
+   "id": "R-01",
+   "source_id": "S-01",
+   "locator": "hoja «Datos», filas 2-40",
+   "note": "Valores del registro (ficticios)."
+  }
+ ],
+ "visual_preferences": {
+  "style_profile": "sobrio-corporativo",
+  "density": "balanced",
+  "notes": "Estilo ficticio de ejemplo; no remite a ninguna marca real."
+ },
+ "outputs": {
+  "formats": [
+   "html",
+   "pdf"
+  ]
+ },
+ "constraints": {
+  "must_include": [
+   "resumen ejecutivo"
+  ],
+  "known_gaps": [
+   "Escenario sintético sin datos previos a 2022."
+  ],
+  "assumptions": [
+   "Las cifras ficticias se consideran definitivas."
+  ]
+ },
+ "decisions": [
+  {
+   "id": "DEC-01",
+   "path": "report.confidentiality",
+   "question": "¿Confirma que la confidencialidad «internal» es la correcta?",
+   "status": "pending"
+  }
+ ],
+ "data": [
+  {
+   "id": "NII-25",
+   "label": "Ingreso neto por intereses 2025",
+   "value": 412.0,
+   "unit": "MUSD",
+   "period": "2025",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "NII-26",
+   "label": "Ingreso neto por intereses 2026",
+   "value": 447.5,
+   "unit": "MUSD",
+   "period": "2026",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "MOR-25",
+   "label": "Morosidad de cartera 2025",
+   "value": 3.1,
+   "unit": "%",
+   "period": "2025",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "MOR-26",
+   "label": "Morosidad de cartera 2026",
+   "value": 3.6,
+   "unit": "%",
+   "period": "2026",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "COB-25",
+   "label": "Cobertura de provisiones 2025",
+   "value": 118.0,
+   "unit": "%",
+   "period": "2025",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "COB-26",
+   "label": "Cobertura de provisiones 2026",
+   "value": 112.0,
+   "unit": "%",
+   "period": "2026",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "CET-25",
+   "label": "Capital de nivel 1 2025",
+   "value": 12.4,
+   "unit": "%",
+   "period": "2025",
+   "kind": "measured",
+   "source_id": "S-01"
+  },
+  {
+   "id": "CET-26",
+   "label": "Capital de nivel 1 2026",
+   "value": 12.9,
+   "unit": "%",
+   "period": "2026",
+   "kind": "measured",
+   "source_id": "S-01"
+  }
+ ],
+ "derivations": [
+  {
+   "id": "V-NII",
+   "op": "pct_change",
+   "inputs": [
+    "NII-25",
+    "NII-26"
+   ]
+  },
+  {
+   "id": "V-MOR",
+   "op": "delta_pp",
+   "inputs": [
+    "MOR-25",
+    "MOR-26"
+   ]
+  },
+  {
+   "id": "V-COB",
+   "op": "delta_pp",
+   "inputs": [
+    "COB-25",
+    "COB-26"
+   ]
+  },
+  {
+   "id": "V-CET",
+   "op": "delta_pp",
+   "inputs": [
+    "CET-25",
+    "CET-26"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "C-01",
+   "text": "El ingreso neto por intereses creció 8,6 % en 2026 (dato ficticio).",
+   "type": "fact",
+   "data_refs": [
+    "NII-25",
+    "NII-26"
+   ],
+   "reference_ids": [
+    "R-01"
+   ],
+   "derivation_ids": [
+    "V-NII"
+   ]
+  },
+  {
+   "id": "C-02",
+   "text": "La morosidad subió 0,5 puntos porcentuales en 2026 (dato ficticio).",
+   "type": "fact",
+   "data_refs": [
+    "MOR-25",
+    "MOR-26"
+   ],
+   "reference_ids": [
+    "R-01"
+   ],
+   "derivation_ids": [
+    "V-MOR"
+   ]
+  },
+  {
+   "id": "C-03",
+   "text": "La cobertura de provisiones bajó 6,0 puntos porcentuales (dato ficticio).",
+   "type": "fact",
+   "data_refs": [
+    "COB-25",
+    "COB-26"
+   ],
+   "reference_ids": [
+    "R-01"
+   ],
+   "derivation_ids": [
+    "V-COB"
+   ]
+  },
+  {
+   "id": "C-04",
+   "text": "El capital de nivel 1 subió 0,5 puntos porcentuales (dato ficticio).",
+   "type": "fact",
+   "data_refs": [
+    "CET-25",
+    "CET-26"
+   ],
+   "reference_ids": [
+    "R-01"
+   ],
+   "derivation_ids": [
+    "V-CET"
+   ]
+  }
+ ],
+ "suggested_sections": [
+  {
+   "id": "SEC-01",
+   "role": "executive_summary",
+   "title": "Resumen ejecutivo",
+   "claim_ids": [
+    "C-01",
+    "C-02",
+    "C-03",
+    "C-04"
+   ],
+   "data_ids": [
+    "NII-26",
+    "MOR-26",
+    "COB-26",
+    "CET-26"
+   ]
+  }
+ ]
+}

@@ -342,7 +342,9 @@ def _css() -> str:
 def _logo_img(identity) -> str:
     if identity is None or identity.logo is None:
         return ""
-    dark = identity.treatment == "expressive" and identity.logo_dark is not None
+    # los estilos editoriales ponen el logotipo sobre zona clara (no hay banda de marca): la variante «para fondo oscuro»
+    # quedaba casi invisible allí (CER-MACRO-02); solo el motor clásico, que sí pinta la banda, la usa
+    dark = _ED is None and identity.treatment == "expressive" and identity.logo_dark is not None
     lg = identity.logo_dark if dark else identity.logo
     return f'<img class="logo" alt="{esc(identity.logo["alt"])}" src="{lg["data_uri"]}">'
 
@@ -469,8 +471,14 @@ def _limitation_text(lim: dict, ctx: _Ctx) -> str:
             and ind.get("declared") is not None:
         unit = ind.get("unit")
         nd = npol.note_decimals(ind["declared"], ind["computed"], _PRES.decimals_for([(ind["declared"], unit, None)]))
-        decl, comp = _q(ind["declared"], unit, dec=nd), _q(ind["computed"], unit, dec=nd)
+        # en prosa, una variación negativa lleva signo «−» y no paréntesis (evitaba «((0,6) pp)»); las positivas no cambian
+        decl, comp = (_q(v, unit, dec=nd, var=ind.get("kind") == "change" and str(v).lstrip().startswith("-"))
+                      for v in (ind["declared"], ind["computed"]))
         who = ids[0] if _audit() else (_card_label(ind) or ids[0])  # modo lector: nombre de la cifra, no su código interno
+        if code == "LMT-CALC-ROUNDED" and (_ED or {}).get("adaptive"):
+            return (f"La cifra de «{who}» coincide con su recálculo solo tras redondear "
+                    + _rounded_detail(ind, unit, ind.get("kind") == "change" and str(ind["declared"]).lstrip().startswith("-"))
+                    + ".")
         if code == "LMT-CALC-ROUNDED":
             return (f"La cifra de «{who}» coincide con su recálculo solo tras redondear "
                     f"({LABELS['declared'].lower()}: {decl}; {LABELS['recalc'].lower()}: {comp}).")
@@ -575,11 +583,27 @@ def _calc_lines(m: dict, notes=None, decs=None) -> str:
         return (f'<div class="sub" data-calc="MISMATCH">{esc(LABELS["discrepancy"])} '
                 f'<span data-gen="dnote-ref">[{len(notes)}]</span></div>')
     text = CALC_LABELS[status]
-    if status in ("ROUNDED_MATCH", "MISMATCH") and m.get("computed") is not None and m.get("declared") is not None:
+    if status == "ROUNDED_MATCH" and (_ED or {}).get("adaptive") and m.get("computed") is not None and m.get("declared") is not None:
+        text += " " + _rounded_detail(m, unit, var, (decs or {}).get(unit))
+    elif status in ("ROUNDED_MATCH", "MISMATCH") and m.get("computed") is not None and m.get("declared") is not None:
         nd = npol.note_decimals(m["declared"], m["computed"], (decs or {}).get(unit, _PRES.decimals_for([(m["declared"], unit, None)])))
         text += (f" ({LABELS['declared'].lower()}: {_q(m['declared'], unit, dec=nd, var=var)}; "
                  f"{LABELS['recalc'].lower()}: {_q(m['computed'], unit, dec=nd, var=var)})")
     return f'<div class="sub" data-calc="{esc(status)}">{esc(text)}</div>'
+
+
+def _rounded_detail(ind: dict, unit, var: bool, shown=None) -> str:
+    """CER-MACRO-04: precisión usada en la comparación, cifra declarada sin decimales inventados y diferencia
+    declarado − recalculado (en puntos porcentuales cuando la unidad es un porcentaje)."""
+    declared, computed = ind["declared"], ind["computed"]
+    dd = (ind.get("precision") or {}).get("declared_decimals")
+    dd = dd if isinstance(dd, int) else nf.decimals_of(str(declared))
+    nd = npol.note_decimals(declared, computed, shown if shown is not None else _PRES.decimals_for([(declared, unit, None)]))
+    diff_unit = "pp" if npol.family_of(unit, _PRES.unit_families) == "percent" else unit
+    plural = "decimal" if dd == 1 else "decimales"
+    return (f"(comparado con {dd} {plural}; {LABELS['declared'].lower()}: {_q(declared, unit, dec=dd, var=var)}; "
+            f"{LABELS['recalc'].lower()}: {_q(computed, unit, dec=nd, var=var)}; {LABELS['diff_rule'].rstrip(':')}: "
+            f"{_q(format(npol.difference(declared, computed), 'f'), diff_unit, dec=nd, var=True)})")
 
 
 def _discrepancy_notes(notes, decs=None) -> str:
@@ -641,6 +665,8 @@ def _member_card(m: dict, notes=None, decs=None) -> str:
     if kind == "change":
         def _wrapped(label, entry):
             shown = _q(entry["value"], entry.get("unit"), dec=decs.get(entry.get("unit")))
+            if not label:
+                return shown   # sin etiqueta no se escribe «None»: se muestra la cifra
             # un nivel negativo ya va entre paréntesis (política numérica): no se anida un segundo par
             return f'{label} {shown}' if shown.startswith("(") else f'{label} ({shown})'
         base = (f'{LABELS["base"]}: {_wrapped(ref.get("label"), ref)} · {LABELS["current"]}: {_wrapped(cur.get("label"), cur)}'
@@ -719,7 +745,7 @@ def _any_rounded(items, decs) -> bool:
             d = Decimal(str(value))
         except InvalidOperation:
             continue
-        if d.is_finite() and d != d.quantize(Decimal(1).scaleb(-dec), rounding=ROUND_HALF_UP):
+        if d.is_finite() and d != npol.quantized(d, Decimal(1).scaleb(-dec)):
             return True
     return False
 
@@ -874,6 +900,7 @@ def _f(x: float) -> str:
 
 
 W, H = 640, 232
+FILL_BELOW, FILL_TARGET, FILL_PX_PER_U, FILL_MAX_PX = 0.66, 0.78, 16, 150
 
 
 def _svg_open(chart: dict, title: str, height: int = H) -> str:
@@ -944,7 +971,26 @@ def _label_y(i, xs, ys, text, plot_top, plot_bottom) -> float:
     return above
 
 
-def _svg_line(chart, title) -> tuple:
+def _figure_boost(block, ctx) -> int:
+    """Alto adicional (px) para una figura de líneas o barras verticales en una página poco ocupada (solo estilos que lo
+    piden; candidato C, CER-MACRO-02). Usa la estimación del plan y deja margen; no cambia cifras ni ejes."""
+    if not (_ED or {}).get("fill_figures"):
+        return 0
+    for page in ctx.plan.get("pages") or []:
+        if block["id"] in (page.get("block_ids") or []):
+            capacity, cost = page.get("capacity") or 0, page.get("cost") or 0
+            if not capacity or cost >= capacity * FILL_BELOW:
+                return 0
+            charts = [ctx.blocks.get(i) for i in page["block_ids"]]
+            charts = sum(1 for b in charts if b and b.get("type") == "chart_spec") or 1
+            return min(FILL_MAX_PX, max(0, int((capacity * FILL_TARGET - cost) * FILL_PX_PER_U)) // charts)
+    return 0
+
+
+COMPACT_H = 196  # CER-MACRO-04: figuras de líneas con pocos puntos (solo estilo adaptativo)
+
+
+def _svg_line(chart, title, extra=0) -> tuple:
     c = chart["content"]
     pts, unit = _points(chart), c.get("unit")
     vals = [nf.parse_decimal(p["value"]) for p in pts]
@@ -952,13 +998,14 @@ def _svg_line(chart, title) -> tuple:
     zero_in = bool(value_axis.get("zero_within_data_range"))
     lo, hi, ticks = nice_ticks(min(vals), max(vals), include_zero=zero_in)
     left, right, top, bottom = 58, 18, 30, 34
-    pw, ph = W - left - right, H - top - bottom
+    height = (COMPACT_H if chart.get("compact") else H) + extra
+    pw, ph = W - left - right, height - top - bottom
     def y(v):
         return top + ph - (float(v - lo) / float(hi - lo)) * ph if hi != lo else top + ph / 2
     n = len(pts)
     def x(i):
         return left + (pw * (i + 0.5) / n)
-    out = [_svg_open(chart, title), f'<text class="unit" x="{left}" y="14">{esc(unit)}</text>']
+    out = [_svg_open(chart, title, height), f'<text class="unit" x="{left}" y="14">{esc(unit)}</text>']
     for t in ticks:
         out.append(f'<line class="grid" x1="{left}" x2="{W - right}" y1="{_f(y(t))}" y2="{_f(y(t))}"/>')
         out.append(f'<text class="tick" data-gen="tick" x="{left - 6}" y="{_f(y(t) + 3.5)}" text-anchor="end">'
@@ -973,7 +1020,7 @@ def _svg_line(chart, title) -> tuple:
         out.append(f'<circle class="dot" cx="{_f(x(i))}" cy="{_f(y(v))}" r="3.6"/>')
         out.append(f'<text class="val" x="{_f(x(i))}" y="{_f(_label_y(i, xs, ys, texts[i], top, top + ph))}" '
                    f'text-anchor="middle">{esc(texts[i])}</text>')
-        out.append(f'<text x="{_f(x(i))}" y="{H - 14}" text-anchor="middle">{esc(p.get("period"))}</text>')
+        out.append(f'<text x="{_f(x(i))}" y="{height - 14}" text-anchor="middle">{esc(p.get("period"))}</text>')
     out.append("</svg>")
     return "".join(out), not (lo <= 0 <= hi)
 
@@ -987,7 +1034,7 @@ def _label_w(text) -> float:
     return w * 1.04
 
 
-def _svg_bars(chart, title, horizontal: bool) -> tuple:
+def _svg_bars(chart, title, horizontal: bool, extra=0) -> tuple:
     c = chart["content"]
     pts, unit = _points(chart), c.get("unit")
     vals = [nf.parse_decimal(p["value"]) for p in pts]
@@ -995,11 +1042,11 @@ def _svg_bars(chart, title, horizontal: bool) -> tuple:
     periods_vary = len({p.get("period") for p in pts}) > 1
     n = len(pts)
     dec = _chart_dec(chart)
-    height = figure_svg_height(c)
+    height = figure_svg_height(c) + (0 if horizontal else extra)
     out = [_svg_open(chart, title, height), f'<text class="unit" x="6" y="14">{esc(unit)}</text>']
     if not horizontal:
         left, right, top, bottom = 50, 14, 30, 40
-        pw, ph = W - left - right, H - top - bottom
+        pw, ph = W - left - right, height - top - bottom
         def yy(v):
             return top + ph - (float(v - lo) / float(hi - lo)) * ph
         for t in ticks:
@@ -1018,7 +1065,7 @@ def _svg_bars(chart, title, horizontal: bool) -> tuple:
             cx = min(max(x0 + bw / 2, half), W - half)   # nunca fuera del SVG (solo cambia con etiquetas anchas)
             out.append(f'<text class="val" x="{_f(cx)}" y="{_f(min(y0, y1) - 5)}" text-anchor="middle">'
                        f'{esc(vt)}</text>')
-            out.append(_tspans(_wrap(_cat_label(p, periods_vary), 18), x0 + bw / 2, H - 20, "middle"))
+            out.append(_tspans(_wrap(_cat_label(p, periods_vary), 18), x0 + bw / 2, height - 20, "middle"))
         out.append(f'<line class="axis" x1="{left}" x2="{W - right}" y1="{_f(yy(Decimal(0)))}" '
                    f'y2="{_f(yy(Decimal(0)))}"/>')
     else:
@@ -1132,11 +1179,11 @@ def _r_chart(b, ctx):
     title = (title_block.get("content") or {}).get("text") if title_block else GOALS.get(c.get("communicative_goal"), "Figura")
     kind = c.get("suggested_type")
     if kind == "line":
-        svg, adjusted = _svg_line(b, title)
+        svg, adjusted = _svg_line(b, title, _figure_boost(b, ctx))
         value_axis = ((c.get("axes") or {}).get("value_axis") or {})
         adjusted = adjusted and value_axis.get("adjusted_range_must_be_identified", True)
     elif kind == "bar":
-        svg, adjusted = _svg_bars(b, title, horizontal=(c.get("orientation") == "horizontal"))
+        svg, adjusted = _svg_bars(b, title, horizontal=(c.get("orientation") == "horizontal"), extra=_figure_boost(b, ctx))
     elif kind == "proportional":
         svg, adjusted = _svg_proportional(b, title)
     else:
@@ -1267,6 +1314,7 @@ BM_TEXT = {
     "entity": "Entidad del informe", "next_superior": "Comparable inmediato superior", "next_inferior": "Comparable inmediato inferior",
     "leader": "Líder del universo", "leader_nopol": "Mayor valor del universo comparable",
     "rank": "Posición", "of": "de", "comparables": "comparables", "tie": "empate",
+    "relative": "relativa", "no_source": "entradas sin fuente enlazada (dato solo declarado)",
     "diff": "Diferencia frente a la entidad", "declared": "Comparador declarado", "proposal": "Propuesta (no declarada)",
     "not_adjacent": "Vecino inmediato calculado", "ambiguous": "Empate entre", "needs_decl": "requiere declaración",
     "na_first": "No aplica: la entidad ocupa el primer lugar", "na_last": "No aplica: la entidad ocupa el último lugar",
@@ -1300,11 +1348,14 @@ def _bm_diff(ent_v, other_v, unit, dec):
     except (InvalidOperation, ValueError):
         return ""
     d = b - a
-    txt = _bm_fmt(format(d, "f"), unit, dec, var=True)
-    if a != 0:
-        pct = (d / abs(a) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    family = npol.family_of(unit, _PRES.unit_families)
+    # la diferencia absoluta entre porcentajes son puntos porcentuales, no un porcentaje (CER-MACRO-02)
+    txt = _bm_fmt(format(d, "f"), "pp" if family == "percent" else unit, dec, var=True)
+    if a > 0 and family not in ("pp", "pb"):  # sin base positiva la variación relativa no tiene lectura clara
+        pct = (d / a * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
         sign = "+" if pct > 0 else ("\u2212" if pct < 0 else "")
-        txt += f" ({sign}{_nd(format(abs(pct), "f"), 1)}\u00a0%)"
+        label = f"{BM_TEXT['relative']}: " if family == "percent" else ""
+        txt += f" ({label}{sign}{_nd(format(abs(pct), "f"), 1)}\u00a0%)"
     return txt
 
 
@@ -1324,6 +1375,7 @@ def _r_benchmark(b, ctx):
     if ent is not None and ent["status"] == "comparable":
         pos = f'{BM_TEXT["rank"]} {ent["rank"]} {BM_TEXT["of"]} {len(comp)} {BM_TEXT["comparables"]}' + (f' ({BM_TEXT["tie"]})' if ent["tie_with"] else "")
         cards.append(card(BM_TEXT["entity"], ent["name"], _bm_fmt(ent["value"], m["unit"], dec), f'<div class="sub">{esc(pos)}</div>', BM_TEXT["declared"], "bm-ent"))
+    placed = {ent["id"]: 0} if cards else {}
     for role in ("next_superior", "next_inferior", "leader"):
         info = roles.get(role) or {}
         title = BM_TEXT[role] if role != "leader" else BM_TEXT["leader" if pol else "leader_nopol"]
@@ -1338,9 +1390,24 @@ def _r_benchmark(b, ctx):
                 extra += f'<div class="sub">{esc(BM_TEXT["not_adjacent"])}: {esc(by_id[alt]["name"] if alt in by_id else alt)}</div>'
             if ent is not None and rid == ent["id"]:
                 extra += f'<div class="sub">{esc(BM_TEXT["entity"])}</div>'
+            if rid in placed:
+                i = placed[rid]
+                tag = BM_TEXT["proposal"] if st == "COMPUTED" else BM_TEXT["declared"]
+                label = f' · {esc(title)} ({esc(tag)})'
+                cards[i] = cards[i].replace("</div>", label + "</div>", 1)
+                if st == "DECLARED_NOT_ADJACENT":
+                    cards[i] = cards[i][:-6] + extra + "</div>"
+                continue
+            placed[rid] = len(cards)
             cards.append(card(title, o["name"], _bm_fmt(o["value"], m["unit"], dec), extra, BM_TEXT["proposal"] if st == "COMPUTED" else BM_TEXT["declared"],
                               "bm-prop" if st == "COMPUTED" else ""))
         elif st == "AMBIGUOUS":
+            group = tuple(sorted(info["candidates"]))
+            if group in placed:
+                i = placed[group]
+                cards[i] = cards[i].replace("</div>", f" · {esc(title)}</div>", 1)
+                continue
+            placed[group] = len(cards)
             names = ", ".join(by_id[c]["name"] for c in info["candidates"] if c in by_id)
             cards.append(card(title, f'{BM_TEXT["ambiguous"]} {names}', "—", "", BM_TEXT["needs_decl"], "bm-prop"))
         elif st == "NOT_APPLICABLE":
@@ -1370,6 +1437,9 @@ def _r_benchmark(b, ctx):
         crit.append(BM_TEXT["same_method"] + f' ({m["methodology"]})')
     notes = [f'{BM_TEXT["criteria"]}: {", ".join(crit)}. {order_txt}' + ("" if pol else f'; {BM_TEXT["order_nopol"]}') + ".",
              BM_TEXT["selection"] + ".", BM_TEXT["unverified"] + "."]
+    unsourced = sum(1 for f in r["findings"] if f["code"] == "BMK-NO-SOURCE")
+    if unsourced:
+        notes.append(f'{_count(unsourced)} {BM_TEXT["of"]} {_count(len(ents))} {BM_TEXT["no_source"]}.')
     if r["status"] == "NEEDS_DECISION":
         notes.append(BM_TEXT["status_needs"] + ".")
     if r["status"] == "INSUFFICIENT":

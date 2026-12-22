@@ -239,6 +239,8 @@ class HtmlEditorial(Tmp):
         classic = lh.render_html(EXT, lp.build_plan(EXT))
         base_words, base_nums = words(body_text(classic)), numbers(body_text(classic))
         for style in STYLES:
+            if ed.STYLES[style].get("adaptive"):
+                continue  # CER-MACRO-04: cambia el componente y la precisión a propósito; lo comprueba test_adaptive
             html, _ = self.render(style)
             self.assertEqual(words(body_text(html)), base_words, style)
             self.assertEqual(numbers(body_text(html)), base_nums, style)
@@ -408,7 +410,7 @@ class CandidatoC(Tmp):
         for style in STYLES:
             plan, html = self.render(style, "high")
             continues = any(p.get("continues") for p in plan["pages"])
-            self.assertEqual('class="cont-flag"' in html, continues and style == "candidate-c", style)
+            self.assertEqual('class="cont-flag"' in html, continues and style.startswith("candidate-c"), style)
 
     def test_la_unidad_indivisible_demasiado_grande_es_error_claro(self):
         sem = with_density("balanced")

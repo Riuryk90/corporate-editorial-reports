@@ -80,7 +80,7 @@ class Success(Base):
         self.assertEqual(rep["layout"]["findings"], [])
         results = {r["id"]: r["result"] for r in rep["results"]}
         self.assertEqual(results, {
-            "BLD-COVERAGE": "PASS", "BLD-PAGE-LIMIT": "PASS", "BLD-HTML-SELF-CONTAINED": "PASS",
+            "BLD-COVERAGE": "PASS", "BLD-PAGE-LIMIT": "PASS", "BLD-HTML-SELF-CONTAINED": "PASS", "BLD-CONSERVATION": "PASS",
             "BLD-NOT-APPROVED-BADGE": "PASS", "BLD-OVERFLOW-MEASURED": "NOT_TESTED", "BLD-PDF": "NOT_TESTED",
             "BLD-A4-TOLERANCE": "NOT_TESTED"})
         for r in rep["results"]:
@@ -343,8 +343,8 @@ class Isolation(unittest.TestCase):
 
     def test_los_modulos_nuevos_son_biblioteca_estandar(self):
         stdlib = set(sys.stdlib_module_names)
-        local = {"number_format", "number_policy", "date_check", "identity", "layout_plan", "layout_html", "report_build", "editorial", "photo", "benchmark"}
-        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py", "editorial.py", "photo.py", "benchmark.py"):
+        local = {"number_format", "number_policy", "date_check", "identity", "layout_plan", "layout_html", "report_build", "editorial", "photo", "benchmark", "integrity", "pdf_build", "pdf_inspect", "selector", "coherence"}
+        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py", "editorial.py", "photo.py", "benchmark.py", "integrity.py", "selector.py", "coherence.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 lines = fh.read().splitlines()
             for line in lines:
@@ -354,7 +354,7 @@ class Isolation(unittest.TestCase):
                     self.assertTrue(mod in stdlib or mod in local, f"{name}: {line}")
 
     def test_sin_red_ni_fotos_ni_rutas_de_referencia(self):
-        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py", "editorial.py", "photo.py", "benchmark.py"):
+        for name in ("number_format.py", "number_policy.py", "date_check.py", "identity.py", "layout_plan.py", "layout_html.py", "report_build.py", "editorial.py", "photo.py", "benchmark.py", "integrity.py", "selector.py", "coherence.py"):
             with open(os.path.join(TOOLS, name), encoding="utf-8") as fh:
                 source = fh.read().lower()
             for banned in ("urllib", "socket", "http.client", "requests", "assets-reference", ".jpg", ".jpeg", "envato"):
