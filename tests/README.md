@@ -39,7 +39,7 @@ Desde FUNC-04-R1 también: política de ejes por tipo de gráfico (barras y barr
 
 ## Pruebas de FUNC-05 (maquetación y PDF) **[PROPUESTO]** · preliminar
 
-Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **778 pruebas**: 686 de la línea base (413 de FUNC-02/03/04 y 273 de FUNC-05, incluidas las de FUNC-05.6) y 92 nuevas de CONTRACT-02 y las correcciones D-01…D-05 (cifra por archivo en la tabla inferior; algunas pruebas de los archivos existentes se ajustaron).
+Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), contenido sintético ficticio, sin red. Se ejecutan con el mismo comando `discover`; la suite completa suma hoy **857 pruebas** (778 de la línea base más 79 de ID-01: 68 iniciales y 11 de ID-01-C sobre el acento en `restrained`): 686 de la línea base (413 de FUNC-02/03/04 y 273 de FUNC-05, incluidas las de FUNC-05.6) y 92 nuevas de CONTRACT-02 y las correcciones D-01…D-05 (cifra por archivo en la tabla inferior; algunas pruebas de los archivos existentes se ajustaron).
 
 | Archivo | Pruebas | Qué cubre |
 |---|---|---|
@@ -50,6 +50,7 @@ Seis suites y una fixture compartida. Solo biblioteca estándar (`unittest`), co
 | `test_report_build.py` | 33 | Orquestador JSON → HTML: archivos escritos, códigos de salida, `--out`, `--strict`, entrada inválida sin escritura. |
 | `test_pdf_inspect.py` | 22 | Inspector de PDF sobre PDF generados en memoria; rechazo de lo que no entiende, incluidas estructuras malformadas (árbol de páginas cíclico, referencias inexistentes, MediaBox no numérica). |
 | `test_pdf_build.py` | 60 | HTML → PDF con Edge: 8 páginas en las tres densidades, tamaño de página, fuentes, conservación de texto y cifras, casos límite, controles negativos (incluido sobre-presupuesto de página), limpieza del perfil temporal de Edge (con simulacro, sin Edge) y CLI. |
+| `test_identity.py` | 79 | **ID-01 [EXPERIMENTAL].** (Incluye la regresión del acento explícito en `restrained`, ID-01-C.) Contrato estricto (claves desconocidas, colores inválidos, colores semánticos bloqueados, JSON estricto, esquema sincronizado), procedencia, contraste y alternativas seguras (política `fallback`/`strict`), logotipos válidos y maliciosos (rutas, formatos, PNG corrupto/APNG, SVG activo), tipografía (catálogo, no disponible, glifos), compatibilidad byte a byte sin identidad, invariancia del contenido y del modelo semántico entre perfiles, determinismo y CLI integrada. Una prueba de enlace simbólico se omite si el sistema no permite crearlos (NOT TESTED). |
 | `_pdf_fixture.py` | — | Ayuda compartida (no es una prueba): imprime el HTML de oro una sola vez por proceso. |
 
 - Las pruebas que imprimen PDF requieren Edge instalado; sin él **se omiten** y se informan como omitidas (NOT TESTED), nunca como PASS. Pueden indicar la ruta con la variable `REPORT_EDGE`.

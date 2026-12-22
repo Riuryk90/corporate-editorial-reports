@@ -29,6 +29,7 @@ import html as _html
 import re
 from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP
 
+import identity as idn
 import number_format as nf
 import number_policy as npol
 from layout_plan import LayoutError, figure_key_items as figure_key_items_for, figure_svg_height
@@ -174,105 +175,182 @@ SENSITIVITIES = {"public": "pública", "internal": "interna", "confidential": "c
 
 ROLE_BREAK = ("methodology",)
 
-CSS = """
+CSS_TEMPLATE = """
 @page{size:595.92pt 841.92pt;margin:0}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;background:#e6e8eb;color:#1f2933;font:9.5pt/1.45 "Noto Sans","DejaVu Sans",sans-serif;
+body{margin:0;background:{{backdrop}};color:{{text}};font:9.5pt/1.45 {{font_body}};
   font-variant-numeric:tabular-nums lining-nums;font-kerning:normal}
-.page{position:relative;width:595.92pt;height:841.92pt;margin:12px auto;background:#fff;overflow:hidden;
+.page{position:relative;width:595.92pt;height:841.92pt;margin:12px auto;background:{{paper}};overflow:hidden;
   break-after:page;page-break-after:always}
 .page:last-child{break-after:auto;page-break-after:auto}
-@media print{body{background:#fff}.page{margin:0}}
+@media print{body{background:{{paper}}}.page{margin:0}}
 .run{position:absolute;left:20mm;right:20mm;top:9mm;display:flex;justify-content:space-between;
-  font-size:8pt;color:#52606d;border-bottom:.5pt solid #9aa5b1;padding-bottom:1.5mm}
+  font-size:8pt;color:{{muted}};border-bottom:.5pt solid {{rule}};padding-bottom:1.5mm}
 .foot{position:absolute;left:20mm;right:20mm;bottom:8mm;display:flex;justify-content:space-between;
-  font-size:8pt;color:#52606d;border-top:.5pt solid #9aa5b1;padding-top:1.5mm}
+  font-size:8pt;color:{{muted}};border-top:.5pt solid {{rule}};padding-top:1.5mm}
 .body{position:absolute;left:20mm;right:20mm;top:24mm;bottom:22mm;overflow:hidden}
 .d-balanced .body{font-size:9pt}.d-balanced .sec{margin-bottom:3.4mm}
 .d-high .body{font-size:8.5pt}.d-high .sec{margin-bottom:3mm}.d-high p{margin-bottom:1.4mm}
-h1,h2,h3{font-family:"Noto Serif","DejaVu Serif",serif;color:#102a43;margin:0}
-h2{font-size:15pt;line-height:1.25;margin:0 0 2.5mm;padding-bottom:1.2mm;border-bottom:1.2pt solid #1b4f72}
+h1,h2,h3{font-family:{{font_heading}};color:{{heading}};margin:0}
+h2{font-size:15pt;line-height:1.25;margin:0 0 2.5mm;padding-bottom:1.2mm;border-bottom:1.2pt solid {{primary}}}
 h3{font-size:11pt;margin:3mm 0 1.5mm}
 .sec{margin:0 0 4mm}
 p{margin:0 0 1.8mm}
 .cover{padding:30mm 20mm 20mm}
-.cover h1{font-size:27pt;line-height:1.18;margin:38mm 0 8mm;color:#102a43}
-.cover .org{font-size:13pt;color:#243b53;margin-bottom:12mm}
+.cover h1{font-size:27pt;line-height:1.18;margin:38mm 0 8mm;color:{{heading}}}
+.cover .org{font-size:13pt;color:{{ink_2}};margin-bottom:12mm}
 .cover dl{margin:0 0 12mm;display:grid;grid-template-columns:34mm minmax(0,1fr);gap:2mm 4mm;font-size:10pt}
-.cover dt{color:#52606d}.cover dd{margin:0}
-.cover .rule{height:2pt;background:#1b4f72;width:46mm;margin:0 0 8mm}
-.tag{display:inline-block;border:1pt solid #243b53;padding:1.2mm 3mm;margin:0 3mm 3mm 0;font-weight:700;
+.cover dt{color:{{muted}}}.cover dd{margin:0}
+.cover .rule{height:2pt;background:{{primary}};width:46mm;margin:0 0 8mm}
+.tag{display:inline-block;border:1pt solid {{ink_2}};padding:1.2mm 3mm;margin:0 3mm 3mm 0;font-weight:700;
   font-size:9pt;letter-spacing:.04em}
-.tag.na{border-color:#9b1c1c;color:#9b1c1c}
+.tag.na{border-color:{{sem_conflict}};color:{{sem_conflict}}}
 .toc{list-style:none;margin:0 0 8mm;padding:0}
 .toc li{display:flex;align-items:baseline;gap:2mm;margin:0 0 2mm;font-size:10.5pt}
 .toc a{color:inherit;text-decoration:none}
-.toc .dots{flex:1;border-bottom:1pt dotted #9aa5b1;transform:translateY(-1pt)}
-.panel{border:.75pt solid #9aa5b1;padding:3mm 4mm;margin:0 0 5mm;background:#f7f9fb}
+.toc .dots{flex:1;border-bottom:1pt dotted {{rule}};transform:translateY(-1pt)}
+.panel{border:.75pt solid {{rule}};padding:3mm 4mm;margin:0 0 5mm;background:{{surface}}}
 .panel h3{margin-top:0}
 .panel ul{margin:0;padding-left:4.5mm}
 .panel li{margin:0 0 1mm}
-.badge{display:inline-block;font-size:8pt;font-weight:700;padding:.2mm 1.6mm;border:.75pt solid #52606d;
-  color:#243b53;background:#fff;margin-right:2mm;white-space:nowrap}
+.badge{display:inline-block;font-size:8pt;font-weight:700;padding:.2mm 1.6mm;border:.75pt solid {{muted}};
+  color:{{ink_2}};background:{{paper}};margin-right:2mm;white-space:nowrap}
 .st-traceable{border-style:solid}
-.st-insufficient{border-style:dashed;color:#7c5e10;border-color:#7c5e10}
-.st-conflicting{border-style:double;border-width:2pt;color:#9b1c1c;border-color:#9b1c1c}
-.st-pending{border-style:dotted;border-width:1.5pt;color:#364fc7;border-color:#364fc7}
-.meta{font-size:8pt;color:#52606d;margin:0 0 1.8mm}
-.ctype{color:#52606d;font-size:8pt;margin-right:2mm}
-.lims{margin:0 0 2mm;padding-left:4.5mm;font-size:8pt;color:#3e4c59}
+.st-insufficient{border-style:dashed;color:{{sem_insufficient}};border-color:{{sem_insufficient}}}
+.st-conflicting{border-style:double;border-width:2pt;color:{{sem_conflict}};border-color:{{sem_conflict}}}
+.st-pending{border-style:dotted;border-width:1.5pt;color:{{sem_pending}};border-color:{{sem_pending}}}
+.meta{font-size:8pt;color:{{muted}};margin:0 0 1.8mm}
+.ctype{color:{{muted}};font-size:8pt;margin-right:2mm}
+.lims{margin:0 0 2mm;padding-left:4.5mm;font-size:8pt;color:{{ink_3}}}
 .finding{margin:0 0 2.5mm}
-.callout{border-left:3pt solid #52606d;background:#f7f9fb;padding:2mm 3.5mm;margin:0 0 3mm}
-.callout.conflict{border-left-color:#9b1c1c}
-.callout.hypothesis{border-left-color:#7c5e10}
+.callout{border-left:3pt solid {{muted}};background:{{surface}};padding:2mm 3.5mm;margin:0 0 3mm}
+.callout.conflict{border-left-color:{{sem_conflict}}}
+.callout.hypothesis{border-left-color:{{sem_insufficient}}}
 .callout .kind{font-weight:700;font-size:8.5pt;margin:0 0 1mm}
-.reco{border:1pt solid #1b4f72;padding:2.5mm 4mm;margin:0 0 3mm}
-.reco .kind{font-weight:700;font-size:8.5pt;color:#1b4f72;margin:0 0 1mm}
+.reco{border:1pt solid {{primary}};padding:2.5mm 4mm;margin:0 0 3mm}
+.reco .kind{font-weight:700;font-size:8.5pt;color:{{primary_text}};margin:0 0 1mm}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(38mm,1fr));gap:2.5mm;margin:0 0 3mm}
-.card{border-top:2pt solid #1b4f72;background:#f7f9fb;padding:2mm 2.5mm}
-.card.dis{border-top-color:#9b1c1c}
-.card .lbl{font-size:8pt;color:#243b53;font-weight:700;min-height:8.5mm}
-.card .val{font-size:15pt;font-weight:700;color:#102a43;line-height:1.2}
-.card .val.na{font-size:10pt;color:#9b1c1c}
-.card .sub{font-size:8pt;color:#52606d;line-height:1.3;margin-top:.8mm}
+.card{border-top:2pt solid {{primary}};background:{{surface}};padding:2mm 2.5mm}
+.card.dis{border-top-color:{{sem_conflict}}}
+.card .lbl{font-size:8pt;color:{{ink_2}};font-weight:700;min-height:8.5mm}
+.card .val{font-size:15pt;font-weight:700;color:{{heading}};line-height:1.2}
+.card .val.na{font-size:10pt;color:{{sem_conflict}}}
+.card .sub{font-size:8pt;color:{{muted}};line-height:1.3;margin-top:.8mm}
 table{border-collapse:collapse;width:100%;font-size:8.5pt;margin:0 0 3mm}
-caption{caption-side:top;text-align:left;font-weight:700;font-size:8.5pt;padding:0 0 1mm;color:#243b53}
-th{background:#1b4f72;color:#fff;text-align:left;padding:1mm 2mm;font-weight:700}
-td{padding:.9mm 2mm;border-bottom:.5pt solid #cbd2d9}
+caption{caption-side:top;text-align:left;font-weight:700;font-size:8.5pt;padding:0 0 1mm;color:{{ink_2}}}
+th{background:{{table_head}};color:{{on_table_head}};text-align:left;padding:1mm 2mm;font-weight:700}
+td{padding:.9mm 2mm;border-bottom:.5pt solid {{rule_soft}}}
 td.num,th.num{text-align:right}
-tr.total td{font-weight:700;border-top:1.5pt solid #102a43;border-bottom:1.5pt solid #102a43;background:#eef2f6}
-tr.total-unc td{font-style:italic;border-top:1pt dashed #9b1c1c}
+tr.total td{font-weight:700;border-top:1.5pt solid {{heading}};border-bottom:1.5pt solid {{heading}};background:{{surface_2}}}
+tr.total-unc td{font-style:italic;border-top:1pt dashed {{sem_conflict}}}
 .fig{margin:0 0 4mm}
-.fig figcaption{font-weight:700;font-size:9.5pt;color:#102a43;margin:0 0 1.5mm}
+.fig figcaption{font-weight:700;font-size:9.5pt;color:{{heading}};margin:0 0 1.5mm}
 .fig svg{display:block;width:100%;height:auto}
-.fig .fnote{font-size:8pt;color:#52606d;margin:1mm 0 0}
-.fig .fkey{font-size:8.6pt;color:#102a43;margin:1.2mm 0 0}
+.fig .fnote{font-size:8pt;color:{{muted}};margin:1mm 0 0}
+.fig .fkey{font-size:8.6pt;color:{{heading}};margin:1.2mm 0 0}
 .fig .fkey span{display:block;margin:0 0 .6mm}
-.fig .fkey .k-axis{font-weight:700;color:#7a1f1f;border-left:2pt solid #7a1f1f;padding-left:1.8mm}
-.fig .fkey .k-calc-bad{font-weight:700;color:#7a1f1f}
-svg text{font-family:"Noto Sans","DejaVu Sans",sans-serif;font-size:11px;fill:#243b53}
-svg .tick{font-size:10.7px;fill:#52606d}
-svg .unit{font-size:10.7px;fill:#52606d}
-svg .val{font-weight:700;fill:#102a43}
-svg .grid{stroke:#d9dee3;stroke-width:1}
-svg .axis{stroke:#52606d;stroke-width:1}
-svg .line{fill:none;stroke:#1b4f72;stroke-width:2.2}
-svg .dot{fill:#1b4f72}
-svg .bar{fill:#2e6c8e}
-svg .seg0{fill:#1b4f72}svg .seg1{fill:#2e6c8e}svg .seg2{fill:#6fa3bd}svg .seg3{fill:#b9d3de}
-svg .seg4{fill:#dbe7ee}svg .seg5{fill:#eef2f6}
-svg .swatch{stroke:#102a43;stroke-width:.8}
-.src{border-bottom:.5pt solid #cbd2d9;padding:1.5mm 0;font-size:8.5pt}
-.src b{color:#102a43}
-.colophon{position:absolute;left:0;right:0;bottom:0;font-size:8pt;color:#52606d;border-top:.5pt solid #9aa5b1;
+.fig .fkey .k-axis{font-weight:700;color:{{sem_axis}};border-left:2pt solid {{sem_axis}};padding-left:1.8mm}
+.fig .fkey .k-calc-bad{font-weight:700;color:{{sem_axis}}}
+svg text{font-family:{{font_body}};font-size:11px;fill:{{ink_2}}}
+svg .tick{font-size:10.7px;fill:{{muted}}}
+svg .unit{font-size:10.7px;fill:{{muted}}}
+svg .val{font-weight:700;fill:{{heading}}}
+svg .grid{stroke:{{grid}};stroke-width:1}
+svg .axis{stroke:{{muted}};stroke-width:1}
+svg .line{fill:none;stroke:{{primary}};stroke-width:2.2}
+svg .dot{fill:{{primary}}}
+svg .bar{fill:{{secondary}}}
+svg .seg0{fill:{{primary}}}svg .seg1{fill:{{secondary}}}svg .seg2{fill:{{seg2}}}svg .seg3{fill:{{seg3}}}
+svg .seg4{fill:{{seg4}}}svg .seg5{fill:{{seg5}}}
+svg .swatch{stroke:{{heading}};stroke-width:.8}
+.src{border-bottom:.5pt solid {{rule_soft}};padding:1.5mm 0;font-size:8.5pt}
+.src b{color:{{heading}}}
+.colophon{position:absolute;left:0;right:0;bottom:0;font-size:8pt;color:{{muted}};border-top:.5pt solid {{rule}};
   padding-top:1.5mm;margin:0}
-.dnote{font-size:8pt;color:#3e4c59;margin:0 0 1mm}
+.dnote{font-size:8pt;color:{{ink_3}};margin:0 0 1mm}
 ol.steps{margin:0 0 2mm;padding-left:5.5mm}
 ol.steps li{margin:0 0 .8mm}
 """
 
 _TOKEN_NUM = re.compile(r"[0-9]")
+
+# ---------------------------------------------------------------------------------------------- identidad (ID-01)
+_ID = None  # `identity.Resolved` vigente durante `render_html`; None = comportamiento predeterminado del motor
+_TOKEN_RE = re.compile(r"\{\{(\w+)\}\}")
+
+TREATMENT_CSS = {
+    "restrained": "",
+    "expressive": (".cover::before{content:\"\";position:absolute;left:0;right:0;top:0;height:22mm;background:{{primary}}}\n"
+                   ".cover .rule{background:{{accent}};height:3pt}\n"
+                   ".card{border-top-color:{{accent}}}\n"
+                   ".run{border-bottom-color:{{primary}}}\n"),
+    "structural": ("h2{border-bottom-width:2.4pt}\n"
+                   ".cover .rule{height:5pt;width:70mm}\n"
+                   ".card{border-top-width:3.5pt}\n"
+                   "tr.total td{border-top-width:2pt;border-bottom-width:2pt}\n"
+                   ".reco{border-width:1.8pt}\n"
+                   ".run{border-bottom:1pt solid {{primary}}}\n"
+                   ".foot{border-top:1pt solid {{primary}}}\n"),
+}
+
+
+# ID-01-D02: acento explícito en `restrained`; solo separadores de marca (regla de portada y filete de cabecera).
+# No toca tarjetas, estados, advertencias ni la retícula (mismas anchuras de borde).
+RESTRAINED_ACCENT_CSS = (".cover .rule{background:{{accent}}}\n"
+                         ".run{border-bottom-color:{{accent}}}\n")
+
+
+def _tok(name: str) -> str:
+    """Valor vigente de un token de color (centralizado; el predeterminado es la paleta provisional del motor)."""
+    return (_ID.tokens if _ID is not None else idn.DEFAULT_TOKENS)[name]
+
+
+def _logo_css(identity) -> str:
+    lg = identity.logo
+    band = identity.treatment == "expressive"
+    dark = band and identity.logo_dark is not None
+    use = identity.logo_dark if dark else lg
+    w, h = use["display_mm"]
+    plate = band and not dark
+    top = (22.0 - h - (2.4 if plate else 0.0)) / 2 if band else 12.0
+    css = (f".cover .logo{{position:absolute;left:20mm;top:{top:.2f}mm;width:{w:.2f}mm;height:{h:.2f}mm;display:block;"
+           "object-fit:contain}\n")
+    if plate:
+        css += ".cover .logo{box-sizing:content-box;padding:1.2mm;background:{{paper}}}\n"
+    return css
+
+
+def _css() -> str:
+    """CSS del informe: la plantilla con los tokens resueltos (+ tratamiento de marca y logotipo si hay identidad)."""
+    tokens = dict(_ID.tokens if _ID is not None else idn.DEFAULT_TOKENS)
+    if _ID is not None:
+        tokens["font_body"], tokens["font_heading"] = _ID.font_stack("body"), _ID.font_stack("heading")
+        extra = TREATMENT_CSS[_ID.treatment] + (RESTRAINED_ACCENT_CSS if _ID.accent_in_use() else "") \
+            + (_logo_css(_ID) if _ID.logo else "")
+    else:
+        tokens["font_body"] = ",".join(['"Noto Sans"', '"DejaVu Sans"', "sans-serif"])
+        tokens["font_heading"] = ",".join(['"Noto Serif"', '"DejaVu Serif"', "serif"])
+        extra = ""
+    return _TOKEN_RE.sub(lambda m: tokens[m.group(1)], CSS_TEMPLATE + extra)
+
+
+def _logo_img(identity) -> str:
+    if identity is None or identity.logo is None:
+        return ""
+    dark = identity.treatment == "expressive" and identity.logo_dark is not None
+    lg = identity.logo_dark if dark else identity.logo
+    return f'<img class="logo" alt="{esc(identity.logo["alt"])}" src="{lg["data_uri"]}">'
+
+
+def _identity_meta(identity) -> str:
+    if identity is None or identity.empty:
+        return ""
+    meta = f'<meta name="identity-treatment" content="{esc(identity.treatment)}">'
+    fonts = [f"{r}={i['effective']}" for r, i in sorted(identity.fonts.items()) if i.get("status") == "available"]
+    if fonts:
+        meta += f'<meta name="identity-fonts" content="{esc(";".join(fonts))}">'
+    return meta
 
 
 def esc(text) -> str:
@@ -933,7 +1011,7 @@ def _svg_proportional(chart, title) -> tuple:
         w = float(v / total) * width
         out.append(f'<rect class="seg{i % 6}" x="{_f(x0)}" y="{top}" width="{_f(w)}" height="30"/>')
         cursor += v
-    out.append(f'<rect x="{left}" y="{top}" width="{width}" height="30" fill="none" stroke="#102a43" stroke-width="1"/>')
+    out.append(f'<rect x="{left}" y="{top}" width="{width}" height="30" fill="none" stroke="{_tok("heading")}" stroke-width="1"/>')
     row_h = 24
     for i, p in enumerate(pts):
         yy = 76 + i * row_h
@@ -1174,7 +1252,7 @@ def _cover(sem, ctx) -> str:
         if val:
             rows.append(f"<dt>{esc(key)}</dt><dd>{esc(val)}</dd>")
     return (f'<section class="page cover" id="PG-01" data-page="1" data-kind="cover">'
-            f'<div class="rule"></div><div>{"".join(tags)}</div>'
+            f'{_logo_img(_ID)}<div class="rule"></div><div>{"".join(tags)}</div>'
             f'<h1>{esc(rep.get("title"))}</h1><div class="org">{esc(rep.get("organization"))}</div>'
             f'<dl>{"".join(rows)}</dl></section>')
 
@@ -1234,15 +1312,17 @@ def _content_page(sem, plan, ctx, page) -> str:
             f'{head}<div class="body">{"".join(parts)}{colophon}</div>{foot}</section>')
 
 
-def render_html(sem: dict, plan: dict, presentation=None) -> str:
-    """HTML multipágina determinista a partir del modelo semántico, su plan y la presentación (opcional, FUNC-05.6)."""
-    global _PRES
-    previous = _PRES
+def render_html(sem: dict, plan: dict, presentation=None, identity=None) -> str:
+    """HTML multipágina determinista a partir del modelo semántico, su plan, la presentación (opcional, FUNC-05.6) y la
+    identidad corporativa resuelta (opcional, ID-01). La identidad solo cambia la apariencia, nunca el contenido."""
+    global _PRES, _ID
+    previous, previous_id = _PRES, _ID
     _PRES = presentation if presentation is not None else npol.default_presentation()
+    _ID = identity if (identity is not None and not identity.empty) else None
     try:
         return _render_html(sem, plan)
     finally:
-        _PRES = previous
+        _PRES, _ID = previous, previous_id
 
 
 def _render_html(sem: dict, plan: dict) -> str:
@@ -1263,10 +1343,12 @@ def _render_html(sem: dict, plan: dict) -> str:
             f'<html lang="{lang}" data-layout="FUNC-05.6" data-layout-version="{LAYOUT_VERSION}">\n'
             f'<head><meta charset="utf-8"><title>{esc(title)}</title>'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f"<style>{CSS}</style></head>\n<body class=\"d-{esc(plan.get('density', {}).get('level', 'balanced'))}\">\n" + "\n".join(out) + "\n</body>\n</html>\n")
+            f"{_identity_meta(_ID)}"
+            f"<style>{_css()}</style></head>\n<body class=\"d-{esc(plan.get('density', {}).get('level', 'balanced'))}\">\n" + "\n".join(out) + "\n</body>\n</html>\n")
 
 
 _EXT_ATTR = re.compile(r"""\b(?:src|href|action|poster|data|srcset)\s*=\s*["']([^"'#][^"']*)["']""", re.I)
+_LOGO_IMG = re.compile(r'<img class="logo" alt="[^"<>]*" src="data:image/(?:png|svg\+xml);base64,[A-Za-z0-9+/=]+">')
 _FOOT = re.compile(r'<div class="foot"><span>(.*?)</span>', re.S)
 
 
@@ -1278,6 +1360,9 @@ def scan_html(html: str) -> dict:
     espacio de nombres `xmlns` del SVG no es un recurso y se ignora.
     """
     body = re.sub(r'\sxmlns="[^"]*"', "", html)
+    # ID-01: el logotipo local va incrustado como imagen `data:` (inerte: sin scripts ni recursos externos). Es la única
+    # imagen admitida; cualquier otra `<img>` o `src` sigue marcándose.
+    body, logo_images = _LOGO_IMG.subn("", body)
     external = [m for m in _EXT_ATTR.findall(body)]
     external += re.findall(r"(?:https?:|file:)//[^\s\"'<>)]*", body, flags=re.I)
     low = body.lower()
@@ -1288,6 +1373,7 @@ def scan_html(html: str) -> dict:
     return {
         "external_refs": sorted(set(external)),
         "forbidden_tags": forbidden,
+        "logo_images": logo_images,
         "self_contained": not external and not forbidden,
         "pages": html.count('<section class="page'),
         "footers": len(footers),

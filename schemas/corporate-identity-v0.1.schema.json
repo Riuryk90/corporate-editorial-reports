@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "corporate-identity-0.1",
+  "title": "Perfil de identidad corporativa (ID-01, preliminar)",
+  "type": "object",
+  "description": "Contrato independiente de report-input. Un perfil vacío conserva el comportamiento predeterminado.",
+  "properties": {
+    "identity_version": {
+      "type": "string",
+      "description": "Versión del contrato; opcional.",
+      "enum": [
+        "0.1"
+      ],
+      "minLength": 1
+    },
+    "organization": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nombre de la organización (texto alternativo del logotipo); no sustituye al del informe.",
+          "maxLength": 120,
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "logo": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Ruta relativa al perfil de un PNG o SVG restringido.",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "path_on_dark": {
+          "type": "string",
+          "description": "Variante para fondo oscuro (opcional).",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "alt": {
+          "type": "string",
+          "description": "Texto alternativo; por defecto, el nombre de la organización.",
+          "maxLength": 120,
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ]
+    },
+    "colors": {
+      "type": "object",
+      "properties": {
+        "primary": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        },
+        "secondary": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        },
+        "background": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        },
+        "heading": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "typography": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string",
+          "description": "Familia solicitada para el texto.",
+          "enum": [
+            "Noto Sans",
+            "Noto Serif",
+            "DejaVu Sans",
+            "DejaVu Serif",
+            "Liberation Sans",
+            "Liberation Serif",
+            "Carlito",
+            "Caladea"
+          ],
+          "minLength": 1
+        },
+        "heading": {
+          "type": "string",
+          "description": "Familia solicitada para títulos.",
+          "enum": [
+            "Noto Sans",
+            "Noto Serif",
+            "DejaVu Sans",
+            "DejaVu Serif",
+            "Liberation Sans",
+            "Liberation Serif",
+            "Carlito",
+            "Caladea"
+          ],
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "brand": {
+      "type": "object",
+      "properties": {
+        "treatment": {
+          "type": "string",
+          "description": "Tratamiento de marca (portada, reglas, tarjetas).",
+          "enum": [
+            "restrained",
+            "expressive",
+            "structural"
+          ],
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "contrast_policy": {
+      "type": "string",
+      "description": "`fallback` (predeterminada): alternativa segura con aviso; `strict`: rechaza el perfil.",
+      "enum": [
+        "fallback",
+        "strict"
+      ],
+      "minLength": 1
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Solo se transporta al informe de construcción; no se muestra en el informe.",
+      "properties": {
+        "legal_name": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400,
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "x-checked-only-by-validator": [
+    "ruta y contenido del logotipo",
+    "contraste",
+    "disponibilidad tipográfica"
+  ]
+}

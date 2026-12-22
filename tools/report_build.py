@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -36,6 +37,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:  # con `python -I` el directorio del script no entra en sys.path
     sys.path.insert(0, _HERE)
 
+import identity as identity_mod  # noqa: E402
 import layout_html  # noqa: E402
 import number_policy  # noqa: E402
 import date_check  # noqa: E402
@@ -87,7 +89,7 @@ def _stage_json(code: int, out: str, stage: str) -> dict:
 
 
 def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: str | None,
-          presentation_bytes: bytes | None = None) -> dict:
+          presentation_bytes: bytes | None = None, identity_path: str | None = None) -> dict:
     """Ejecuta la cadena completa en memoria y devuelve todos los artefactos."""
     dargs = ["--directives", directives_path] if directives_path else []
     presentation = number_policy.default_presentation()
@@ -97,6 +99,13 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
         except (ValueError, UnicodeDecodeError) as exc:
             raise _Exit(3, message=f"Archivo de presentación inválido: {exc}")
 
+    resolved_identity = None
+    if identity_path is not None:  # ID-01: perfil de identidad corporativa (solo apariencia; no toca datos ni composición)
+        try:
+            resolved_identity = identity_mod.load_identity(identity_path)
+        except identity_mod.IdentityError as exc:
+            raise _Exit(2, payload={"status": "invalid_identity", "stage": "ID-01 identity", "exit_code": 2,
+                                    "findings": exc.findings})
     code, out = _run_stage("validate_input.py", ["--format", "json", "-"], input_bytes)
     validation = _stage_json(code, out, "FUNC-02 validate_input")
     try:  # D-01: cronología de las fuentes solo si hay fecha de emisión explícita (nunca la de compilación)
@@ -117,11 +126,16 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_plan", "exit_code": 2,
                                 "findings": plan["findings"]})
     try:
-        html = layout_html.render_html(semantic, plan, presentation)
+        html = layout_html.render_html(semantic, plan, presentation, resolved_identity)
     except layout_plan.LayoutError as exc:
         raise _Exit(2, payload={"status": "not_layoutable", "stage": "FUNC-05.1 layout_html", "exit_code": 2,
                                 "findings": [{"code": exc.code, "severity": "ERROR", "message": exc.message}]})
 
+    identity_summary = None
+    if resolved_identity is not None:
+        text = re.sub(r"<style>.*?</style>|<[^>]+>", " ", html, flags=re.S)
+        resolved_identity.findings += identity_mod.check_glyphs({"fonts": resolved_identity.fonts}, text)
+        identity_summary = resolved_identity.summary()
     scan = layout_html.scan_html(html)
     plan_json = layout_plan.plan_to_json(plan)
     pages = len(plan["pages"])
@@ -135,6 +149,13 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
          "detail": "sin scripts ni recursos externos" if scan["self_contained"] else str(scan)},
         {"id": "BLD-NOT-APPROVED-BADGE", "result": "PASS" if scan["not_approved_badge"] else "FAIL",
          "detail": "la portada y los pies declaran «No aprobado»"},
+        *([{"id": "BLD-IDENTITY", "result": "FAIL" if any(f["severity"] == "ERROR" for f in identity_summary["findings"]) else "PASS",
+            "detail": ("perfil de identidad válido; " + (f"{sum(1 for f in identity_summary['findings'] if f['severity'] == 'WARNING')} advertencia(s)"
+                                                         if any(f["severity"] == "WARNING" for f in identity_summary["findings"]) else "sin advertencias")
+                       + "; la identidad solo cambia la apariencia (el modelo semántico no la recibe)")},
+           {"id": "BLD-IDENTITY-CONTRAST", "result": "PASS" if all(c["result"] == "PASS" for c in identity_summary["contrast_checks"]) else "FAIL",
+            "detail": (f"{len(identity_summary['contrast_checks'])} pares comprobados con la razón de luminancia (medida de apoyo; "
+                       "no es una declaración de conformidad de accesibilidad)")}] if identity_summary else []),
         {"id": "BLD-OVERFLOW-MEASURED", "result": "NOT_TESTED",
          "detail": "solo se evalúa el presupuesto estático; la medición con navegador es de FUNC-05.2"},
         {"id": "BLD-PDF", "result": "NOT_TESTED", "detail": "FUNC-05.2: el PDF no se genera en este bloque"},
@@ -142,7 +163,8 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
          "detail": "tolerancia A4 de 1 pt provisional; se evalúa con el PDF"},
     ]
     return {
-        "presentation": presentation.summary(), "date_checks": date_checks,
+        "presentation": presentation.summary(), "date_checks": date_checks, "identity": identity_summary,
+        "semantic_sha256": _sha256(json.dumps(semantic, ensure_ascii=False, sort_keys=True).encode("utf-8")),
         "semantic": semantic, "plan": plan, "html": html, "plan_json": plan_json, "results": results,
         "stages": {
             "validator": {"delivery_readiness": {k: (validation.get("delivery_readiness") or {}).get(k)
@@ -160,12 +182,13 @@ def build(input_bytes: bytes, directives_bytes: bytes | None, directives_path: s
             or semantic.get("pending_actions")
             or any(f.get("severity") == "WARNING" for f in plan["findings"])
             or date_checks["status"] == "WARNINGS"
+            or bool(identity_summary and any(f["severity"] == "WARNING" for f in identity_summary["findings"]))
         ),
     }
 
 
 def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
-                  presentation_bytes: bytes | None = None) -> dict:
+                  presentation_bytes: bytes | None = None, identity_bytes: bytes | None = None) -> dict:
     plan = art["plan"]
     return {
         "builder": BUILDER,
@@ -174,8 +197,11 @@ def _build_report(art: dict, input_bytes: bytes, directives_bytes: bytes | None,
         "note": "El código de salida 0 significa HTML generado, no informe aprobado.",
         "inputs": {"input_sha256": _sha256(input_bytes),
                    "directives_sha256": _sha256(directives_bytes) if directives_bytes is not None else None,
-                   "presentation_sha256": _sha256(presentation_bytes) if presentation_bytes is not None else None},
+                   "presentation_sha256": _sha256(presentation_bytes) if presentation_bytes is not None else None,
+                   **({"identity_sha256": _sha256(identity_bytes)} if identity_bytes is not None else {})},
         "presentation": art["presentation"],
+        **({"identity": art["identity"]} if art["identity"] is not None else {}),
+        "semantic_sha256": art["semantic_sha256"],
         "date_checks": art["date_checks"],
         "stages": art["stages"],
         "layout": {
@@ -224,6 +250,9 @@ def main(argv=None) -> int:
     parser.add_argument("--presentation", metavar="ARCHIVO",
                         help="Presentación (JSON, FUNC-05.6): modo lector/auditoría, decimales por unidad o métrica, "
                              "fecha de emisión, versión y texto de pie. No modifica los datos ni el contrato.")
+    parser.add_argument("--identity", metavar="ARCHIVO",
+                        help="Perfil de identidad corporativa (JSON, ID-01): colores, logotipo local opcional, tipografía y "
+                             "tratamiento de marca. Solo cambia la apariencia; sin él, el comportamiento es el predeterminado.")
     parser.add_argument("--out", required=True, metavar="DIR", help="Directorio de salida (nuevo o vacío).")
     parser.add_argument("--overwrite", action="store_true",
                         help="Permite reescribir solo los tres archivos de salida de una construcción previa.")
@@ -254,10 +283,16 @@ def main(argv=None) -> int:
                 raise _Exit(3, message="No se puede leer un archivo indicado.")
             with open(args.presentation, "rb") as fh:
                 presentation_bytes = fh.read(MAX_INPUT_BYTES + 1)
+        identity_bytes = None
+        if args.identity:
+            if not os.path.isfile(args.identity):
+                raise _Exit(3, message="No se puede leer un archivo indicado.")
+            with open(args.identity, "rb") as fh:
+                identity_bytes = fh.read(identity_mod.MAX_PROFILE_BYTES + 1)
         _prepare_out(args.out, args.overwrite)
         art = build(input_bytes, directives_bytes, os.path.abspath(args.directives) if args.directives else None,
-                    presentation_bytes)
-        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes)
+                    presentation_bytes, os.path.abspath(args.identity) if args.identity else None)
+        report = _build_report(art, input_bytes, directives_bytes, presentation_bytes, identity_bytes)
         report_text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         os.makedirs(args.out, exist_ok=True)
         _write(args.out, "layout-plan.json", art["plan_json"])

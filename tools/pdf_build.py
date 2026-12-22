@@ -64,6 +64,8 @@ KNOWN_FONT_LICENSES = {
     "DejaVuSans": "Licencia de las fuentes DejaVu (Bitstream Vera, dominio libre en las modificaciones)",
     "DejaVuSerif": "Licencia de las fuentes DejaVu (Bitstream Vera, dominio libre en las modificaciones)",
 }
+# ID-01: familias del catálogo de identidad (misma procedencia: tabla `name` de los archivos locales).
+KNOWN_FONT_LICENSES.update(layout_html.idn.FONT_LICENSES_BY_PDF_FAMILY)
 
 EDGE_CANDIDATES = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -97,6 +99,7 @@ class _PageText(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.pages: list[dict] = []
         self.title = ""
+        self.identity_fonts = None  # ID-01: `<meta name="identity-fonts" content="body=Familia;heading=Familia">`
         self._skip = 0
         self._stack: list[tuple[str, dict]] = []
         self._in_title = False
@@ -108,6 +111,8 @@ class _PageText(HTMLParser):
         a = dict(attrs)
         if tag == "title" and not self._title_done and not self.pages:
             self._in_title = True
+        if tag == "meta" and a.get("name") == "identity-fonts":
+            self.identity_fonts = dict(kv.split("=", 1) for kv in (a.get("content") or "").split(";") if "=" in kv)
         if tag == "ol":
             self._ol.append(0)
         if tag == "li" and self._ol:  # el marcador de una lista ordenada se dibuja, aunque no sea texto del HTML
@@ -157,7 +162,7 @@ def parse_html(html: str) -> dict:
     p = _PageText()
     p.feed(html)
     p.close()
-    return {"title": p.title.strip(), "pages": p.pages}
+    return {"title": p.title.strip(), "pages": p.pages, "identity_fonts": p.identity_fonts}
 
 
 def norm_chars(text: str) -> str:
@@ -356,6 +361,20 @@ def run_checks(doc: dict, pdf: dict, expected_pages: int | None, repeat_fp: str 
                     "familias con licencia conocida (procedencia: tabla name de los archivos locales; sin certificado independiente)"
                     if fonts and not unknown else f"familias sin licencia conocida: {unknown or 'ninguna fuente'}", False,
                     licenses={fam: KNOWN_FONT_LICENSES.get(fam) for fam in sorted({_font_family(f['base_font']) for f in fonts})}))
+
+    # ID-01: tipografía de identidad solicitada y disponible → debe estar incrustada en el PDF; se informan los respaldos.
+    if doc.get("identity_fonts"):
+        wanted = {layout_html.idn.FONT_CATALOG[fam]["pdf"]: role for role, fam in doc["identity_fonts"].items()
+                  if fam in layout_html.idn.FONT_CATALOG}
+        present = {_font_family(f["base_font"]) for f in fonts if f["embedded"]}
+        missing = sorted(set(wanted) - present)
+        fallback = sorted(present - set(wanted))
+        out.append(_res("PDF-IDENTITY-FONTS", "PASS" if not missing else "FAIL",
+                        f"familias de identidad incrustadas: {sorted(wanted)}; otras familias incrustadas (respaldo o cobertura por carácter): {fallback}"
+                        if not missing else f"familias de identidad solicitadas y NO incrustadas (el motor usó otra): {missing}", False,
+                        requested=doc["identity_fonts"], embedded=sorted(present), fallback=fallback))
+    else:
+        out.append(_res("PDF-IDENTITY-FONTS", "N/A", "el HTML no declara tipografía de identidad (se usan las familias del motor)", False))
 
     # Metadatos y enlaces.
     out.append(_res("PDF-LANG", "PASS" if pdf["lang"] == "es-CL" else "FAIL", f"/Lang = {pdf['lang']}", False))

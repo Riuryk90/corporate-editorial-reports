@@ -82,7 +82,12 @@ Autorizado por el propietario: commit local de FUNC-04-R2 y FUNC-05.6 (`64b5879`
 | CON-02-E | Capacidad futura: que la Skill identifique posibles relaciones entre datos y consulte al usuario cuando haya incertidumbre, antes de construir el contrato. **No se implementa ahora.** | [PENDIENTE] |
 | CON-02-F | La tolerancia A4 de 1 pt se mantiene como **provisional**; `PDF-A4-STRICT` sigue siendo FAIL conocido y no bloqueante. | [APROBADO] |
 | CON-02-G | Las figuras siguen pendientes de aprobación editorial humana. No se declara validación independiente ni portabilidad multiplataforma. | [PENDIENTE DE EVIDENCIA] |
-| ID-01 | Identidad corporativa configurable: próximo bloque propuesto; no diseñado ni implementado. | [PENDIENTE] |
+| ID-01 | Identidad corporativa configurable: **perfil independiente** (`--identity`), no una ampliación de `--presentation`; contrato estricto, procedencia por token, colores semánticos no configurables, contraste medido con alternativa segura por rol sin alterar en silencio el color suministrado, logotipo PNG/SVG restringido incrustado e inerte, tipografía solo del catálogo local con familia solicitada/efectiva informada. Implementación preliminar; commit local `feat: add configurable corporate identity profiles`, sin push. | Arquitectura **[APROBADO]** (ID-01-C); implementación [EXPERIMENTAL] |
+| ID-01-D02 | Acento corporativo explícito en `restrained`: solo separadores de marca (regla de portada y filete de cabecera); nunca estados, advertencias, polaridad ni retícula; sin perfil o con perfil vacío la salida no cambia. | [APROBADO] (implementación preliminar) |
+| ID-01-D03 | Contraste: `fallback` por rol (predeterminado, con advertencia, valor original, valor aplicado y justificación; la variante propuesta no se aplica sola) y `strict` para fidelidad estricta de marca. | [APROBADO] |
+| ID-01-D04 | Umbrales de contraste diferenciados por función, provisionales; contraste 3,10 del perfil tecnológico registrado como margen estrecho; sin nuevos mínimos definitivos ni declaración normativa de accesibilidad. | [APROBADO] (provisional) |
+| ID-01-D05 | Catálogo tipográfico de ocho familias locales, provisional; sin instalar ni distribuir fuentes; el sistema tipográfico definitivo es de ID-02. | [APROBADO] (provisional) |
+| ID-01-D06 | Capacidades futuras pendientes: fondos oscuros, paletas recomendadas, logotipos por página, portabilidad multiplataforma, validación de enlaces simbólicos y glifo U+2011. | [PENDIENTE] |
 
 ## D. Pendientes de decisión
 
@@ -95,7 +100,8 @@ Autorizado por el propietario: commit local de FUNC-04-R2 y FUNC-05.6 (`64b5879`
 - Validación técnica independiente y compatibilidad multiplataforma de FUNC-02 a FUNC-05. [PENDIENTE]
 - Revisión editorial humana de las cuatro figuras del escenario extendido y política numérica por unidad (decimales). [PENDIENTE]
 - Ratificación del orden de operandos de FUNC-03. [PENDIENTE]
-- Identidad corporativa configurable (logotipo opcional, colores del cliente, paleta sugerida) y su relación con la identidad propia. [PENDIENTE]
+- Identidad propia del proyecto (ID-02) y su relación con la identidad corporativa; paleta sugerida (VIS-11), revisión humana de los informes de ID-01 y mejoras compositivas identificadas (jerarquía de cifras, tarjetas menos saturadas, aprovechamiento del espacio, advertencias integradas). [PENDIENTE]
+- Desviación documental de ID-01: `DESIGN.md` (local) se redactó después de implementar; la decisión arquitectónica estaba fijada antes de codificar. [REGISTRADO]
 - Deuda menor de FUNC-02: evidencia de mutaciones reproducible (H-8) y lógica duplicada (H-10). [PENDIENTE]
 - Verificación autenticada de la visibilidad y de los permisos de escritura del repositorio GitHub. [PENDIENTE]
 - Canal de reporte de vulnerabilidades (`SECURITY.md`). [PENDIENTE]
