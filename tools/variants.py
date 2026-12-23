@@ -40,17 +40,32 @@ def applicable(page: dict) -> list:
         out.append("hero")
     if statements >= 2 and not exhibits:
         out.append("cards")
+        if any(s.get("basis") for s in page["statements"]):
+            out.append("register")
     return out
 
 
-def candidates(page: dict) -> list:
+# Cuánto pesa una fotografía pertinente según la preferencia declarada (menor es mejor). Sin concepto compartido no hay
+# preferencia que la admita, y ninguna compensa que no quepa o que estruje una tabla: eso se sigue midiendo aparte.
+def _photo_term(found: int, preference) -> float:
+    found = min(found, 2)
+    return {"institucional": 20.0 - 4.0 * found, "premium": -6.0 - 4.0 * found,
+            "visual": -18.0 - 4.0 * found}.get(preference, 8.0 - 4.0 * found)
+
+
+def candidates(page: dict, preference=None) -> list:
     declared = page["composition"]
     names = applicable(page) if declared == "auto" else list(dict.fromkeys([declared, *page["alternatives"]]))
     photos = [True] if page["photo"] else [False]
     if page["photo"] and page["photo"].get("optional"):
         photos = [True, False]
     scales = [page["scale"]] if page["scale"] else ["normal", "grande"]
-    return [{"composition": c, "scale": s, "photo": p} for c in names for s in scales for p in photos]
+    out = [{"composition": c, "scale": s, "photo": p} for c in names for s in scales for p in photos
+           if not (c == "register" and p and False in photos and preference != "visual")]   # junto a sus premisas estorba
+    if preference in ("premium", "visual") and True in photos and False in photos:
+        others = [x for x in ("side-right", "band") if x != page["photo"]["placement"]]     # otro encuadre puede caber
+        out += [dict(c, placement=x) for x in others for c in list(out) if c["photo"] and "placement" not in c]
+    return out
 
 
 def apply(page: dict, choice: dict) -> dict:
@@ -58,16 +73,22 @@ def apply(page: dict, choice: dict) -> dict:
     out["composition"], out["scale"] = choice["composition"], choice["scale"]
     if not choice["photo"]:
         out["photo"] = None
+    elif choice.get("placement"):
+        out["photo"]["placement"] = choice["placement"]
     return out
 
 
-def score(choice: dict, metrics: dict, page: dict, photo: dict | None, previous: dict | None) -> tuple:
+def score(choice: dict, metrics: dict, page: dict, photo: dict | None, previous: dict | None,
+          preference=None) -> tuple:
     """(puntuación, detalle): menor es mejor. Cada sumando queda a la vista."""
     parts = {"hueco_interior": round(100 * (1 - metrics["fill"]), 1),
              "franja_sobre_el_pie": round(0.8 * max(0.0, metrics["gap"] - 8.0), 1)}
     if page["exhibits"]:
         parts["exhibicion_pequena"] = round(max(0.0, 14000.0 - metrics["exhibit_area"]) / 350.0, 1)
     parts["letra_normal"] = 4.0 if choice["scale"] == "normal" else 0.0
+    if page.get("role") == "conclusions" and choice["composition"] != "register" \
+            and any(s.get("basis") for s in page["statements"]):
+        parts["decide_sin_ver_premisas"] = 40.0 if preference in ("premium", "visual") else 14.0   # no se cede a una foto
     if metrics.get("wrapped"):                       # celdas partidas en tres líneas o más: tabla estrujada
         parts["tabla_estrujada"] = round(min(36.0, 3.0 * metrics["wrapped"]), 1)
     if previous and previous["composition"] == choice["composition"]:
@@ -76,13 +97,13 @@ def score(choice: dict, metrics: dict, page: dict, photo: dict | None, previous:
         parts["cambia_lo_pedido"] = 3.0
     if choice["photo"] and photo:
         found = relevance(page["photo"], photo)
-        parts["foto_frente_a_espacio"] = 8.0 - 4.0 * min(found, 2) if found else MAX_PHOTO_PENALTY
+        parts["foto_frente_a_espacio"] = _photo_term(found, preference) if found else MAX_PHOTO_PENALTY
         if previous and previous.get("theme") and previous["theme"] == photo.get("theme"):
             parts["repite_tema_de_foto"] = 8.0
     return round(sum(parts.values()), 1), parts
 
 
-def choose(plan: dict, photos: list, render, measure) -> list:
+def choose(plan: dict, photos: list, render, measure, preference=None) -> list:
     """Elige composición para cada página explorada y la escribe en `plan`. Devuelve el registro de la decisión.
 
     `render(trials, boxes, fitted)` -> (documento, [problemas por candidata]); `trials` es [(índice, página, etiqueta)].
@@ -90,7 +111,7 @@ def choose(plan: dict, photos: list, render, measure) -> list:
     trials, meta = [], []
     for index, page in enumerate(plan["pages"], 1):
         if explored(page):
-            for n, choice in enumerate(candidates(page)):
+            for n, choice in enumerate(candidates(page, preference)):
                 trials.append((index, apply(page, choice), f"c{index}x{n}"))
                 meta.append((index, choice, f"c{index}x{n}"))
     if not trials:
@@ -121,7 +142,7 @@ def choose(plan: dict, photos: list, render, measure) -> list:
                        "exhibit_area": sum(w * h for w, h in boxes), "wrapped": measured["wrapped"].get(position, 0)}
             rejected = ("no cabe" if position in measured["tight"] else
                         "; ".join(problems[position - 1]) if problems[position - 1] else "")
-            total, parts = score(choice, metrics, page, photo, previous)
+            total, parts = score(choice, metrics, page, photo, previous, preference)
             rows.append({**choice, "fill": round(metrics["fill"], 3), "gap_mm": round(metrics["gap"], 1), "score": total,
                          "terms": parts, **({"rejected": rejected} if rejected else {})})
         valid = [r for r in rows if "rejected" not in r]
@@ -130,7 +151,7 @@ def choose(plan: dict, photos: list, render, measure) -> list:
         else:
             fallback = page["composition"] if page["composition"] != "auto" else ("split" if page["exhibits"] else "stack")
             best = {"composition": fallback, "scale": page["scale"] or "normal", "photo": bool(page["photo"])}
-        chosen = {k: best[k] for k in _DIMENSIONS}
+        chosen = {k: best[k] for k in (*_DIMENSIONS, "placement") if k in best}
         plan["pages"][index - 1] = apply(page, chosen)
         previous = {"composition": chosen["composition"],
                     "theme": photo.get("theme") if photo and chosen["photo"] else None}

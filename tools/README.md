@@ -173,3 +173,10 @@ mismas etapas de validación, evidencia y composición semántica. Ver `docs/QUE
 CER-MACRO-07 añade `claims.py` (afirmaciones que el motor calcula y redacta) y `variants.py` (selección medida entre
 composiciones alternativas). Pruebas: `tests/test_claims.py`. Un informe redactado se reproduce con `--verify` solo con la
 versión del motor que lo generó.
+
+CER-MACRO-08 añade `review.py` (control semántico de dos canales, hoja de revisión y decisiones versionadas; opción
+`--approvals`) y sube el plan redactado a la versión 0.2 (incompatible con 0.1). Pruebas: `tests/test_semantic_gate.py`.
+
+CER-MACRO-08-R1 añade la revisión diferencial (`--review-notes`), la matriz `coverage`, la implicación ejecutiva
+(`implication`), la preferencia fotográfica (`--photography`) y los gráficos de dos barras por fila. El paquete de la Skill
+no incluye `report_build.py`: ese motor no aplica el control semántico.

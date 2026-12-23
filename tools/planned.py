@@ -24,6 +24,7 @@ import pageplan
 import pdf_inspect
 import photo_library
 import premium
+import review as review_mod
 import txt_intake
 import variants
 
@@ -126,13 +127,18 @@ def draft(ctx: dict, ready: dict) -> dict:
             exhibits = [{"chart": chart, "indicators": [n]} for n in names[:2 if layout == "duo" else 1]]
         suggestion = "" if page.get("layout_fixed") else pageplan.narrate(page, intake, table, fig, pages).get("headline", "")
         out.append({"role": "conclusions" if layout == "conclusions" else "analysis", "topic": page["topic"],
-                    "question": page["question"], "headline": "", "composition": "stack" if layout == "duo" else "split",
+                    "question": page["question"], "headline": "", "basis": [], "composition": "stack" if layout == "duo" else "split",
                     "figures": [{"fact": f"{names[0]}.new"}] if len(names) == 1 else [], "exhibits": exhibits,
                     "statements": [], "_sugerencia": f"dato de partida (no usar como titular tal cual): {suggestion}"})
-    return {"version": narrative.PLAN_VERSION, "title": None, "claims": [], "summary": {"headline": "", "statements": []},
+    return {"version": narrative.PLAN_VERSION, "title": None, "claims": [],
+            "summary": {"headline": "", "basis": [], "statements": []},
             "pages": out,
-            "cover": {}, "back": {},
-            "_notas": "Redacte titulares-conclusión y frases citando {hechos}; borre `_sugerencia` y `_notas` si quiere."}
+            "cover": {}, "back": {}, "_preguntas_del_usuario": list(ctx["brief"].get("user_questions") or []),
+            **({"coverage": [{"question": q, "status": "", "pages": [], "why": ""}
+                             for q in ctx["brief"]["user_questions"]]} if ctx["brief"].get("user_questions") else {}),
+            "_notas": "Titulares factuales: solo afirmaciones ({A1}). Lecturas, hipótesis y recomendaciones: texto libre con "
+                  "`basis` (las afirmaciones en que se apoyan). Responda las preguntas de `_preguntas_del_usuario` o diga qué "
+                  "falta para responderlas."}
 
 
 def photo_list(photos: list) -> list:
@@ -150,13 +156,18 @@ CLAIM_HELP = {
     "judgement": "indicator, entity?, expect? (better|worse|same) — exige «mejor» declarado",
     "compare_change": "subject, reference (I.. o E..), entity?, metric? (pct|abs), expect? (greater|less|equal)",
     "compare_level": "indicator, reference (I.. o E..), entity?, period?, expect?",
+    "gap": "indicator, reference (E..), entity?, period? — distancia cuantificada (use esto, no «casi» ni «cerca»)",
     "rank": "indicator, entity?, period?, expect? (número)",
     "extreme": "indicator, end (highest|lowest|best|worst), of? (level|change), period?, expect? (códigos E..) — best/worst "
                "exigen «mejor»",
     "largest_change": "scope (all | I-total | [I..]), metric? (pct|abs), direction? (up|down|any), expect? (códigos I..)",
     "share": "total, part (I.. o lista), of? (change|level), expect? (most|nearly_all|all)",
-    "count": "what (up|down|same|improved|worsened|lead|rank_up|rank_down), expect? (número)",
+    "count": "what (up|down|same|improved|worsened|lead|rank_up|rank_down), period? (solo lead), expect? (número)",
     "cause": "siempre insuficiente: las causas van como `hypothesis`",
+    "basis": "obligatorio en todo titular, entradilla, nota o frase que no sean solo afirmaciones: liste las afirmaciones "
+             "verificadas de las que parte (en frases también vale `evidence`)",
+    "canales": "solo lo formado por afirmaciones figura como verificado; lo demás se marca «por revisar» hasta que la persona "
+               "lo acepte en review.html. El archivo de decisiones lo exporta la persona: no lo escriba usted.",
     "resultado": "`expect` distinto de lo calculado → refutada y el informe no se construye; datos que no alcanzan → "
                  "insuficiente. La prosa libre queda «pendiente de revisión»: el motor no la verifica.",
 }
@@ -347,7 +358,7 @@ def expected_values(page: dict, facts: dict, table: dict, fig, focus, verified: 
 
 
 def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total: int, statuses: dict,
-           measured: dict | None, findings: list) -> list:
+           measured: dict | None, findings: list, items: list) -> list:
     intake, table, fig, brief = ctx["intake"], ctx["table"], ctx["fig"], ctx["brief"]
     checks = []
 
@@ -360,7 +371,7 @@ def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total
     add("PAGES-CONTENT", len(content) == wanted_pages, f"{len(content)} páginas de contenido; pedidas {wanted_pages}")
     add("PAGES-TOTAL", len(sections) == total, f"{len(sections)} páginas en total")
     add("ORIENTATION", f"size:{premium.PAGE_W}mm {premium.PAGE_H}mm" in doc, "todas las páginas en A4 horizontal")
-    warnings = [f["message"] for f in findings if f["severity"] == "WARNING"]
+    warnings = [f["message"] for f in findings if f["severity"] == "WARNING" and not f["code"].startswith("REVIEW")]
     add("NARRATIVE-RULES", not warnings, "sin infracciones detectables por reglas léxicas y de cifras; no demuestra que las "
         "frases sean ciertas" if not warnings else f"sin errores; {len(warnings)} aviso(s): {'; '.join(warnings[:6])}", "WARN")
     weak = sorted(k for k, v in statuses.items() if v != "TRACEABLE")
@@ -421,8 +432,12 @@ def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total
     computed = sum(a["status"] == "verified" for a in listed)
     add("CLAIMS-COMPUTED", computed > 0, f"{computed} de {len(listed)} titulares y frases están formados solo por "
         "afirmaciones calculadas; el resto es prosa del redactor, que el motor no puede verificar", "WARN")
-    add("HUMAN-REVIEW", False, f"{len(listed) - computed} titulares y frases de interpretación pendientes de revisión humana",
-        "PENDING")
+    by = {c: sum(i["channel"] == c for i in items) for c in review_mod.CHANNELS}
+    add("SEMANTIC-GATE", True, f"{len(items)} textos del redactor: {by['factual']} calculados; {by['interpretive']} "
+        f"interpretaciones con premisas y {by['label']} rótulos, sin verificar")
+    undecided = sum(i["state"] not in (review_mod.ACCEPTED, review_mod.EXCLUDED) for i in items)
+    add("HUMAN-REVIEW", not undecided, "todos los textos tienen decisión de una persona (según el archivo de decisiones)"
+        if not undecided else f"{undecided} textos pendientes de decisión en review.html", "PENDING")
     if measured is None:
         add("FIT-MEASURED", False, "no hay navegador local para medir la maquetación: revise cada página", "NOT_TESTED")
     else:
@@ -440,7 +455,7 @@ def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total
 
 
 # ------------------------------------------------------------------------------------------------ verificación de lo escrito
-def expectations(ctx: dict, plan: dict, facts: dict) -> dict:
+def expectations(ctx: dict, plan: dict, facts: dict, approved: bool = False) -> dict:
     """Lo que cada página física debe mostrar, derivado de los datos y del plan (no del HTML generado)."""
     table, fig, focus = ctx["table"], ctx["fig"], pageplan.focus_of(ctx["intake"])
     verified = _verified(ctx["intake"], table)
@@ -449,7 +464,9 @@ def expectations(ctx: dict, plan: dict, facts: dict) -> dict:
         texts = [narrative.resolve(page[k], facts) for k in ("question", "headline", "lead", "note") if page[k]]
         texts += [narrative.resolve(s["text"], facts) for s in page["statements"]]
         if page["statements"]:
-            texts.append("Interpretación pendiente de revisión")
+            texts.append("Interpretación revisada" if approved else "Interpretación pendiente de revisión")
+        if page["composition"] == "register":
+            texts += [narrative.resolve("{%s}." % c, facts) for s in page["statements"] for c in s["basis"]]
         values = [v for _what, v in expected_values(page, facts, table, fig, focus, verified)]
         rows = []
         for exhibit in page["exhibits"]:
@@ -575,14 +592,30 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     result["claims"] = evaluated
     plan, findings = narrative.check(plan_doc, facts, indicators, intake["entities"], literals,
                                      facts_mod.magnitudes(intake, table))
+    if any(f["code"] == "CLAIM-SPEC" for f in claim_findings):
+        findings = []               # sin afirmaciones evaluadas, el resto de avisos sería ruido en cascada
     findings = claim_findings + findings
     if any(f["severity"] == "ERROR" for f in claim_findings):
         plan = None
+    items = []
+    if plan is not None:
+        items = review_mod.inventory(plan, facts, evaluated, intake, plan["title"] or brief.get("title"))
+        decisions = review_mod.apply(items, ctx.get("approvals"))
+        findings += decisions
+        if any(f["severity"] == "ERROR" for f in decisions):
+            plan = None
+    if plan is not None and brief.get("user_questions") and not plan["coverage"]:
+        findings.append({"code": "PLAN-COVERAGE", "severity": "WARNING", "where": "cobertura", "message": "la solicitud trae "
+                         "preguntas y el plan no declara en `coverage` cuáles contesta y hasta dónde"})
     result["findings"] += findings
-    if plan is None:
+    if plan is None:                # una afirmación refutada o una regla incumplida no llega a documento ni a aprobación
         result["status"] = "needs_information"
         result["plan_errors"] = [f["message"] for f in findings if f["severity"] == "ERROR"]
+        result["review"] = {"draft": "no generado", "technical": "validación técnica no superada",
+                            "editorial": review_mod.EDITORIAL[1], "approved": False}
         return
+    review_mod.exclude(plan, facts, items)
+    review_mod.tag(plan, items)
     if plan["title"]:
         ctx["meta"]["title"] = narrative.resolve(plan["title"], facts)
     extra = _claims(plan, facts, table)
@@ -607,10 +640,16 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
         notices.append("La transcripción desde los archivos originales fue confirmada por el usuario.")
     split = bool(plan["summary"] and plan["summary"]["layout"] == "own_page" and brief["executive_index"])
     boxes, fitted = {}, {}
+    marks = review_mod.marks(items)
+    approved = review_mod.editorial_state(items, True)["approved"]
+
+    index_level = 0
 
     def composer(measured_figures):
         renderer = compose.Composer(base, plan, facts, ready["pair_gaps"], boxes, split)
         renderer.fitted, renderer.measured_figures = fitted, measured_figures
+        renderer.marks, renderer.approved, renderer.index_level = marks, approved, index_level
+        renderer.draft_label = "" if approved else "Borrador"
         return renderer
 
     def render(fallback=None):
@@ -625,7 +664,9 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
         return renderer.trials(items)
 
     emitted = len(fig.emitted)
-    result["composition_choices"] = variants.choose(plan, photos, render_trials, measure)
+    result["composition_choices"] = variants.choose(plan, photos, render_trials, measure, brief.get("photography"))
+    if plan["summary"] and brief.get("photography") == "institucional":
+        plan["summary"]["photo"] = None
     del fig.emitted[emitted:]
     renderer, doc, placements, total = render()
     measured = measure(doc) if measure else None
@@ -647,26 +688,55 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
             renderer, doc, placements, total = render()
             measured = measure(doc) or measured
             again()
+        summary_page = 1 + int(bool(brief["cover"]))
+        if split and plan["summary"].get("photo") and summary_page in measured["tight"]:
+            plan["summary"]["photo"] = None          # la fotografía no desplaza al resumen
+            del fig.emitted[emitted:]
+            renderer, doc, placements, total = render()
+            measured = measure(doc) or measured
+            again()
+        front = 1 + int(bool(brief["cover"])) + int(split)          # página del índice
+        while brief["executive_index"] and (split or not plan["summary"]) and front in measured["tight"] and index_level < 2:
+            index_level += 1        # el índice no cabe: primero sin fotografía y después compacto
+            del fig.emitted[emitted:]
+            renderer, doc, placements, total = render()
+            measured = measure(doc) or measured
+            again()
     errors = renderer.problems
     result["findings"] += errors
-    checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings)
+    checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings, items)
+    if approved and (errors or any(c["result"] == "FAIL" for c in checks) or measured is None or measured["tight"]):
+        approved = False                    # sin validación técnica no hay versión aprobada
+        renderer, doc, placements, total = render()
+        checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings, items)
     if errors:
         checks.append({"id": "PLAN-RENDER", "result": "FAIL", "detail": "; ".join(e["message"] for e in errors)})
         result["plan_errors"] = [e["message"] for e in errors]
     failed = [c for c in checks if c["result"] == "FAIL"]
-    result["expected"] = expectations(ctx, plan, facts)
+    result["expected"] = expectations(ctx, plan, facts, approved)
     result["assertions"] = assertions(plan, facts)
     result.update(html=doc, total_pages=total, checks=checks,
                   photos={"placed": placements, "needed": renderer.needed, "adjusted_for_fit": {}},
                   logo="profile" if identity is not None and identity.logo is not None else "wordmark",
                   summary_page="propia" if split else ("en el índice" if plan["summary"] else None),
-                  pages=[{k: p.get(k) for k in ("number", "question", "headline", "composition", "role", "indicators", "traces",
-                                                "sources")} | {"exhibits": [e["chart"] for e in p["exhibits"]],
-                                                               "photo": p.get("photo_id")} for p in plan["pages"]],
+                  pages=[{k: p.get(k) for k in ("number", "composition", "role", "indicators", "traces", "sources")}
+                         | {k: narrative.resolve(p[k], facts) for k in ("question", "headline")}
+                         | {"exhibits": [e["chart"] for e in p["exhibits"]], "photo": p.get("photo_id")} for p in plan["pages"]],
                   pending_review=[{"id": c["id"], "type": c["type"], "text": c["text"]} for c in extra["claims"]
                                   if c["type"] in ("interpretation", "recommendation")])
     result["status"] = ("ready_for_review" if not failed and measured is not None and not measured["tight"]
                         else "needs_information")
+    state = review_mod.editorial_state(items, result["status"] == "ready_for_review")
+    result["review"] = state
+    physical = {n: p["number"] for n, p in enumerate(plan["pages"], 1)}
+    if brief["cover"]:
+        physical.update(cover=1, title=1)
+    if plan["summary"]:
+        physical["summary"] = 1 + int(bool(brief["cover"]))
+    result["coverage"] = plan["coverage"]
+    result["review_sheet"] = review_mod.sheet(ctx["meta"], items, evaluated, state, intake, physical,
+                                              list(brief.get("user_questions") or []), ctx.get("approvals"),
+                                              ctx.get("review_notes"))
 
 
 def sheet(ctx: dict, photos_path) -> None:

@@ -17,7 +17,10 @@ MAX_CONTENT_PAGES = 16
 DEFAULTS = {"report_type": "benchmark", "sector": None, "orientation": "landscape", "page_size": "A4", "content_pages": None,
             "cover": True, "back_cover": True, "executive_index": True, "periods": 2, "imagery": "conceptual",
             "avoid_imagery": [], "imagery_hints": [], "title": None, "organization": None, "focus_entity": None, "audience": None,
-            "style_direction": None, "questions": [], "synthetic": False, "confidentiality": "confidential"}
+            "style_direction": None, "questions": [], "synthetic": False, "confidentiality": "confidential",
+            "user_questions": [],          # lo que la persona quiere saber, tal como lo pidió
+            "photography": None}           # preferencia fotográfica: institucional · premium · visual
+PHOTOGRAPHY = ("institucional", "premium", "visual")
 _NUMBERS = {"cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "doce": 12, "quince": 15}
 
 
@@ -31,7 +34,7 @@ def _plain(text: str) -> str:
 
 def interpret(text: str) -> dict:
     """Resumen de requisitos + qué frases se reconocieron, cuáles no y qué falta preguntar."""
-    brief = dict(DEFAULTS, avoid_imagery=[], imagery_hints=[], questions=[])
+    brief = dict(DEFAULTS, avoid_imagery=[], imagery_hints=[], questions=[], user_questions=[])
     stated, unrecognized = {}, []
     sentences = [s.strip(" -•\t") for s in re.split(r"(?<=[.!?])\s+|\n{2,}|\n(?=[-•])", text) if s.strip(" -•\t\n")]
 
@@ -69,6 +72,11 @@ def interpret(text: str) -> dict:
             set_("periods", 2)
         if re.search(r"imagen|fotograf", s):
             stated["imagery"] = brief["imagery"]
+            for value, pattern in (("institucional", r"institucional"),
+                                   ("premium", r"editorial premium|mayoria de las paginas"),
+                                   ("visual", r"editorial visual|en todas las paginas")):
+                if re.search(pattern, s):
+                    set_("photography", value)
             if re.search(r"evitar|sin |no usar|no incluir", s):
                 avoid = [w for w, pat in (("oficina", r"oficina"), ("traje", r"traje"), ("personas", r"persona"),
                                           ("corporativa genérica", r"corporativ")) if re.search(pat, s)]
@@ -76,6 +84,10 @@ def interpret(text: str) -> dict:
                 stated["avoid_imagery"] = brief["avoid_imagery"]
         if "pregunta" in s:
             stated["one_question_per_page"] = True
+        if "¿" in raw or re.match(r"(digan(nos|me)?|dime|diga(nos|me)?|queremos saber|quiero saber|necesitamos saber|"
+                                  r"expliquen(nos|me)?|respondan)\b", s):
+            brief["user_questions"].append(" ".join(raw.split()))
+            stated["user_questions"] = brief["user_questions"]
         if re.search(r"\d{1,3}\s*%.*\d{1,3}\s*%", s) and re.search(r"direccion|estilo|editorial", s):
             set_("style_direction", " ".join(raw.split()))
         if m := re.search(r"titulo\s*:\s*[«\"]?([^»\".]+)", raw, re.I):
@@ -113,6 +125,8 @@ def _finish(brief, stated, unrecognized) -> dict:
         problems.append("Este formato de informe solo está preparado en orientación horizontal.")
     if brief["page_size"] != "A4":
         problems.append("Este formato de informe solo está preparado en A4.")
+    if brief["photography"] not in (None, *PHOTOGRAPHY):
+        problems.append("La preferencia fotográfica es «institucional», «premium» o «visual».")
     if brief["periods"] != 2:
         problems.append("Este formato compara exactamente dos períodos.")
     if not brief["organization"] and not brief["focus_entity"]:

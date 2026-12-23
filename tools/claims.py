@@ -13,8 +13,8 @@ from decimal import Decimal
 
 import pageplan
 
-OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "rank", "extreme", "largest_change", "share",
-              "count", "cause")
+OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "gap", "rank", "extreme", "largest_change",
+              "share", "count", "cause")
 _KEYS = {"id", "op", "indicator", "entity", "period", "subject", "reference", "metric", "expect", "end", "scope", "direction",
          "part", "total", "of", "what"}
 _ID = re.compile(r"A\d{1,3}")
@@ -210,6 +210,31 @@ def _compare_level(c, spec, out):
     _expect(result, spec, ("greater", "less", "equal"), out)
 
 
+def _gap(c, spec, out):
+    """Distancia cuantificada con otra entidad. No califica si es poca: «casi» exigiría un criterio que los datos no dan."""
+    name, entity = c.indicator(spec.get("indicator")), c.entity(spec.get("entity"))
+    side = c.side(spec.get("period"))
+    other = spec.get("reference")
+    if other not in c.entities or c.entities[other] == entity:
+        raise SpecError("`reference` debe ser otra entidad (E1…)")
+    label = c.entities[other]
+    row, against = c.row(name, entity), c.row(name, label)
+    if row[side]["unit"] != against[side]["unit"]:
+        raise Insufficient(f"las unidades {row[side]['unit']} y {against[side]['unit']} no son comparables")
+    difference = row[side]["value"] - against[side]["value"]
+    unit = "pp" if row[side]["unit"] == "%" else row[side]["unit"]
+    amount = c.fig._keep(c.fig.amount(abs(difference), name, unit))
+    period = c.new if side == "new" else c.old
+    past = side == "old"
+    out.update(kind="computed", indicator=name, entity=entity, comparators=[label], period=period, unit=unit,
+               result=str(difference), operation="entidad − referencia", data=[row["ids"][side], against["ids"][side]])
+    if not difference:
+        out["text"] = f"{entity} {'estaba' if past else 'está'} igualado con {label} en {c.name(name)} en {period}"
+    else:
+        out["text"] = (f"{entity} {'quedaba' if past else 'queda'} {amount} {'por encima' if difference > 0 else 'por debajo'} "
+                       f"de {label} en {c.name(name)} en {period}")
+
+
 def _ordered(c, name, side):
     polarity = pageplan.polarity_of(c.table[name])
     rows = c.table[name]
@@ -357,6 +382,8 @@ def _share(c, spec, out):
 
 def _count(c, spec, out):
     what, entity = spec.get("what"), c.focus
+    if what != "lead" and spec.get("period") is not None and what in ("rank_up", "rank_down"):
+        raise SpecError("`period` solo aplica a `lead`")
     if what in ("rank_up", "rank_down"):
         return _count_places(c, spec, out, what)
     if what not in ("up", "down", "same", "improved", "worsened", "lead"):
@@ -366,25 +393,32 @@ def _count(c, spec, out):
         rows = {n: v for n, v in rows.items() if v[1] is not None and (what != "lead" or len(c.table[n]) > 1)}
         if not rows:
             raise Insufficient("ningún indicador declara qué es mejor")
+    side = c.side(spec.get("period"))
+    if side == "old" and what != "lead":
+        raise SpecError("`period` solo aplica a `lead`: los demás recuentos son el cambio entre los dos períodos")
+    period = c.new if side == "new" else c.old
     if what == "lead":
         hits = [n for n, (_r, p) in rows.items()
-                if c.table[n][entity]["new"]["value"] == (max if p == "higher" else min)(
-                    x["new"]["value"] for x in c.table[n].values())]
+                if c.table[n][entity][side]["value"] == (max if p == "higher" else min)(
+                    x[side]["value"] for x in c.table[n].values())]
     else:
         test = {"up": lambda r, p: r["delta"] > 0, "down": lambda r, p: r["delta"] < 0, "same": lambda r, p: r["delta"] == 0,
                 "improved": lambda r, p: pageplan.verdict(r, p) == "mejora",
                 "worsened": lambda r, p: pageplan.verdict(r, p) == "retroceso"}[what]
         hits = [n for n, (r, p) in rows.items() if test(r, p)]
     words = {"up": ("suben", "sube"), "down": ("bajan", "baja"), "same": ("no cambian", "se mantiene sin cambio"),
-             "improved": ("mejoran según la regla declarada", "mejora según la regla declarada"),
-             "worsened": ("retroceden según la regla declarada", "retrocede según la regla declarada")}
-    total = f"{len(rows)} indicadores" + (" con «mejor» declarado" if what in ("improved", "worsened", "lead") else "")
-    out.update(kind="computed", entity=entity, scope=list(rows), result=len(hits), operation=what,
-               data=[r["ids"][s] for r, _p in rows.values() for s in ("old", "new")][:40],
+             "improved": ("mejoran", "mejora"), "worsened": ("retroceden", "retrocede")}
+    total = f"{len(rows)} indicadores" + (" evaluables" if what in ("improved", "worsened", "lead") else "")
+    compared = [r for n in (rows if what == "lead" else []) for r in c.table[n].values()]
+    out.update(kind="computed", entity=entity, scope=list(rows), result=len(hits), operation=what, period=period,
+               data=list(dict.fromkeys([r["ids"][s] for r, _p in rows.values() for s in ("old", "new")]
+                                       + [r["ids"][side] for r in compared]))[:80],
                derivations=[t for r, _p in rows.values() for t in r["trace"]][:40])
     if what == "lead":
-        out["text"] = (f"{entity} tiene el mejor valor de {c.new} en {len(hits)} de {total}" if hits else
-                       f"{entity} no tiene el mejor valor de {c.new} en ninguno de los {total}")
+        verb = "tenía" if side == "old" else "tiene"
+        named = f": {_join([c.name(n) for n in hits])}" if 0 < len(hits) <= 3 else ""
+        out["text"] = (f"{entity} {verb} el mejor valor de {period} en {len(hits)} de {total}{named}" if hits else
+                       f"{entity} no {verb} el mejor valor de {period} en ninguno de los {total}")
     else:
         out["text"] = f"{len(hits)} de {total} {words[what][0]}" if hits else f"ninguno de los {total} {words[what][1]}"
     _expect(len(hits), spec, None, out)

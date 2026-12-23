@@ -86,6 +86,9 @@ def _css(p: dict) -> str:
 .code{{font-size:8.2pt;color:{p['muted']};font-weight:400;padding-right:1.5mm}}
 .exbody .fin th,.exbody .fin td{{padding:1.9mm 2mm}}
 .exbody .fin td{{font-size:10.5pt}}
+.comp-stack .exbody .fin.airy th,.comp-stack .exbody .fin.airy td{{padding-top:4.2mm;padding-bottom:4.2mm}}
+.comp-stack .exbody .fin.airy thead th{{padding-top:2mm;padding-bottom:2mm}}
+.comp-stack .exbody .fin.airy td{{font-size:11.5pt}}
 .exbody .fin tbody th{{font-size:10pt}}
 .exbody .fin.dense th,.exbody .fin.dense td{{padding:1.45mm 1.3mm}}
 .exbody .fin.dense td{{font-size:9.5pt}}
@@ -97,6 +100,7 @@ def _css(p: dict) -> str:
 .dots i{{display:inline-block;width:2.5mm;height:2.5mm;border-radius:50%;margin-right:1mm;border:.5pt solid {p['rule']};vertical-align:middle}}
 .dots i.now{{background:{p['focus']};border-color:{p['focus']}}}
 .dots i.was{{border:1.2pt solid {p['ink']}}}
+.exnote.dots{{white-space:normal;padding-top:1.5mm}}
 .plan-index .cbody,.plan-summary .cbody{{gap:12mm;padding-top:5mm}}
 .col-sum{{width:52%;flex:none}}
 .sumh{{font-size:26pt;line-height:1.12}}
@@ -108,6 +112,8 @@ def _css(p: dict) -> str:
 .plan-index .col-sum{{gap:6mm}}
 .plan-index .col-sum .sumh{{font-size:27pt}}
 .toc2{{list-style:none}}
+.plan.index.dense-toc .toc2 li{{padding:2.2mm 0}}
+.plan.index.dense-toc .toc2 .h{{font-size:11.5pt}}
 .plan.index .toc2 li{{padding:4.3mm 0}}
 .plan.index .toc2 .h{{font-size:14pt}}
 .toc2 li{{display:flex;gap:3mm;border-top:.5pt solid {p['soft']};padding:3.2mm 0;align-items:baseline}}
@@ -126,6 +132,10 @@ def _css(p: dict) -> str:
 .plan-summary .sumfigs .fg .v,.plan-summary .sumfigs .fg.first .v{{font-size:54pt}}
 .plan-summary .sumfigs .figs{{padding:0;gap:11mm}}
 .plan-summary .sumfigs .fg .l{{font-size:11pt}}
+.plan-summary.has-band .sumh{{font-size:25pt}}
+.plan-summary.has-band .sumfigs .fg .v,.plan-summary.has-band .sumfigs .fg.first .v{{font-size:36pt}}
+.plan-summary.has-band .st p{{font-size:11pt}}
+.plan-summary.has-band .cbody{{padding:2.5mm 0 2mm;gap:3mm}}
 .big .st p{{font-size:12.5pt}}
 .big .st .k{{font-size:12pt}}
 .big .card p{{font-size:17pt}}
@@ -144,6 +154,7 @@ def _css(p: dict) -> str:
 .cover.cv-split .ph.full{{left:auto;right:0;width:{WIDE_W}mm}}
 .cover.cv-split .panel-text{{top:0;right:{WIDE_W}mm;background:#07111f;padding:54mm 14mm 12mm {MARGIN + 4}mm;display:flex;flex-direction:column}}
 .cover.cv-split .meta{{flex-wrap:wrap;gap:5mm 12mm;margin-top:auto}}
+.cover.cv-split .tag{{left:{MARGIN + 4}mm;right:auto;top:38mm;z-index:2;background:none;padding:0;color:#b9c6d6}}
 .cover.cv-type{{background:{p['paper']}}}
 .cover.cv-type .panel-text{{top:0;background:none;color:{p['text']};padding:52mm {MARGIN + 4}mm 12mm;display:flex;flex-direction:column}}
 .cover.cv-type .years{{font-size:96pt;color:{p['accent_ink']}}}
@@ -159,6 +170,28 @@ def _css(p: dict) -> str:
 .back.bk-light .wordmark{{color:{p['ink']}}}
 .back.bk-light .logo{{margin-top:auto;padding:0}}
 .back.bk-light>.panel-text>.wordmark{{margin-top:auto}}
+.cover h1,.plan .headline,.sumh,.card p,.register .do{{text-wrap:balance}}
+.chip{{font:400 9pt/1 {premium.SANS};color:{p['accent_ink']};margin-left:1.5mm;vertical-align:super}}
+.toc2 .mk{{color:{p['accent_ink']};font-size:8pt;padding-right:1mm}}
+.fin.coded tbody th,.exbody .fin.coded tbody th,.big .exbody .fin.coded tbody th{{padding-left:17mm;text-indent:-15mm}}
+.fin.coded tbody th .code{{display:inline-block;width:15mm;text-indent:0;padding:0}}
+.exbody .fin.coded tr.part th,.big .exbody .fin.coded tr.part th{{padding-left:22mm}}
+.fin.coded thead th:first-child{{width:36%}}
+.register{{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly}}
+.register .row{{display:flex;gap:7mm;border-top:1.4pt solid {p['primary']};padding:3mm 0 1mm}}
+.register .n{{font-family:{premium.SERIF};font-size:30pt;line-height:1;color:{p['accent_ink']};width:11mm;flex:none}}
+.register .main{{flex:1 1 62%;min-width:0}}
+.register .k{{display:block;font-family:{premium.SERIF};font-style:italic;font-size:10.5pt;color:{p['accent_ink']}}}
+.register .do{{font-size:14pt;line-height:1.34}}
+.register .why{{flex:1 1 38%;min-width:0;border-left:.5pt solid {p['rule']};padding-left:5mm}}
+.register .why b{{display:block;font-size:8.2pt;letter-spacing:.05em;text-transform:uppercase;color:{p['muted']}}}
+.register .why p{{font-size:9.5pt;line-height:1.35;color:{p['text']};padding-top:.8mm}}
+.has-band .register .do{{font-size:12.5pt}}
+.has-band .register .why p{{font-size:8.6pt}}
+.has-band .register .row{{padding:1.8mm 0 .4mm}}
+.has-band .register .n{{font-size:22pt}}
+.big .register .do{{font-size:16pt}}
+.big .register .why p{{font-size:10.5pt}}
 """
 
 
@@ -171,10 +204,21 @@ class Composer(premium.Renderer):
         self.problems = []
         self.fitted = {}                        # cuerpo de cada cifra protagonista, según lo medido
         self.measured_figures = False           # con navegador, la medida sustituye a las reglas por longitud
+        self.marks, self.approved = set(), False    # textos interpretativos sin aceptar; aprobación registrada del conjunto
+        self.draft_label = "Borrador"
+        self.page_exhibits = []
+        self.index_level = 0                    # 0 con fotografía · 1 sin ella · 2 sin ella y compacto
         self.indicator_code = {f["indicator"]: k.split(".")[0] for k, f in facts.items() if k.endswith(".name") and f["indicator"]}
 
     def text(self, value: str) -> str:
         return esc(narrative.resolve(value, self.facts))
+
+    def chip(self, key) -> str:
+        """Marca discreta; qué texto es y en qué se apoya está en la hoja de revisión."""
+        return '<span class="chip" title="Interpretación por revisar">◇</span>' if key in self.marks else ""
+
+    def reviewed(self) -> str:
+        return "Interpretación revisada." if self.approved else "Interpretación pendiente de revisión."
 
     # ---- fotografía elegida por el plan ----------------------------------------------------------------
     def chosen(self, ident, slot, where, exception=None):
@@ -227,8 +271,9 @@ class Composer(premium.Renderer):
                 cls = ' class="focus"' if entity == self.intake["focus"] else ""
                 rows.append(f'<tr{cls}><th scope="row">{esc(entity)}</th>{"".join(cells)}</tr>')
             return (f'<table class="fin{" cols" if len(names) > 4 else ""}"><thead><tr><th>Entidad · {esc(self.new)}</th>{head}'
-                    f'</tr></thead><tbody>{"".join(rows)}</tbody></table><p class="exnote">{premium.lead_legend(self.table, names)}</p>')
-        rows = []
+                    f'</tr></thead><tbody>{"".join(rows)}</tbody></table><p class="exnote">{premium.lead_legend(self.table, names).rstrip(".")}. '
+                    f'Solo {esc(self.new)}: la tabla no muestra {esc(self.old)}.</p>')
+        rows, coded = [], False
         relative = [abs(self.table[n][self.who(n)]["pct"]) for n in names if self.table[n][self.who(n)]["pct"] is not None]
         peak = max(relative, default=0)
         total, parts = None, []
@@ -245,10 +290,12 @@ class Composer(premium.Renderer):
             cls = "total" if n == total else "part" if n in parts else ""
             code = (self.intake.get("account_codes") or {}).get(n)
             label = f'<span class="code">{esc(code)}</span> {esc(n)}' if code else esc(n)
+            coded = coded or bool(code)
             rows.append(f'<tr class="{cls}"><th scope="row">{label}</th><td>{esc(self.fig.value(row["old"]))}</td>'
                         f'<td>{esc(self.fig.value(row["new"]))}</td><td>{esc(self.change_text(n, row, False))}</td>'
                         f'<td>{bar}{esc(self.fig.pct(row["pct"])) if row["pct"] is not None else "—"}</td></tr>')
-        return (f'<table class="fin{" dense" if len(rows) > 9 else ""}"><thead><tr><th>Cuenta o indicador</th><th class="num">{esc(self.old)}</th>'
+        size = " dense" if len(rows) > 9 else " airy" if len(rows) <= 5 else ""      # pocas filas: que respiren
+        return (f'<table class="fin{size}{" coded" if coded else ""}"><thead><tr><th>Cuenta o indicador</th><th class="num">{esc(self.old)}</th>'
                 f'<th class="num">{esc(self.new)}</th><th class="num">Cambio</th><th class="num">Variación</th></tr></thead>'
                 f'<tbody>{"".join(rows)}</tbody></table>')
 
@@ -272,7 +319,8 @@ class Composer(premium.Renderer):
         return (f'<table class="fin{dense}"><thead><tr><th>Indicador</th><th class="num">{esc(focus)}, {esc(self.new)}</th>'
                 f'<th class="num">Posición {esc(self.old)}</th><th class="num">Posición {esc(self.new)}</th>'
                 f'<th>{order}</th></tr></thead><tbody>{"".join(rows)}</tbody></table>'
-                f'<p class="exnote">Relleno: posición en {esc(self.new)}. Anillo: posición en {esc(self.old)}.{esc(note)}</p>')
+                f'<p class="exnote dots"><i class="now"></i>puesto en {esc(self.new)}&emsp;<i class="was"></i>puesto en '
+                f'{esc(self.old)}&emsp;Sin anillo: el puesto no cambió. El primer círculo es el 1.º.{esc(note)}</p>')
 
     def total_of(self, name, where):
         for found in pageplan.verified_totals(self.intake, self.table, signed=True):
@@ -315,9 +363,10 @@ class Composer(premium.Renderer):
             return title or f"Posición de {focus}", "", self.positions_html(names)
         if chart == "ranking":
             title = title or f"{first} · {self.new}"
-            note = f"Barra desde cero: {self.new}. Marca: {self.old}."
+            polarity = pageplan.polarity_of(self.table[first])
+            note = "Barras desde cero." + ({"lower": " Menos es mejor.", "higher": " Más es mejor."}.get(polarity, ""))
             if box:
-                body = charts.ranked(self._rows(first), box[0], box[1], self.p, (str(self.new), "Cambio"), first,
+                body = charts.ranked(self._rows(first), box[0], box[1], self.p, (self.old, self.new, "Cambio"), first,
                                      max_step=24.0)
         elif chart == "dumbbell":
             title = title or first
@@ -363,17 +412,26 @@ class Composer(premium.Renderer):
                                  else self.fig.delta(r["delta"], n, "%")} for n, r in items]
                         if head:
                             body += f'<p class="exnote" style="height:{head}mm">{esc(label)}</p>'
-                        body += charts.diverging(rows, box[0], step * len(rows), self.p, label, max_step=step)
+                        body += charts.diverging(rows, box[0], step * len(rows), self.p, label, max_step=step,
+                                                 highlight=-1)    # son indicadores: el color propio no los distingue
                     if head:   # dos gráficos apilados: en flujo normal dentro del hueco medido
                         body = f'<div style="position:absolute;inset:0">{body}</div>'
         elif chart == "columns":
             row = self.table[first][self.who(first)]
             title = title or f"{first} · {self.who(first)}"
+            twins = [e["indicators"][0] for e in self.page_exhibits if e["chart"] == "columns" and len(e["indicators"]) == 1]
+            units = {self.table[n][self.who(n)]["new"]["unit"] for n in twins}
+            peak = None
             note = "Columnas desde cero."
+            if len(twins) > 1 and len(units) == 1:          # misma unidad: una sola escala para poder comparar alturas
+                peak = [float(self.table[n][self.who(n)][s]["value"]) for n in twins for s in ("old", "new")]
+                note = "Columnas desde cero, con la misma escala en esta página."
+            elif len(twins) > 1:
+                note = "Columnas desde cero, cada gráfico con su escala: no compare alturas entre gráficos."
             if box:
                 points = [{"period": p, "value": float(row[s]["value"]), "text": self.fig.value(row[s])}
                           for s, p in (("old", self.old), ("new", self.new))]
-                body = charts.columns(points, min(box[0], 150.0), min(box[1], 120.0), self.p, first, 18)
+                body = charts.columns(points, min(box[0], 150.0), min(box[1], 120.0), self.p, first, 18, extent=peak)
         elif chart in ("bridge", "share"):
             found = self.total_of(first, where)
             if not found:
@@ -398,7 +456,7 @@ class Composer(premium.Renderer):
                     else:   # cambios diminutos frente al total: a escala propia desde cero, sin cortar ningún eje
                         note = "Cambios pequeños frente al total: se muestran solo los aportes, desde cero."
                         body = charts.diverging(sorted(steps, key=lambda s: -s["value"]), box[0],
-                                                min(box[1] - 3, 30.0 * len(steps)), self.p, first, max_step=30.0)
+                                                min(box[1] - 3, 30.0 * len(steps)), self.p, first, max_step=30.0, highlight=-1)
             elif -1 in found["signs"]:
                 self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
                                       "message": f"{where}: «share» no aplica a un total con restas; use bridge"})
@@ -488,6 +546,7 @@ class Composer(premium.Renderer):
         key = tag or f"p{index}"
         if page.get("scale") == "grande":
             classes += " big"
+        self.page_exhibits = page["exhibits"]
         exhibits = [self.exhibit_html(key, k, e, f"página de contenido {where}") for k, e in enumerate(page["exhibits"])]
         note = f'<p class="note">{self.text(page["note"])}</p>' if page["note"] else ""
         lead = f'<p class="answer lead">{self.text(page["lead"])}</p>' if page["lead"] else ""
@@ -499,6 +558,10 @@ class Composer(premium.Renderer):
         elif comp == "stack":
             row = f'<div class="row-ex">{"".join(exhibits)}</div>' if exhibits else ""
             body = (f'{self.figures_html(page, True, key)}{row}{self.statements_html(page["statements"], True)}{note}')
+        elif comp == "register":
+            rows = "".join(self.register_row(i, s) for i, s in enumerate(page["statements"], 1))
+            row = f'<div class="row-ex">{"".join(exhibits)}</div>' if exhibits else ""
+            body = f'{self.figures_html(page, True, key)}<div class="register">{rows}</div>{row}{note}'
         elif comp == "cards":
             cards = "".join(f'<div class="card st-{s["kind"]}" data-statement="{s["kind"]}"><span class="n">{i}</span><div>'
                             f'<span class="k">{narrative.KINDS[s["kind"]][0]}</span><p>{self.text(s["text"])}</p></div></div>'
@@ -517,12 +580,12 @@ class Composer(premium.Renderer):
         kind = "cambios y posiciones calculados" if self.intake["benchmark"] == "competitive" else "cambios calculados"
         source = f'Fuente: {"; ".join(titles)}. Cifras no verificadas; {kind}.'
         if page["statements"]:
-            source += " Interpretación pendiente de revisión."
+            source += " " + self.reviewed()
         traces = sorted({t for n in names for r in self.table[n].values() for t in r["trace"]})
         page.update(traces=traces, sources=sources, number=index + self.offset - 1, indicators=names,
                     photo_id=photo["id"] if photo else None)
         head = (f'<div class="titles"><p class="question">{self.text(page["question"])}</p>'
-                f'<h2 class="headline">{self.text(page["headline"])}</h2>{lead}</div>')
+                f'<h2 class="headline">{self.text(page["headline"])}{self.chip(f"p{index}.headline")}</h2>{lead}</div>')
         topic = page["topic"] and narrative.resolve(page["topic"], self.facts) or "Análisis"
         return (f'<section class="page plan{classes}" data-kind="question" data-question="{index}" data-layout="{comp}" '
                 f'data-traces="{esc(" ".join(traces))}">{figure}<div class="content">{self.run(topic)}{head}'
@@ -532,17 +595,28 @@ class Composer(premium.Renderer):
         summary = self.plan["summary"]
         figures = self.figures_html({"figures": summary["figures"]}, True)
         figures = f'<div class="sumfigs">{figures}</div>' if figures else ""
-        return (f'<h2 class="sumh">{self.text(summary["headline"])}</h2>{figures}'
+        return (f'<h2 class="sumh">{self.text(summary["headline"])}{self.chip("summary.headline")}</h2>{figures}'
                 f'{self.statements_html(summary["statements"])}')
 
+    def register_row(self, number, statement):
+        """Recomendación junto a las afirmaciones calculadas que declara como premisa."""
+        why = "".join(f'<p>{self.text("{%s}." % c)}</p>' for c in statement.get("basis") or [])
+        why = f'<div class="why"><b>Se apoya en</b>{why}</div>' if why else ""
+        return (f'<div class="row st-{statement["kind"]}" data-statement="{statement["kind"]}"><span class="n">{number}</span>'
+                f'<div class="main"><span class="k">{narrative.KINDS[statement["kind"]][0]}</span>'
+                f'<p class="do">{self.text(statement["text"])}</p></div>{why}</div>')
+
     def toc(self):
-        rows = "".join(f'<li><span class="n">{i}</span><span class="h">{self.text(p["headline"])}</span>'
+        mark = lambda i: '<span class="mk">◇</span>' if f"p{i}.headline" in self.marks else ""
+        rows = "".join(f'<li><span class="n">{i}</span><span class="h">{mark(i)}{self.text(p["headline"])}</span>'
                        f'<span class="pg">{i + self.offset - 1}</span></li>' for i, p in enumerate(self.plan["pages"], 1))
         return f'<ol class="toc2{" few" if len(self.plan["pages"]) <= 7 else ""}">{rows}</ol>'
 
     def index_pages(self, number, total):
         summary = self.plan["summary"]
-        foot = f"Resumen: interpretación pendiente de revisión. Cifras de {self.old} y {self.new} declaradas; cambios calculados."
+        legend = " ◇: titular interpretativo por revisar." if any(k.startswith("p") and k.endswith(".headline")
+                                                                  for k in self.marks) else ""
+        foot = f"Resumen: {self.reviewed().lower()} Cifras de {self.old} y {self.new} declaradas; cambios calculados.{legend}"
         run = lambda topic: self.run(topic)
         out = []
         if summary and not self.split_summary:
@@ -552,20 +626,24 @@ class Composer(premium.Renderer):
                        f'</div>{self.foot(number, total, foot)}</div></section>')
             return out
         if summary:
-            out.append(f'<section class="page plan plan-summary" data-kind="summary"><div class="content">{run("Resumen ejecutivo")}'
+            band = summary.get("photo") and self.chosen(summary["photo"]["id"], "band", number)
+            band_figure, band_class = (self.figure(band, "band", "band"), " has-band") if band else ("", "")
+            out.append(f'<section class="page plan plan-summary{band_class}" data-kind="summary">{band_figure}<div class="content">{run("Resumen ejecutivo")}'
                        f'<div class="cbody" style="flex-direction:column">{self.summary_block()}</div>'
                        f'{self.foot(number, total, foot)}</div></section>')
             number += 1
         reserved = {(self.plan.get(side) or {}).get("photo") for side in ("cover", "back")} \
-            | {(p["photo"] or {}).get("id") for p in self.plan["pages"]}
+            | {(p["photo"] or {}).get("id") for p in self.plan["pages"]} \
+            | {((self.plan["summary"] or {}).get("photo") or {}).get("id")}
         added = {i for i in reserved if i} - self.used           # el índice no toma una foto que el plan pide después
         self.used |= added
-        photo = self.place(("panorama", "cumbre", "montana", "horizonte", "vision"), number, "strip")
+        photo = None if self.index_level else self.place(("panorama", "cumbre", "montana", "horizonte", "vision"), number, "strip")
         self.used -= added
         figure = self.figure(photo, "strip", "strip") if photo else ""
-        out.append(f'<section class="page plan index{"" if photo else " nophoto"}" data-kind="index">{figure}<div class="content">'
+        dense = " dense-toc" if self.index_level > 1 else ""
+        out.append(f'<section class="page plan index{"" if photo else " nophoto"}{dense}" data-kind="index">{figure}<div class="content">'
                    f'{run("Índice")}<h2>Contenido</h2>{self.toc()}'
-                   f'{self.foot(number, total, "Cada entrada es la conclusión de su página.")}</div></section>')
+                   f'{self.foot(number, total, "Cada entrada es la conclusión de su página." + legend)}</div></section>')
         return out
 
     def plan_cover(self):
@@ -580,20 +658,23 @@ class Composer(premium.Renderer):
                                   "portada a sangre con texto sobre degradado opaco", (232, 78))
         brand = premium._logo_img(self.identity) if self.identity is not None and self.identity.logo is not None else \
             f'<div class="wordmark">{esc(self.meta["organization"])}</div>'
-        kicker = "Benchmark comercial" if self.intake["benchmark"] == "competitive" else "Revisión comparativa"
-        kicker += " · Sector bancario" if self.brief["sector"] == "banca" else ""
         scope = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
                  else "Una entidad, sin comparadores externos")
         synthetic = " · datos sintéticos" if self.brief["synthetic"] else ""
         title = self.meta["title"].replace(f" {self.old}–{self.new}", "")
+        title = re.sub(r" (?=(?:19|20)\d{2}\b[).]?$)", "\u00a0", title)      # un año no queda solo en su línea
         size = ' style="font-size:34pt"' if len(f"{self.old}{self.new}") > 14 else ""
         if size and style == "split":           # en media página los períodos largos van más pequeños para no partirse
             size = ' style="font-size:25pt"'
+        kicker = narrative.resolve(self.plan["cover"]["kicker"], self.facts) if self.plan["cover"].get("kicker") else \
+            premium.cover_kicker(title, self.intake["benchmark"] == "competitive", self.brief["sector"])
+        tag = f'<p class="tag">{esc(kicker)}</p>' if kicker else ""
         return (f'<section class="page cover cv-{style}" data-kind="cover">{back}<div class="brand">{brand}</div>'
-                f'<p class="tag">{esc(kicker)}</p><div class="panel-text"><p class="years"{size}>{esc(self.old)}–{esc(self.new)}</p>'
+                f'{tag}<div class="panel-text"><p class="years"{size}>{esc(self.old)}–{esc(self.new)}</p>'
                 f'<h1>{esc(title)}</h1><div class="meta"><p><span>Organización</span>{esc(self.meta["organization"])}</p>'
-                f'<p><span>Períodos comparados</span>{esc(self.old)} y {esc(self.new)}</p><p><span>Alcance</span>{esc(scope)}</p>'
-                f'<p><span>Estado</span>Borrador para revisión{synthetic}</p></div></div></section>')
+                f'<p><span>Alcance</span>{esc(scope)}</p>'
+                f'<p><span>Estado</span>{"Aprobado por el propietario" if self.approved else "Borrador para revisión"}{synthetic}</p>'
+                f'</div></div></section>')
 
     def plan_back(self, total, notices):
         style = self.plan["back"].get("style", "panel")
@@ -609,7 +690,10 @@ class Composer(premium.Renderer):
                  "Fuentes: " + "; ".join(s["title"] or s["file"] for s in self.intake["sources"]) + ".",
                  "Cambio = período final − período inicial. Variación relativa = cambio dividido por el valor inicial.",
                  "Las cifras son las declaradas en los archivos: se comprobó la aritmética, no su veracidad.",
-                 "Lecturas, hipótesis y recomendaciones son interpretación del redactor y requieren revisión de una persona."]
+                 "Lecturas, hipótesis y recomendaciones son interpretación del redactor y requieren revisión de una persona.",
+                 "Solo las frases construidas con afirmaciones calculadas están verificadas; el resto, no."
+                 + ("" if self.approved else " El signo ◇ señala texto del redactor que falta revisar."),
+                 "Indicador evaluable: los datos declaran si es mejor que suba o que baje."]
         items += notices
         statement = self.intake.get("statement")
         if statement:
@@ -619,7 +703,8 @@ class Composer(premium.Renderer):
             items.append(statement["not_computed"])
         if any("exception" not in p for p in self.placements):
             items.append("Las fotografías acompañan la lectura; son conceptuales y no son evidencia.")
-        items.append("Borrador pendiente de revisión y aprobación.")
+        items.append("Textos aceptados en la hoja de revisión: versión aprobada por el propietario." if self.approved
+                     else "Borrador pendiente de revisión y aprobación.")
         listed = f'<h2>Alcance y método</h2><ul>{"".join(f"<li>{esc(x)}</li>" for x in items)}</ul>'
         inner = listed + logo if style == "light" else logo + listed
         return f'<section class="page back bk-{style}" data-kind="back">{figure}<div class="panel-text">{inner}</div></section>'
@@ -667,6 +752,7 @@ if(r.width&&r.height&&(r.bottom>B.bottom+1||r.right>B.right+1||r.top<B.top-1))ou
 p.querySelectorAll('.cbody,.col,.row-ex,.ex,.exbody,.cards,.row-sts,.figs').forEach(function(x){var X=x.getBoundingClientRect();
 x.querySelectorAll(':scope>*,table,.st p,.fg .v').forEach(function(e){if(e.tagName.toLowerCase()==='svg')return;
 var r=e.getBoundingClientRect();if(r.width&&r.height&&(r.bottom>X.bottom+1.5||r.right>X.right+1.5))out=true})});
+if(p.querySelector('svg[data-cramped]'))out=true;
 p.querySelectorAll('svg.chart').forEach(function(g){var W=g.viewBox.baseVal.width,H=g.viewBox.baseVal.height;
 g.querySelectorAll('text').forEach(function(t){var b=t.getBBox();if(b.x<-.8||b.x+b.width>W+.8||b.y+b.height>H+1.5)out=true})});
 p.querySelectorAll('.fin td,.fin th,.fg .v').forEach(function(c){if(c.scrollWidth>c.clientWidth+1&&c.clientWidth>0)out=true});

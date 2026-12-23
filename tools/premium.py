@@ -36,7 +36,10 @@ def palette(identity) -> dict:
     paper = "#ffffff"
     accent_ink = accent if identity_mod.contrast_ratio(accent, paper) >= 4.5 else identity_mod.mix(accent, "#000000", 0.32)
     focus = accent if identity_mod.contrast_ratio(accent, paper) >= 2.6 else primary
-    return {"paper": paper, "ink": tokens["heading"], "primary": primary, "text": tokens["text"], "muted": tokens["muted"],
+    # Reglas de color, en un solo lugar: `focus` es la entidad propia y `other` las demás; el período anterior se dibuja
+    # hueco y el final relleno; las partes de un total usan la gama `parts`, que nunca toma el color de la entidad propia.
+    parts = [primary] + [identity_mod.mix(primary, paper, share) for share in (0.45, 0.66, 0.8)] + [tokens["muted"]]
+    return {"parts": parts, "paper": paper, "ink": tokens["heading"], "primary": primary, "text": tokens["text"], "muted": tokens["muted"],
             "rule": tokens["rule"], "soft": tokens["rule_soft"], "accent": accent, "accent_ink": accent_ink, "focus": focus,
             "other": identity_mod.mix(primary, paper, 0.55), "wash": identity_mod.mix(accent, paper, 0.88),
             "panel": identity_mod.mix(primary, "#000000", 0.45), "neg": "#9b3d2f", "backdrop": tokens["backdrop"]}
@@ -69,6 +72,8 @@ svg text.serif{{font-family:{serif}}}
 .has-band .content{{top:{BAND_H + 5}mm}}
 .run{{display:flex;justify-content:space-between;gap:6mm;font-size:8.2pt;color:{p['muted']};border-bottom:.5pt solid {p['soft']};padding-bottom:1.8mm}}
 .run b{{color:{p['accent_ink']};letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}}
+.run .side{{white-space:nowrap}}
+.run .draft{{font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:{p['muted']};border-right:.5pt solid {p['rule']};padding-right:3mm;margin-right:3mm}}
 .foot{{margin-top:auto;display:flex;justify-content:space-between;gap:6mm;font-size:8.2pt;color:{p['muted']};padding-top:1.6mm;border-top:.5pt solid {p['soft']}}}
 .foot span:last-child{{white-space:nowrap}}
 .titles{{padding-top:5mm}}
@@ -122,7 +127,7 @@ th,td{{text-align:left;vertical-align:middle}}
 .fin tr.focus{{background:{p['wash']}}}
 .fin tr.focus th,.fin tr.total th,.fin tr.total td{{font-weight:700}}
 .fin tr.part th{{padding-left:8mm}}
-.fin td.lead{{font-weight:700;color:{p['accent_ink']}}}
+.fin td.lead{{font-weight:700;color:{p['ink']}}}
 .fin td.lead::before{{content:"●";font-size:8.2pt;padding-right:1.6mm;vertical-align:1pt}}
 .fin td.gap{{color:{p['muted']};font-size:8.2pt}}
 .fin{{table-layout:fixed}}
@@ -205,6 +210,14 @@ def previous_wording(html: str) -> str:
     return html
 
 
+def cover_kicker(title: str, competitive: bool, sector: str | None) -> str:
+    """Rótulo de portada: dice lo que el título no dice. Una palabra que ya está en él no se repite."""
+    said = set(re.findall(r"\w+", title.casefold()))
+    kind = "Benchmark comercial" if competitive else "Revisión comparativa"
+    kind = "" if set(kind.casefold().split()) <= said else " ".join(w for w in kind.split() if w.casefold() not in said)
+    return " · ".join(x for x in (kind, "Sector bancario" if sector == "banca" else "") if x)
+
+
 def lead_legend(table: dict, names: list) -> str:
     """Qué significa la marca «●»: nunca «el más alto» como si fuera «el mejor»."""
     declared = [bool(pageplan.polarity_of(table[n])) for n in names if len(table[n]) > 1]
@@ -230,6 +243,7 @@ def _lines(text: str, width: float, pt: float) -> int:
 class Renderer:
     def __init__(self, brief, intake, meta, pages, identity, photos, fig, table, gaps, levels):
         self.brief, self.intake, self.meta, self.pages = brief, intake, meta, pages
+        self.draft_label = "Borrador de planificación · no aprobable"     # la ruta redactada lo sustituye
         self.identity, self.photos, self.fig, self.table = identity, photos, fig, table
         self.gaps, self.levels = gaps, levels
         self.p = palette(identity)
@@ -268,8 +282,9 @@ class Renderer:
 
     # ---- piezas comunes ------------------------------------------------------------------------------
     def run(self, topic):
+        draft = f'<i class="draft">{esc(self.draft_label)}</i>' if self.draft_label else ""
         return (f'<div class="run"><span>{esc(self.meta["organization"])} · {esc(self.meta["title"])}</span>'
-                f'<b>{esc(topic)}</b></div>')
+                f'<span class="side">{draft}<b>{esc(topic)}</b></span></div>')
 
     def foot(self, page, total, source):
         return f'<div class="foot"><span>{esc(source)}</span><span>{page} / {total}</span></div>'
@@ -320,7 +335,7 @@ class Renderer:
         rows = self.chart_rows(indicator)
         if form == "dumbbell":
             return charts.dumbbell(rows, width, height, self.p, (self.old, self.new, "Cambio"), indicator)
-        return charts.ranked(rows, width, height, self.p, (f"{self.new} · la marca señala {self.old}", "Cambio"), indicator)
+        return charts.ranked(rows, width, height, self.p, (self.old, self.new, "Cambio"), indicator)
 
     # ---- composiciones -------------------------------------------------------------------------------
     def body_rank(self, page, width, height, stacked, slot):
@@ -349,7 +364,7 @@ class Renderer:
             if form == "dumbbell":
                 chart = charts.dumbbell(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name)
             else:
-                chart = charts.ranked(rows, column, height - 19, self.p, (f"{self.new} · marca: {self.old}", "Cambio"), name)
+                chart = charts.ranked(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name)
             cols.append(f"<div>{head}{chart}</div>")
         return f'<div class="body"><div class="duo">{"".join(cols)}</div></div>'
 
@@ -435,7 +450,7 @@ class Renderer:
                      "text": self.fig.pct(r["pct"]) if key == "pct" else self.fig.delta(r["delta"], n, "%")}
                     for n, r in items]
             blocks.append(f'<div><p class="group">{esc(title)}</p>'
-                          f'{charts.diverging(rows, width, step * len(rows), self.p, title)}</div>')
+                          f'{charts.diverging(rows, width, step * len(rows), self.p, title, highlight=-1)}</div>')
         return f'<div class="body stack"><div class="exhibit">{"".join(blocks)}</div></div>'
 
     def body_bridge(self, page, width, height, stacked, slot):
@@ -455,7 +470,7 @@ class Renderer:
             moves = sorted(steps, key=lambda s: -abs(s["value"]))
             stats.insert(1, _stat(self.fig.value(rows["old"]), f"{total} · {self.old}"))
             chart = (f'<div><p class="group">Aporte de cada parte al cambio del total</p>'
-                     f'{charts.diverging(moves, width - 95, min(118.0, height - 8, 36.0 * len(moves)), self.p, total)}</div>')
+                     f'{charts.diverging(moves, width - 95, min(118.0, height - 8, 36.0 * len(moves)), self.p, total, highlight=-1)}</div>')
         return f'<div class="body"><div class="aside"><div class="stats">{"".join(stats)}</div></div><div class="exhibit">{chart}</div></div>'
 
     def body_table(self, page, width, height, stacked, slot):
@@ -582,17 +597,17 @@ class Renderer:
         back = self.figure(photo, "full", "cover") if photo else self.motif(232, 78)
         brand = _logo_img(self.identity) if self.identity is not None and self.identity.logo is not None else \
             f'<div class="wordmark">{esc(self.meta["organization"])}</div>'
-        kicker = ("Benchmark comercial" if self.intake["benchmark"] == "competitive" else "Revisión comparativa") \
-            + (" · Sector bancario" if self.brief["sector"] == "banca" else "")
         compared = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
                     else "Una entidad, sin comparadores externos")
         synthetic = " · datos sintéticos" if self.brief["synthetic"] else ""
         title = self.meta["title"].replace(f" {self.old}–{self.new}", "")   # los años ya van en grande
+        kicker = cover_kicker(title, self.intake["benchmark"] == "competitive", self.brief["sector"])
+        tag = f'<p class="tag">{esc(kicker)}</p>' if kicker else ""
         return (f'<section class="page cover" data-kind="cover">{back}<div class="brand">{brand}</div>'
-                f'<p class="tag">{esc(kicker)}</p><div class="panel-text"><p class="years">{esc(self.old)}–{esc(self.new)}</p>'
+                f'{tag}<div class="panel-text"><p class="years">{esc(self.old)}–{esc(self.new)}</p>'
                 f'<h1>{esc(title)}</h1><div class="meta"><p><span>Organización</span>{esc(self.meta["organization"])}</p>'
-                f'<p><span>Períodos comparados</span>{esc(self.old)} y {esc(self.new)}</p><p><span>Alcance</span>{esc(compared)}</p>'
-                f'<p><span>Estado</span>Borrador para revisión{synthetic}</p></div></div></section>')
+                f'<p><span>Alcance</span>{esc(compared)}</p>'
+                f'<p><span>Estado</span>{esc(self.draft_label)}{synthetic}</p></div></div></section>')
 
     def index_page(self, number, total):
         photo = self.place(("panorama", "cumbre", "montana", "horizonte", "vision"), number, "strip")
@@ -601,8 +616,7 @@ class Renderer:
             f'<tr><td class="n">{i}</td><td><span class="q">{esc(p["question"])}</span><span class="h">{esc(p["headline"])}</span>'
             f'</td><td class="a" data-answer="{i}">{esc(p["answer"])}</td><td class="pg">{p["number"]}</td></tr>'
             for i, p in enumerate(self.pages, 1))
-        run = (f'<div class="run"><span>{esc(self.meta["organization"])} · {esc(self.meta["title"])}</span>'
-               f'<b>Índice ejecutivo</b></div>')
+        run = self.run("Índice ejecutivo")
         return (f'<section class="page index{"" if photo else " nophoto"}" data-kind="index">{figure}<div class="content">{run}'
                 f'<h2>Preguntas y respuestas</h2><table class="toc{" roomy" if len(self.pages) <= 7 else ""}"><tbody>{rows}</tbody></table>'
                 + self.foot(number, total, f"Cambios entre {self.old} y {self.new} recalculados a partir de las cifras declaradas.")
@@ -621,7 +635,7 @@ class Renderer:
                  "Cambio = período final − período inicial. Variación relativa = cambio dividido por el valor inicial.",
                  "Las cifras son las declaradas en los archivos entregados: se comprobó la aritmética, no su veracidad.",
                  *(["Las fotografías acompañan la lectura; son conceptuales y no son evidencia."] if self.placements else []),
-                 "Borrador pendiente de revisión y aprobación por una persona."]
+                 "Borrador de planificación: no tiene control semántico ni hoja de revisión y no puede aprobarse."]
         return (f'<section class="page back" data-kind="back">{back}<div class="panel-text">{logo}<h2>Alcance y método</h2>'
                 f'<ul>{"".join(f"<li>{esc(x)}</li>" for x in items)}</ul></div></section>')
 

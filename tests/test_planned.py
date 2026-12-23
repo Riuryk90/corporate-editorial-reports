@@ -58,17 +58,27 @@ def statement_files(**override):
     return [(f"e{year}.txt", STATEMENT.format(year=year, **v).encode()) for year, v in values.items()]
 
 
+def premise(ident, indicator):
+    """Afirmación calculada que sirve de premisa (identificador reservado para no chocar con los de cada prueba)."""
+    return {"id": ident, "op": "change", "indicator": indicator}
+
+
 def plan():
-    return {"version": "0.1", "summary": {"headline": "Banco Uno gana margen", "statements": [
-        {"kind": "conclusion", "text": "Los ingresos pasan de {I03.old} a {I03.new}.", "evidence": ["I03.delta"]}]},
+    return {"version": "0.2", "claims": [premise("A901", "I01"), premise("A902", "I03"), premise("A903", "I04")],
+            "summary": {"headline": "Banco Uno gana margen", "basis": ["A901"], "statements": [
+                {"kind": "conclusion", "text": "Los ingresos pasan de {I03.old} a {I03.new}.", "evidence": ["I03.delta"],
+                 "basis": ["A902"]}]},
         "pages": [
             {"question": "¿Cómo cambió el margen?", "headline": "El margen llega a {I01.new}", "composition": "split",
+             "basis": ["A901"],
              "figures": [{"fact": "I01.new", "context": ["I01.delta"]}],
              "exhibits": [{"chart": "bridge", "indicators": ["I03"]}],
-             "statements": [{"kind": "reading", "text": "El margen sube {I01.delta_abs}.", "evidence": ["I01.delta"]}]},
+             "statements": [{"kind": "reading", "text": "El margen sube {I01.delta_abs}.", "evidence": ["I01.delta"],
+                             "basis": ["A901"]}]},
             {"question": "¿Y la eficiencia?", "headline": "El índice de eficiencia queda en {I04.new}",
-             "composition": "stack", "exhibits": [{"chart": "dumbbell", "indicators": ["I04"]}],
-             "statements": [{"kind": "strength", "text": "El índice mejora: {I04.old} antes.", "evidence": ["I04.delta"]}]}]}
+             "composition": "stack", "exhibits": [{"chart": "dumbbell", "indicators": ["I04"]}], "basis": ["A903"],
+             "statements": [{"kind": "strength", "text": "El índice mejora: {I04.old} antes.", "evidence": ["I04.delta"],
+                             "basis": ["A903"]}]}]}
 
 
 def build(doc=None, files=DATA, brief=BRIEF, **kw):
@@ -117,7 +127,7 @@ class Rules(unittest.TestCase):
         self.assertIsNone(result["html"])
 
     def say(self, kind, text, evidence=("I01.delta",)):
-        return lambda page: page.update(statements=[{"kind": kind, "text": text, "evidence": list(evidence)}])
+        return lambda page: page.update(statements=[{"kind": kind, "text": text, "evidence": list(evidence), "basis": ["A901"]}])
 
     def test_valid_plan_builds(self):
         result = build(plan())
@@ -160,7 +170,9 @@ class Rules(unittest.TestCase):
         self.rejected("COMPARATOR", self.say("reading", "El margen supera al promedio."))
 
     def test_interpretation_needs_evidence(self):
-        self.rejected("EVIDENCE-MISSING", self.say("reading", "El banco está bien colocado.", ()))
+        bare = lambda page: page.update(statements=[{"kind": "reading", "text": "El banco está bien colocado."}])
+        self.rejected("EVIDENCE-MISSING", bare)
+        self.rejected("BASIS-MISSING", bare)
 
     def test_unknown_keys_and_html_not_executed(self):
         self.rejected("PLAN-KEY", lambda page: page.update(css="body{}"))
@@ -309,7 +321,8 @@ def income_files(relation=FORMS):
 
 
 def income_plan(headline="El resultado llega a {I07.new}", chart="bridge"):
-    return {"version": "0.1", "pages": [{"question": "¿Qué forma el resultado?", "headline": headline, "composition": "split",
+    return {"version": "0.2", "claims": [premise("A901", "I07")],
+            "pages": [{"question": "¿Qué forma el resultado?", "headline": headline, "composition": "split", "basis": ["A901"],
                                         "figures": [{"fact": "I07.new"}],
                                         "exhibits": [{"chart": chart, "indicators": ["I07"]}]}]}
 
@@ -373,8 +386,8 @@ class FalseClaims(unittest.TestCase):
 
 
 def temporal_plan():
-    return {"version": "0.1", "pages": [{
-        "question": "¿Cómo cambió el balance?", "headline": "El total llega a {I01.new}", "composition": "stack",
+    return {"version": "0.2", "claims": [premise("A901", "I01")], "pages": [{
+        "question": "¿Cómo cambió el balance?", "headline": "El total llega a {I01.new}", "composition": "stack", "basis": ["A901"],
         "figures": [{"fact": "I01.new"}], "exhibits": [{"chart": "table", "indicators": ["I01", "I02", "I03", "I04"]}]}]}
 
 

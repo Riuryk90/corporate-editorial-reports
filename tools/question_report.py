@@ -245,7 +245,7 @@ def _claims(pages: list, table: dict, gaps: list) -> dict:
 # ------------------------------------------------------------------------------------------------ construcción
 def build(brief_result: dict, files: list, identity_path: str | None = None, photos_path: str | None = None,
           draft: bool = False, measure=measure_with_browser, originals: list | None = None, plan: dict | None = None,
-          facts_only: bool = False) -> dict:
+          facts_only: bool = False, approvals: dict | None = None, review_notes: dict | None = None) -> dict:
     """Construye en memoria (la medición usa una copia temporal). `status`: ready_for_review | needs_information | invalid."""
     brief = dict(brief_result["brief"])
     result = {"version": VERSION, "status": "invalid", "brief": brief_result, "findings": [], "questions_for_user": [],
@@ -326,13 +326,22 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
             result["findings"].append({"code": "DATA-TOTAL-MISMATCH", "severity": "WARNING", "message": message})
     table = comparable(intake, links, semantic)
     fig = Figures(intake["observations"])
+    if not authored and any(isinstance(q, dict) and (q.get("headline") or q.get("answer")) for q in brief.get("questions") or []):
+        ask.append("Los titulares y respuestas propios solo se admiten en la ruta redactada (--plan), donde se controlan; en el "
+                   "resumen de requisitos se usan únicamente preguntas e indicadores.")
+        return result
     if authored:
         ctx = {"result": result, "brief": brief, "intake": intake, "meta": meta, "table": table, "fig": fig,
-               "official": _official}
+               "official": _official, "approvals": approvals, "review_notes": review_notes}
         if facts_only:
             planned.sheet(ctx, photos_path)
         else:
             planned.build(ctx, plan, identity_path, photos_path, compose.measure if measure else None)
+        return result
+    result["review"] = {"draft": "borrador de planificación", "technical": "sin control semántico",
+                        "editorial": "no aprobable: sin plan editorial ni hoja de revisión", "approved": False}
+    if approvals is not None:
+        ask.append("Las decisiones de revisión solo se aplican a un informe redactado (--plan).")
         return result
     pages, unused, missing = pageplan.plan_questions(brief, intake, table)
     result.update(unused_questions=[p["question"] for p in unused], missing_for_pages=missing)
@@ -346,14 +355,8 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
     for page in pages:
         page["layout"], page["layout_reason"] = pageplan.choose_layout(page, intake, table)
         page["photo_id"] = page.pop("photo", None)
-    custom = {i: q for i, q in enumerate(brief.get("questions") or [], 1)}
     for page in sorted(pages, key=lambda p: p["kind"] in ("conclusions", "method")):
-        texts = pageplan.narrate(page, intake, table, fig, pages)
-        own = custom.get(int(page["key"].split(":")[1])) if page.get("custom") else None
-        for key in ("headline", "answer"):          # propuesta del agente o del usuario: se verifica como cualquier texto
-            if own and isinstance(own.get(key), str) and own[key].strip():
-                texts[key] = own[key].strip()
-        page.update(texts)
+        page.update(pageplan.narrate(page, intake, table, fig, pages))
     gaps = pageplan.gap_requests(pages, intake, table)
     extra, gap_ids = _claims(pages, table, gaps)
     report_input = txt_intake.to_report_input(intake, meta, extra)[0]
@@ -436,11 +439,17 @@ def main(argv=None) -> int:
     parser.add_argument("--identity", metavar="JSON", help="Perfil de identidad corporativa (colores y logotipo).")
     parser.add_argument("--photos", metavar="JSON", help="Catálogo de fotografías locales (ver photo_library.py).")
     parser.add_argument("--organization", help="Organización que emite el informe.")
+    parser.add_argument("--photography", choices=request_brief.PHOTOGRAPHY,
+                        help="Preferencia fotográfica (prevalece sobre la solicitud).")
     parser.add_argument("--pages", type=int, help="Número de páginas de contenido (prevalece sobre la solicitud).")
     parser.add_argument("--out", required=True, metavar="DIR")
     parser.add_argument("--facts", action="store_true",
                         help="Solo escribe la hoja de hechos citables (facts.json) y un borrador de plan.")
     parser.add_argument("--plan", metavar="JSON", help="Plan editorial redactado por el agente (narrativa y composición).")
+    parser.add_argument("--approvals", metavar="JSON",
+                        help="Decisiones exportadas por la persona desde review.html (con --plan).")
+    parser.add_argument("--review-notes", metavar="JSON",
+                        help="Texto anterior y nota de cada corrección, para la hoja diferencial (con --approvals).")
     parser.add_argument("--pdf", action="store_true", help="Imprime también el PDF con el navegador local.")
     parser.add_argument("--draft", action="store_true", help="Escribe un borrador parcial aunque falten páginas.")
     parser.add_argument("--verify", action="store_true", help="Reconstruye y compara con el HTML ya escrito; no escribe nada.")
@@ -449,7 +458,8 @@ def main(argv=None) -> int:
         with open(args.request or args.brief, "rb") as fh:
             raw = fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig")
         brief_result = request_brief.interpret(raw) if args.request else request_brief.from_object(json.loads(raw))
-        overrides = {k: v for k, v in (("organization", args.organization), ("content_pages", args.pages)) if v is not None}
+        overrides = {k: v for k, v in (("organization", args.organization), ("content_pages", args.pages),
+                                       ("photography", args.photography)) if v is not None}
         if overrides:
             merged = {**brief_result["brief"], **overrides}
             again = request_brief.from_object({k: v for k, v in merged.items() if k in request_brief.DEFAULTS or k == "purpose"})
@@ -460,8 +470,16 @@ def main(argv=None) -> int:
         if args.plan:
             with open(args.plan, "rb") as fh:
                 plan = json.loads(fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig"))
+        approvals = None
+        if args.approvals:
+            with open(args.approvals, "rb") as fh:
+                approvals = json.loads(fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig"))
+        review_notes = None
+        if args.review_notes:
+            with open(args.review_notes, "rb") as fh:
+                review_notes = json.loads(fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig"))
         result = build(brief_result, _read_files(args.data), args.identity, args.photos, args.draft, originals=originals,
-                       plan=plan, facts_only=args.facts)
+                       plan=plan, facts_only=args.facts, approvals=approvals, review_notes=review_notes)
         expected = result.pop("expected", None)
         if args.verify:
             with open(os.path.join(args.out, "report.html"), "rb") as fh:
@@ -500,9 +518,12 @@ def main(argv=None) -> int:
                     if any(c["result"] == "FAIL" for c in result["checks"]):
                         result["status"] = "needs_information"
         if args.plan and result["html"]:
-            planned.write_record(args.out, [*args.data, args.plan, args.brief or args.request, args.identity])
-        public = {k: v for k, v in result.items() if k not in ("html", "report_input", "ledger", "semantic")}
-        public["approval"] = "no aprobado: la aprobación es siempre humana"
+            _write(args.out, "review.html", result["review_sheet"].encode("utf-8"))
+            planned.write_record(args.out, [*args.data, args.plan, args.brief or args.request, args.identity, args.approvals])
+        public = {k: v for k, v in result.items() if k not in ("html", "report_input", "ledger", "semantic", "review_sheet")}
+        public["approval"] = ("aprobado por el propietario según el archivo de decisiones (no es una firma verificable)"
+                              if (result.get("review") or {}).get("approved") else
+                              "no aprobado: la aprobación es siempre humana")
         text = json.dumps(public, ensure_ascii=False, indent=2, default=str) + "\n"
         _write(args.out, "acceptance-report.json", text.encode("utf-8"))
         sys.stdout.write(text)

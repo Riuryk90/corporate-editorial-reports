@@ -223,7 +223,7 @@ class ReportTests(unittest.TestCase):
     def test_solo_biblioteca_estandar(self):
         local = {"charts", "identity", "inputs", "number_policy", "pageplan", "pdf_build", "pdf_inspect", "photo", "photo_library",
                  "premium", "request_brief", "txt_intake",
-                 "claims", "claims_check", "compose", "variants", "facts", "integrity", "layout_html", "narrative", "planned", "statements"}
+                 "claims", "claims_check", "compose", "variants", "review", "facts", "integrity", "layout_html", "narrative", "planned", "statements"}
         # photo_library queda fuera: usa Pillow de forma opcional (sin él no reduce imágenes; el resto funciona)
         for name in ("question_report.py", "txt_intake.py", "request_brief.py", "inputs.py", "pageplan.py", "premium.py",
                      "charts.py", "compose.py", "claims.py", "claims_check.py", "variants.py", "facts.py", "narrative.py", "planned.py", "statements.py"):

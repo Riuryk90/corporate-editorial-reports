@@ -15,14 +15,16 @@ import claims
 import claims_check
 from txt_intake import plain
 
-PLAN_VERSION = "0.1"
+PLAN_VERSION = "0.2"          # 0.2: control semántico obligatorio (CER-MACRO-08)
 # tipo de frase → (etiqueta visible, tipo de afirmación del contrato)
 KINDS = {"fact": ("Dato calculado", "fact"), "reading": ("Lectura", "interpretation"), "strength": ("Fortaleza", "interpretation"),
          "weakness": ("Debilidad", "interpretation"), "hypothesis": ("Hipótesis", "inference"),
          "recommendation": ("Recomendación", "recommendation"), "research": ("Por investigar", "unknown"),
-         "conclusion": ("Conclusión", "interpretation")}
+         "conclusion": ("Conclusión", "interpretation"), "implication": ("Implicación ejecutiva", "interpretation")}
+COVERAGE = {"answered": "respondida", "partial": "respondida en parte",
+            "unanswerable": "no respondible con los datos disponibles"}
 ROLES = ("overview", "analysis", "contrast", "detail", "conclusions", "method")
-COMPOSITIONS = ("split", "split-right", "stack", "editorial", "hero", "cards")
+COMPOSITIONS = ("split", "split-right", "stack", "editorial", "hero", "cards", "register")
 SCALES = ("normal", "grande")
 COVERS, BACKS = ("full", "split", "type"), ("panel", "light")
 MAX_SUMMARY_FIGURES = 4
@@ -73,6 +75,31 @@ _COMPARATORS = _words(r"(?:la|a la|de la) industria", r"(?:el|al|del) (?:sector|
                       r"benchmark del sector")
 _GOALS = _words(r"(?:la|a la|de la) meta", r"las metas", r"(?:el|al|del) (?:objetivo|presupuesto)", r"los objetivos",
                 r"lo presupuestado")
+
+
+# nivel frente a cambio: «las reservas suman {I15.delta_abs}» presenta un aumento como si fuera el saldo
+_CHANGE_REF = re.compile(r"\.(delta|delta_abs|pct|pct_abs)\}$")
+_LEVEL_REF = re.compile(r"\.(new|old|new_abs|old_abs)\}$")
+_LEVEL_VERB = re.compile(r"\b(suma[n]?|sumaron|totaliza\w*|asciende\w* a|alcanza\w*|son de|es de|llega[n]? a|llego a|"
+                         r"queda[n]? en|se situa\w* en|se ubica\w* en)\s+(?:(?:los|las|el|la|unos|unas)\s+)?$")
+_CHANGE_NOUN = _words(r"alza", r"aumento", r"caida", r"cambio", r"incremento", r"variacion", r"avance", r"mejora", r"retroceso",
+                      r"reduccion", r"diferencia", r"brecha", r"aporte")
+_BARE_VERB = re.compile(r"\b(sube[n]?|subio|subieron|baja[n]?|bajaron|crece[n]?|crecio|cae[n]?|cayo|aumenta[n]?)\s+$")
+_NEGATED_EXPLANATION = re.compile(r"\bno\s+(?:se\s+)?(?:\w+\s+)?$")
+
+
+def confusions(value: str) -> list:
+    """Frases que presentan un cambio como nivel, o un nivel como cambio. Se apoya en el tipo del hecho citado."""
+    out = []
+    for match in _REF.finditer(value):
+        before = plain(_REF.sub(" \u25a1 ", value[:match.start()])).rstrip() + " "
+        clause = re.split(r"[.;:]", before)[-1]
+        if _CHANGE_REF.search(match[0]) and (verb := _LEVEL_VERB.search(clause)):
+            if not _CHANGE_NOUN.search(clause[:verb.start()]):
+                out.append(f"«{verb[1]} {match[0]}» presenta un cambio como si fuera el saldo o nivel")
+        if _LEVEL_REF.search(match[0]) and (verb := _BARE_VERB.search(clause)):
+            out.append(f"«{verb[1]} {match[0]}» presenta un nivel como si fuera el cambio (escriba «a» o cite el cambio)")
+    return out
 
 
 def resolve(text: str, facts: dict) -> str:
@@ -129,7 +156,12 @@ class Checker:
             self.note("NUM-WORDS", where, "una proporción en palabras es una cifra sin comprobar: use hechos")
         if _NUMBER_WORDS.search(bare):
             self.note("NUM-WORDS", where, "hay un número en letras: compruebe que sea correcto o cite un hecho", "WARNING")
-        if kind != "hypothesis" and (found := _CAUSAL.search(bare)):
+        for message in confusions(value):
+            self.note("LEVEL-CHANGE", where, message)
+        found = _CAUSAL.search(bare)
+        if found and found[0].startswith(("se explica", "explicad")) and _NEGATED_EXPLANATION.search(bare[:found.start()]):
+            found = None                                    # «no se explica solo por…» no atribuye una causa
+        if kind != "hypothesis" and found:
             self.note("CAUSAL", where, f"«{found[0]}» atribuye una causa que los datos no muestran (solo como hipótesis)")
         if kind not in ("hypothesis", "research") and (found := _TREND.search(bare)):
             self.note("TREND", where, f"«{found[0]}» habla de tendencia o futuro con solo dos períodos")
@@ -221,11 +253,56 @@ class Checker:
                 if ranks and all(f["value"] != 1 for f in ranks):
                     self.note("LEADER", where, "afirma liderazgo y la posición citada no es la primera")
 
+    def premises(self, where, references, text) -> list:
+        """Afirmaciones verificadas en que se apoya una interpretación. Las calculadas no lo necesitan: son su propia base."""
+        verified = verified_claims(self.facts)
+        if references is None:
+            references = []
+        if not isinstance(references, list) or any(r not in verified for r in references):
+            self.note("BASIS-UNKNOWN", where, "`basis` debe listar identificadores de afirmaciones verificadas (A1, A2…)")
+            return []
+        return references
+
+    def interpretive(self, where, text, references) -> None:
+        """Todo texto libre con contenido declara de qué afirmaciones calculadas parte."""
+        verified = verified_claims(self.facts)
+        if not text or claims.only_claims(text, verified):
+            return
+        if not set(references) | (set(_REF.findall(text)) & verified):
+            self.note("BASIS-MISSING", where, "interpretación sin premisas: añada en `basis` las afirmaciones calculadas "
+                      "en que se apoya, o escríbala solo con afirmaciones ({A1})")
+
+    def coverage(self, items, pages: int) -> list:
+        """Qué se preguntó y hasta dónde se contesta. Es juicio del redactor: va a la hoja de revisión, nunca verificado."""
+        if items is None:
+            return []
+        if not isinstance(items, list):
+            self.note("PLAN-COVERAGE", "cobertura", "`coverage` debe ser una lista")
+            return []
+        out = []
+        for n, item in enumerate(items, 1):
+            where = f"cobertura, pregunta {n}"
+            numbers = item.get("pages") or [] if isinstance(item, dict) else None
+            if (numbers is None or not str(item.get("question") or "").strip() or item.get("status") not in COVERAGE
+                    or not isinstance(numbers, list) or any(type(p) is not int or not 1 <= p <= pages for p in numbers)):
+                self.note("PLAN-COVERAGE", where, f"necesita `question`, `status` ({', '.join(COVERAGE)}) y `pages` "
+                          "con números de página de contenido")
+                continue
+            why = str(item.get("why") or "").strip()
+            if item["status"] != "unanswerable" and not numbers:
+                self.note("PLAN-COVERAGE", where, "indique en `pages` dónde se contesta")
+            if item["status"] != "answered" and not why:
+                self.note("PLAN-COVERAGE", where, "explique en `why` qué falta para contestarla")
+            out.append({"question": str(item["question"]).strip()[:400], "status": item["status"], "pages": numbers,
+                        "why": why[:400]})
+        return out
+
     def statement(self, where, item) -> dict | None:
         if not isinstance(item, dict) or item.get("kind") not in KINDS:
             self.note("PLAN-STATEMENT", where, f"cada frase necesita `kind` ({', '.join(KINDS)}) y `text`")
             return None
         cited = self.text(where, item.get("text"), "statement", item["kind"])
+        basis = self.premises(where, item.get("basis"), item.get("text"))
         evidence = item.get("evidence") or []
         if not isinstance(evidence, list) or any(e not in self.facts for e in evidence):
             self.note("EVIDENCE-UNKNOWN", where, "`evidence` debe listar identificadores de hechos existentes")
@@ -233,10 +310,13 @@ class Checker:
         if item["kind"] == "fact" and not claims.only_claims(item.get("text"), verified_claims(self.facts)):
             self.note("PLAN-FACT", where, "una frase `fact` solo puede contener afirmaciones calculadas ({A1}, {A2}) y "
                       "conectores; si añade lectura propia, use `reading`")
-        support = list(dict.fromkeys(list(evidence) + cited))
+        support = list(dict.fromkeys(basis + list(evidence) + cited))
         if not any(self.facts[s]["data"] or self.facts[s]["derivations"] for s in support):
             self.note("EVIDENCE-MISSING", where, "sin evidencia: toda interpretación, hipótesis o recomendación se apoya en hechos")
-        return {"kind": item["kind"], "text": item.get("text") or "", "support": support}
+        premises = [s for s in support if s in verified_claims(self.facts)]
+        if item["kind"] != "fact":
+            self.interpretive(where, item.get("text"), premises)
+        return {"kind": item["kind"], "text": item.get("text") or "", "support": support, "basis": premises}
 
 
 def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_literals: list,
@@ -245,10 +325,11 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
     checker = Checker(facts, list(indicators.values()), entities, extra_literals, context)
     note = checker.note
     if not isinstance(plan, dict) or plan.get("version") != PLAN_VERSION:
-        note("PLAN-VERSION", "plan", f"`version` debe ser «{PLAN_VERSION}»")
+        note("PLAN-VERSION", "plan", f"`version` debe ser «{PLAN_VERSION}»: desde ella los titulares y las lecturas declaran "
+             "en `basis` las afirmaciones calculadas en que se apoyan")
         return None, checker.findings
     unknown = set(plan) - {"version", "title", "summary", "pages", "claims", "cover", "back", "transcription_confirmed",
-                           "_notas"}
+                           "coverage", "_notas", "_preguntas_del_usuario"}
     if unknown:
         note("PLAN-KEY", "plan", f"claves no reconocidas: {', '.join(sorted(unknown))}")
     out = {"title": plan.get("title"), "cover": plan.get("cover") or {}, "back": plan.get("back") or {},
@@ -258,6 +339,8 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
     summary = plan.get("summary")
     if summary is not None:
         cited = checker.text("resumen", summary.get("headline"), "headline")
+        basis = checker.premises("resumen", summary.get("basis"), summary.get("headline"))
+        checker.interpretive("resumen, titular", summary.get("headline"), basis)
         statements = [s for n, item in enumerate(summary.get("statements") or [], 1)
                       if (s := checker.statement(f"resumen, frase {n}", item))]
         if not statements:
@@ -275,13 +358,22 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         layout = summary.get("layout", "with_index")
         if layout not in ("with_index", "own_page"):
             note("PLAN-SUMMARY", "resumen", "`layout` debe ser with_index u own_page")
-        out["summary"] = {"headline": summary.get("headline") or "", "statements": statements[:MAX_STATEMENTS],
-                          "cited": cited + [f["fact"] for f in figures], "figures": figures, "layout": layout}
+        photo = summary.get("photo")
+        if photo is not None and (not isinstance(photo, dict) or not isinstance(photo.get("id"), str)
+                                  or not str(photo.get("why") or "").strip() or layout != "own_page"):
+            note("PLAN-PHOTO", "resumen", "`summary.photo` necesita `id` y `why`, y el resumen en página propia")
+            photo = None
+        out["summary"] = {"headline": summary.get("headline") or "", "statements": statements[:MAX_STATEMENTS], "basis": basis,
+                          "cited": cited + [f["fact"] for f in figures], "figures": figures, "layout": layout,
+                          "photo": {"id": photo["id"], "why": str(photo["why"])} if photo else None}
     for side, styles in (("cover", COVERS), ("back", BACKS)):
         spec = out[side]
-        if not isinstance(spec, dict) or set(spec) - {"style", "photo"} or spec.get("style", styles[0]) not in styles:
-            note("PLAN-KEY", side, f"`{side}` admite `photo` y `style` ({', '.join(styles)})")
+        keys = {"style", "photo", "kicker"} if side == "cover" else {"style", "photo"}
+        if not isinstance(spec, dict) or set(spec) - keys or spec.get("style", styles[0]) not in styles:
+            note("PLAN-KEY", side, f"`{side}` admite {', '.join(f'`{k}`' for k in sorted(keys))}; `style`: {', '.join(styles)}")
             out[side] = {}
+        elif spec.get("kicker") is not None:
+            checker.text("rótulo de portada", spec["kicker"], "topic")
     pages = plan.get("pages")
     if not isinstance(pages, list) or not pages or len(pages) > MAX_PAGES:
         note("PLAN-PAGES", "plan", f"`pages` debe tener entre 1 y {MAX_PAGES} páginas")
@@ -293,7 +385,7 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
             note("PLAN-PAGE", where, "no es un objeto")
             continue
         extra = set(raw) - {"role", "topic", "question", "headline", "lead", "composition", "figures", "exhibits", "statements",
-                            "photo", "note", "why", "_sugerencia", "alternatives", "scale"}
+                            "photo", "note", "why", "_sugerencia", "alternatives", "scale", "basis"}
         if extra:
             note("PLAN-KEY", where, f"claves no reconocidas: {', '.join(sorted(extra))}")
         role, composition = raw.get("role", "analysis"), raw.get("composition", "split")
@@ -312,6 +404,8 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
                 "headline": raw.get("headline") or "", "lead": raw.get("lead") or "", "note": raw.get("note") or "",
                 "figures": [], "exhibits": [], "statements": [], "photo": None, "alternatives": list(alternatives),
                 "scale": raw.get("scale") if raw.get("scale") in SCALES else None}
+        if page["question"] and not (str(page["question"]).strip().startswith("¿") and str(page["question"]).strip().endswith("?")):
+            note("PLAN-QUESTION", where, "`question` debe ser una pregunta («¿…?»); las afirmaciones van en el titular o en frases")
         cited = checker.text(f"{where}, pregunta", page["question"], "question")
         cited += checker.text(f"{where}, titular", page["headline"], "headline")
         cited += checker.text(f"{where}, entradilla", page["lead"], "lead", required=False)
@@ -366,7 +460,11 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
                                  "concepts": concepts, "optional": photo.get("optional") is True}
         if role not in ("conclusions", "method") and not (page["figures"] or page["exhibits"]):
             note("PAGE-NO-EVIDENCE", where, "una página de análisis necesita una cifra o una exhibición")
-        page["cited"] = list(dict.fromkeys(cited))
+        basis = checker.premises(where, raw.get("basis"), page["headline"])
+        for field, label in (("headline", "titular"), ("lead", "entradilla"), ("note", "nota")):
+            checker.interpretive(f"{where}, {label}", page[field], basis)
+        page["basis"] = basis
+        page["cited"] = list(dict.fromkeys(cited + basis))
         out["pages"].append(page)
     seen = {}
     for number, page in enumerate(out["pages"], 1):
@@ -374,5 +472,6 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         if key and key in seen:
             note("HEADLINE-REPEATED", f"página de contenido {number}", f"repite el titular de la página de contenido {seen[key]}")
         seen[key] = number
+    out["coverage"] = checker.coverage(plan.get("coverage"), len(out["pages"]))
     errors = any(f["severity"] == "ERROR" for f in checker.findings)
     return (None if errors else out), checker.findings

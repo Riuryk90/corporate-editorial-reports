@@ -35,12 +35,14 @@ DATA = [("a.txt", FILE.format(year=2025, m="100 | 200 | 50", c="20 | 40 | 10", i
 
 def run(*specs, texts=(), headline=None):
     doc = plan()
-    doc["claims"] = list(specs)
-    doc["summary"] = {"headline": headline or "Lectura de dos períodos",
-                      "statements": [{"kind": k, "text": t, "evidence": ["I01.delta"]} for k, t in texts]
-                      or [{"kind": "conclusion", "text": "Los ingresos pasan a {I03.new}.", "evidence": ["I03.delta"]}]}
+    doc["claims"] = list(specs) + doc["claims"]
+    doc["summary"] = {"headline": headline or "Lectura de dos períodos", "basis": ["A901"],
+                      "statements": [{"kind": k, "text": t, "evidence": ["I01.delta"], "basis": ["A901"]} for k, t in texts]
+                      or [{"kind": "conclusion", "text": "Los ingresos pasan a {I03.new}.", "evidence": ["I03.delta"],
+                           "basis": ["A902"]}]}
     doc["pages"][1] = {"question": "¿Y la eficiencia?", "headline": "El índice de eficiencia queda en {I04.new}",
-                       "composition": "stack", "exhibits": [{"chart": "dumbbell", "indicators": ["I04"]}], "statements": []}
+                       "composition": "stack", "exhibits": [{"chart": "dumbbell", "indicators": ["I04"]}], "statements": [],
+                       "basis": ["A903"]}
     return build(doc, files=DATA)
 
 
@@ -155,7 +157,7 @@ class Verdicts(unittest.TestCase):
 
     def test_counts_ignore_undeclared_indicators_for_judgements(self):
         item = one({"id": "A1", "op": "count", "what": "improved"})
-        self.assertIn("4 indicadores con «mejor» declarado", item["text"])
+        self.assertIn("4 indicadores evaluables", item["text"])
         self.assertEqual(one({"id": "A1", "op": "count", "what": "down", "expect": 2})["status"], "verified")
         self.assertEqual(one({"id": "A1", "op": "count", "what": "improved", "expect": 5})["status"], "refuted")
 

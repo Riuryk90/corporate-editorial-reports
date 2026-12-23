@@ -20,6 +20,9 @@ python -I -B -X utf8 tools/question_report.py --request solicitud.txt --data p1.
 ```
 
 Opciones: `--brief resumen.json` (en lugar de `--request`), `--identity perfil.json`, `--photos catalogo.json`, `--pages N`,
+`--approvals decisiones.json` (con `--plan`: decisiones exportadas por la persona desde `review.html`),
+`--review-notes notas.json` (texto anterior y nota del redactor por clave, para la revisión diferencial),
+`--photography institucional|premium|visual` (preferencia fotográfica; manda sobre la solicitud),
 `--draft` (borrador parcial cuando faltan datos), `--originals` (transcripción anclada a líneas de un original), `--verify`
 (reconstruye y compara con el HTML escrito).
 
@@ -29,6 +32,7 @@ Opciones: `--brief resumen.json` (en lugar de `--request`), `--identity perfil.j
 --facts  → facts.json (cifras citables con identificador) + plan-draft.json (esqueleto sin redacción)
 --plan   → narrative + claims_check (reglas sobre la redacción) → afirmaciones pendientes en el libro
           → compose (composiciones declaradas, dos pasadas medidas) → planned (revisión) → HTML / PDF + build.json
+                  + review.html (hoja de revisión)
 --plan … --verify  → reconstruye, compara y comprueba en disco texto, cifras, filas y huellas
 ```
 
@@ -49,9 +53,42 @@ conteos y juicios de mejora. `claims.py` las calcula sobre los datos, redacta la
 | refutada | el redactor esperaba (`expect`) otra cosa; en un empate, nombrar a uno solo también | el informe no se construye |
 | insuficiente | unidades o períodos no comparables, «mejor» sin declarar, causas, porcentajes engañosos | error si se usa |
 
-El resto del texto (titulares y frases libres) queda **pendiente de revisión**. La verificación cubre aritmética, orden y
-composiciones declaradas; no la fuente, la causa ni la prosa. Sin «mejor» declarado, el valor más alto no se trata como
-el mejor ni se habla de quién encabeza.
+El resto del texto queda **pendiente de revisión**. La verificación cubre aritmética, orden y composiciones declaradas;
+no la fuente, la causa ni la prosa. Sin «mejor» declarado, el valor más alto no se trata como el mejor ni se habla de
+quién encabeza.
+
+### Control semántico de dos canales y revisión (CER-MACRO-08, plan 0.2)
+
+| Canal | Cómo está construido | Requisito | Puede figurar como verificado |
+|---|---|---|---|
+| factual | solo afirmaciones (`{A1}`) y conectores | afirmación verificada | sí |
+| interpretive | texto libre (titulares, lecturas, hipótesis, recomendaciones, entradillas, notas) | `basis`: afirmaciones verificadas | no |
+| label | título, rótulos, temas y preguntas | ninguno (`question` debe ser «¿…?») | no |
+
+El canal lo decide la estructura, no las palabras ni el `kind`. El plan 0.1 se rechaza. Lo interpretativo se marca en el
+documento hasta que alguien lo acepta; los rótulos que afirman algo llevan ◇ (el título y las preguntas no se marcan).
+
+`review.py` escribe `review.html`, autónoma y sin red: página, texto, canal, evidencia, operación, fuente, veredicto y
+estado, con aceptar, pedir corrección o excluir. El archivo exportado se aplica con `--approvals`; cada decisión queda
+ligada a la huella del texto y de su evidencia (en lo libre, también a la de todos los datos) y se invalida si cambian.
+Estados: borrador generado · validación técnica superada o no · pendiente de revisión editorial · correcciones requeridas ·
+aprobado por el propietario. `ready_for_review` no es aprobación; sin medición en navegador no hay aprobación; una
+afirmación refutada impide construir. **El archivo de decisiones no está firmado:** no prueba quién lo escribió.
+
+Afirmaciones nuevas: `gap` (distancia cuantificada con otra entidad) y `period` en `count` con `what: lead`. La regla
+`LEVEL-CHANGE` rechaza presentar un cambio como saldo o al revés. Composición nueva: `register` (recomendaciones junto a
+sus premisas).
+
+### Revisión de la persona: diferencial, cobertura y borradores (CER-MACRO-08-R1, **[PROPUESTO]**)
+
+- Con `--approvals`, la hoja marca cada texto como sin cambios, cambió, nuevo o con corrección pendiente; muestra el texto y
+  el comentario anteriores y las notas de `--review-notes`, lista los textos retirados y abre filtrada en lo que cambió o
+  falta. Una decisión cuya huella ya no coincide queda invalidada y no se reexporta.
+- `coverage` en el plan declara cada pregunta como `answered`, `partial` o `unanswerable`; va a la hoja como juicio sin
+  verificar.
+- `kind: implication` (implicación ejecutiva) es interpretación, como las lecturas y las hipótesis.
+- La ruta sin `--plan` es un **borrador de planificación**: se rotula «no aprobable», no tiene hoja y rechaza `--approvals`.
+- `decisiones.json` no es una firma ni autentica a quien lo exportó.
 
 ### Composición y portadas
 
@@ -88,7 +125,8 @@ hueco, no un cero; dos valores distintos para lo mismo no se usan; «mejor» sol
 
 `python -I -B -X utf8 tools/photo_library.py scan CARPETA --out catalogo.json` crea el catálogo, que debe revisarse a mano.
 Se elige por concepto, formato del hueco y resolución, sin repetir; `menores` nunca; `oficina`, `traje` y `generica` se excluyen
-si la solicitud lo pide. Con Pillow (opcional) se recorta al punto focal y se reduce; en todo caso sin metadatos. Una fotografía no es evidencia. Sin `distribution: true` el informe es de uso privado.
+si la solicitud lo pide. La preferencia `institucional`, `premium` («mayoría de las páginas») o `visual` («en todas las
+páginas») cambia cuánto se intenta colocar fotografía; nunca es una cuota ni desplaza gráficos o tablas. Con Pillow (opcional) se recorta al punto focal y se reduce; en todo caso sin metadatos. Una fotografía no es evidencia. Sin `distribution: true` el informe es de uso privado.
 
 ## Límites
 
