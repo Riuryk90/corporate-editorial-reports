@@ -307,6 +307,7 @@ function card(i) {
   if (was.text && was.text !== i.text) box.append(el('p', {class: 'was'}, 'Antes: ' + was.text));
   if (was.comment) box.append(el('p', {class: 'was'}, 'Su comentario anterior (' + verbs[was.decision] + '): ' + was.comment));
   if (was.note) box.append(el('p', {class: 'was'}, 'Qué se hizo (nota del redactor): ' + was.note));
+  if (i.evidence) box.append(el('p', {class: 'was'}, 'Para revisar con la evidencia: ' + i.evidence));
   if (i.signals.length) box.append(el('p', {class: 'warn'}, 'Conviene comprobar: ' + i.signals.join(' · ')));
   if (i.state === 'invalidada') box.append(el('p', {class: 'warn'}, 'La decisión anterior dejó de valer: cambió el texto o su evidencia.'));
   const more = el('details', {}, el('summary', {}, 'Evidencia, operaciones y fuente'));
@@ -333,27 +334,38 @@ function card(i) {
   return box;
 }
 
+// Pide atención: decisión caducada, o texto sin verificar con un aviso o una objeción de la evidencia. Solo ordena la
+// revisión: no decide nada ni cambia qué significa cada decisión.
+const urgent = i => i.state === 'invalidada' || (i.channel !== 'factual' && (i.signals.length > 0 || !!i.evidence));
+const section = i => i.where.split(' · ')[0];
+const open_ = list => list.filter(i => !chosen[i.key].decision).length;
+
 function summary() {
   const n = {accept: 0, correct: 0, exclude: 0, none: 0};
   data.items.forEach(i => { n[chosen[i.key].decision || 'none']++; });
-  document.getElementById('count').textContent = 'Sin decidir: ' + n.none + ' · aceptadas: ' + n.accept
-    + ' · a corregir: ' + n.correct + ' · excluidas: ' + n.exclude;
+  document.getElementById('count').textContent = 'Sin decidir: ' + n.none + ' (piden atención: '
+    + open_(data.items.filter(urgent)) + ') · aceptadas: ' + n.accept + ' · a corregir: ' + n.correct
+    + ' · excluidas: ' + n.exclude;
+  document.querySelectorAll('h2[data-group]').forEach(h => {
+    const name = h.getAttribute('data-group'), left = open_(data.items.filter(i => section(i) === name));
+    h.textContent = name + (left ? ' · ' + left + ' sin decidir' : ' · decidido'); });
 }
 
 function draw() {
   const filter = document.getElementById('filter').value, main = document.getElementById('list');
   main.textContent = '';
   let group = null;
-  data.items.filter(i => filter === 'all' || (filter === 'open' ? !chosen[i.key].decision
+  data.items.filter(i => filter === 'all' || (filter === 'priority' ? urgent(i) && !chosen[i.key].decision
+    : filter === 'open' ? !chosen[i.key].decision
     : filter === 'changed' ? i.change !== 'sin cambios' : i.channel === filter)).forEach(i => {
-    const name = i.where.split(' · ')[0];
-    if (name !== group) { group = name; main.append(el('h2', {}, name)); }
+    const name = section(i);
+    if (name !== group) { group = name; main.append(el('h2', {'data-group': name}, name)); }
     main.append(card(i)); });
   summary();
 }
 
 function bulk(channel) {
-  data.items.filter(i => i.channel === channel && !i.signals.length && !chosen[i.key].decision)
+  data.items.filter(i => i.channel === channel && !i.signals.length && !i.evidence && !chosen[i.key].decision)
     .forEach(i => { chosen[i.key].decision = 'accept'; });
   draw();
 }
@@ -387,9 +399,12 @@ draw();
 
 
 def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, physical: dict, questions: list,
-          previous=None, notes=None) -> str:
+          previous=None, notes=None, evidence=None) -> str:
     """HTML autónomo, sin red ni dependencias. Todo el contenido llega como datos y se escribe con textContent."""
     used = {o["id"] for i in items for o in i["operations"]}
+    for item in items:                  # objeciones del mapa de evidencias junto al texto que se decide
+        if (evidence or {}).get(item["key"]):
+            item["evidence"] = evidence[item["key"]]
     gone = differences(items, previous, notes)
     payload = {"differential": previous is not None, "version": REVIEW_VERSION, "data_digest": data_digest(intake), "items": items, "channels": CHANNELS,
                "kinds": {k: v[0] for k, v in narrative.KINDS.items()},
@@ -423,8 +438,8 @@ def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, p
             f'{esc(state["technical"])} · <strong>{esc(state["editorial"])}</strong></p><p id="count"></p>'
             f'<p>Solo lo «factual» está calculado. Aprobar es su decisión; el archivo exportado no es una firma '
             f'ni identifica a quien lo exportó.</p>'
-            f'<div class="bar"><select id="filter" aria-label="Filtrar"><option value="all">Todo</option>{changed}<option value="open">'
-            f'Sin decidir</option><option value="interpretive">Interpretaciones</option><option value="factual">Factual</option>'
+            f'<div class="bar"><select id="filter" aria-label="Filtrar"><option value="all">Todo</option>{changed}<option value="priority">'
+            f'Sin decidir que piden atención</option><option value="open">Sin decidir</option><option value="interpretive">Interpretaciones</option><option value="factual">Factual</option>'
             f'<option value="label">Rótulos</option></select><button id="bulk-factual">Aceptar lo factual sin avisos</button>'
             f'<button id="bulk-label">Aceptar rótulos sin avisos</button><button id="export">Exportar decisiones</button>'
             f'<label class="file">Cargar decisiones <input type="file" id="load" accept=".json"></label></div></header>\n'

@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Contraste local del texto puesto sobre fotografía o degradado (**[EXPERIMENTAL]**, CER-EVOLUTION-01, E5).
+
+El modelo de maquetación no puede saber qué color hay detrás de un texto que cae sobre una imagen. Aquí el navegador local
+dibuja cada una de esas páginas **con el texto oculto** y se mide el fondo bajo cada línea, en el peor de sus extremos
+(percentil 5 o 95 de luminancia). Referencia: 4,5:1 en texto normal y 3:1 en texto grande (WCAG, técnica G18). No certifica
+accesibilidad: un fondo con trama fina puede leerse mal aun con la razón suficiente. Sin navegador o sin Pillow: NOT_TESTED.
+
+Uso: python -I -B -X utf8 tools/photo_contrast.py report.html
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import layout_probe  # noqa: E402
+import pdf_build  # noqa: E402
+import photo_library  # noqa: E402
+
+PX = 96 / 25.4                      # milímetros a píxeles CSS
+_HIDE = ("<style>*{{color:transparent!important;text-shadow:none!important;caret-color:transparent!important}}"
+         "svg text{{fill:transparent!important}}html,body{{margin:0!important;padding:0!important;background:#fff}}"
+         "section.page{{margin:0!important;box-shadow:none!important}}</style>"
+         "<script>(function(){{var p=document.querySelectorAll('section.page');"
+         "[].forEach.call(p,function(s,i){{if(i!=={index})s.remove()}})}})()</script>")
+
+
+def _linear(value: int) -> float:
+    c = value / 255
+    return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _luminance(pixel) -> float:
+    r, g, b = (_linear(v) for v in pixel[:3])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def worst_ratio(fg, pixels) -> float:
+    """Contraste del texto frente al tramo del fondo que más se le parece (percentiles 5 y 95, no el píxel suelto)."""
+    values = sorted(_luminance(p) for p in pixels)
+    low, high = values[int(0.05 * (len(values) - 1))], values[int(0.95 * (len(values) - 1))]
+    text = _luminance(fg)
+    if low <= text <= high:
+        return 1.0
+    return min((max(text, b) + 0.05) / (min(text, b) + 0.05) for b in (low, high))
+
+
+def _screenshot(edge: str, doc: str, index: int, size_mm, tmp: str):
+    head, _sep, tail = doc.rpartition("</body>")
+    source, shot = os.path.join(tmp, f"p{index}.html"), os.path.join(tmp, f"p{index}.png")
+    with open(source, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(head + _HIDE.format(index=index) + "</body>" + tail)
+    command = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--disable-component-update",
+               "--hide-scrollbars", "--force-device-scale-factor=1",
+               f"--window-size={round(size_mm[0] * PX)},{round(size_mm[1] * PX)}",
+               "--user-data-dir=" + os.path.join(tmp, f"profile{index}"), f"--screenshot={shot}", pathlib.Path(source).as_uri()]
+    try:
+        subprocess.run(command, capture_output=True, timeout=layout_probe.TIMEOUT_S, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if not os.path.isfile(shot):
+        return None
+    with open(shot, "rb") as fh:
+        return photo_library.PILImage.open(io.BytesIO(fh.read())).convert("RGB")
+
+
+def measure(doc: str, pages=None) -> dict:
+    """{status: PASS|WARN|NOT_TESTED, measured, low: [{page, text, ratio, required}], detail}."""
+    def untested(why):
+        return {"status": "NOT_TESTED", "measured": 0, "low": [], "detail": why}
+
+    edge = pdf_build.find_edge()
+    if photo_library.PILImage is None or edge is None:
+        return untested("falta Pillow o el navegador local")
+    pages = pages if pages is not None else layout_probe.measure(doc)
+    if pages is None:
+        return untested("no se pudo medir la maquetación")
+    over = [(n, p, [el for el in p["els"] if el["bg"] is None and el["fg"]]) for n, p in enumerate(pages)]
+    over = [item for item in over if item[2]]
+    low, measured = [], 0
+    with tempfile.TemporaryDirectory(prefix="contrast-", ignore_cleanup_errors=True) as tmp:
+        for index, page, elements in over:
+            image = _screenshot(edge, doc, index, page["size"], tmp)
+            if image is None:
+                return untested(f"no se pudo dibujar la página {index + 1}")
+            for element in elements:
+                ratios = []
+                for x, y, w, h in element["r"]:
+                    box = (max(0, int(x * PX)), max(0, int(y * PX)), min(image.width, int((x + w) * PX) + 1),
+                           min(image.height, int((y + h) * PX) + 1))
+                    if box[2] > box[0] and box[3] > box[1]:
+                        region = image.crop(box)
+                        raw = region.tobytes()
+                        ratios.append(worst_ratio(element["fg"], [raw[i:i + 3] for i in range(0, len(raw), 3)]))
+                if not ratios:
+                    continue
+                measured += 1
+                required = 3.0 if element["pt"] >= 18 else 4.5
+                if min(ratios) < required - 0.05:
+                    low.append({"page": index + 1, "text": element["text"][:40], "ratio": round(min(ratios), 2),
+                                "required": required})
+    detail = (f"{measured} texto(s) sobre imagen o degradado medidos; {len(low)} por debajo de la referencia" if measured
+              else "ningún texto sobre imagen o degradado")
+    return {"status": "WARN" if low else "PASS", "measured": measured, "low": low, "detail": detail}
+
+
+def main(argv=None) -> int:
+    paths = list(sys.argv[1:] if argv is None else argv)
+    if len(paths) != 1:
+        print("uso: photo_contrast.py report.html", file=sys.stderr)
+        return 2
+    with open(paths[0], "rb") as fh:
+        result = measure(fh.read().decode("utf-8"))
+    print(json.dumps(result, ensure_ascii=False, indent=1))
+    return 1 if result["status"] == "WARN" else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

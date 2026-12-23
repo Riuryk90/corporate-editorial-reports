@@ -293,7 +293,11 @@ def parse(files) -> dict:
                 else:
                     rejected.append({"file": name, "line": line_no, "reason": "la tabla no tiene columna de valor"})
                 continue
-            if meta and period is not None and _UNIT_SUFFIX.match(meta[2]):
+            number = meta and _UNIT_SUFFIX.match(meta[2])
+            if number and plain(meta[1]) in ("nota", "aviso", "advertencia", "observacion") and len((number[2] or "").split()) > 1:
+                rejected.append({"file": name, "line": line_no, "reason": "aviso del archivo: no es un dato"})
+                continue
+            if number and period is not None:
                 add(meta[2], line_no, meta[1], "" if not currency else "", period, entity)
                 continue
             rejected.append({"file": name, "line": line_no, "reason": "línea no interpretada"})

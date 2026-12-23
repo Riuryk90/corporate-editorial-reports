@@ -122,9 +122,12 @@ def common_scale(groups) -> bool:
     return min(peaks) > 0 and max(peaks) / min(peaks) <= 5
 
 
-def ranked(rows, width, height, p, heads, label="Ranking", max_step=None, peers=()):
+def ranked(rows, width, height, p, heads, label="Ranking", max_step=None, peers=(), ref=None):
     """rows: {label, value, old, text, old_text, change, focus}. Dos barras por fila, desde cero y cada una con su cifra:
     hueca = período inicial, rellena = período final. heads: (inicial, final, cambio)."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.ranked(rows, width, height, p, heads, label, max_step, peers, ref)
     few = len(rows) <= 4                          # pocas filas: barras y filas más altas en lugar de dejar la página vacía
     legend, legend_h = _legend(_keys(rows, heads, p, "bar"), width - 24, p)
     top = legend_h + 3.0
@@ -191,6 +194,9 @@ def stacks(rows, width) -> bool:
 def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=None, stacked=False):
     """rows: {label, value, old, text, old_text, change, focus}. Las cifras van en dos columnas fijas (inicial, final): junto
     a los puntos se leerían al revés cuando el valor baja. Punto hueco = inicial; flecha y punto lleno = final."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.dumbbell(rows, width, height, p, heads, label, max_step, stacked)
     legend, legend_h = _legend(_keys(rows, heads, p, "dot"), width, p)
     top = legend_h + 8.0
     step = min(max_step or (30.0 if len(rows) <= 4 else 19.0), (height - top) / max(1, len(rows)))
@@ -246,8 +252,11 @@ def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=N
 
 
 # ------------------------------------------------------------------------------------------------ columnas
-def columns(points, width, height, p, label="Comparación entre períodos", value_pt=20, extent=None):
+def columns(points, width, height, p, label="Comparación entre períodos", value_pt=20, extent=None, change=None):
     """points: {period, value, text}. La última columna se destaca. `extent`: valores de otros gráficos con la misma escala."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.columns(points, width, height, p, label, value_pt, extent, change)
     base = height - 8
     top = value_pt * PT + 4
     slot = width / len(points)
@@ -268,6 +277,9 @@ def columns(points, width, height, p, label="Comparación entre períodos", valu
 
 def diverging(rows, width, height, p, label="Cambios", max_step=None, highlight=0):
     """rows: {label, value, text}. Barras desde un cero central; el signo no implica juicio."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.diverging(rows, width, height, p, label, max_step, highlight)
     step = min(max_step or (30.0 if len(rows) <= 4 else 15.0), height / max(1, len(rows)))
     wide = lambda rows_: max((len(r["text"]) * 2.15 + 3 for r in rows_), default=0.0)     # sitio para la cifra a cada lado
     scaled = max_step is not None or wide(rows) > 27.0
@@ -306,6 +318,9 @@ def diverging(rows, width, height, p, label="Cambios", max_step=None, highlight=
 # ------------------------------------------------------------------------------------------------ puente de contribución
 def bridge(start, steps, end, width, height, p, label="Contribución al cambio"):
     """start/end: {label, value, text}; steps: {label, value(delta), text}. Requiere que las partes sumen el total."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.bridge(start, steps, end, width, height, p, label)
     items = [start] + steps + [end]
     slot = width / len(items)
     bar = min(28.0, slot * 0.62)
@@ -353,6 +368,9 @@ def _spread(wanted, gap, low, high):
 
 def slope(rows, width, height, p, heads, label="Pendiente entre períodos"):
     """rows: {label, value, old, text, old_text, focus}. Posición, no longitud: la escala puede no partir de cero y se dice."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.slope(rows, width, height, p, heads, label)
     top, bottom = 10.0, height - 3.0
     values = [r["value"] for r in rows] + [r["old"] for r in rows]
     low, high = min(values), max(values)
@@ -400,6 +418,9 @@ def _readable(back: str, ink: str) -> str:
 
 def share(periods, width, height, p, label="Composición"):
     """periods: {period, parts: [{label, value, text, share_text}]}. Barras al 100 %: partes declaradas que suman el total."""
+    if p.get("style", "classic") != "classic":
+        import charts_pro
+        return charts_pro.share(periods, width, height, p, label)
     names = [q["label"] for q in periods[0]["parts"]]
     colours = p["parts"]                          # partes de un total: nunca el color que identifica a la entidad propia
     legend_h = 6.2 * len(names) + 2

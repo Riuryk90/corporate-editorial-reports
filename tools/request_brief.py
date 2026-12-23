@@ -19,8 +19,10 @@ DEFAULTS = {"report_type": "benchmark", "sector": None, "orientation": "landscap
             "avoid_imagery": [], "imagery_hints": [], "title": None, "organization": None, "focus_entity": None, "audience": None,
             "style_direction": None, "questions": [], "synthetic": False, "confidentiality": "confidential",
             "user_questions": [],          # lo que la persona quiere saber, tal como lo pidió
-            "photography": None}           # preferencia fotográfica: institucional · premium · visual
+            "photography": None,           # preferencia fotográfica: institucional · premium · visual
+            "chart_style": None}           # lenguaje de los gráficos: classic · editorial · premium
 PHOTOGRAPHY = ("institucional", "premium", "visual")
+CHART_STYLES = {"clasico": "classic", "sobrio": "editorial", "editorial": "editorial", "premium": "premium"}
 _NUMBERS = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10,
             "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15, "dieciseis": 16}
 _DECLINE = r"\b(?:sin|ni|no (?:incluir|incluyas|lleva|quiero|queremos|necesito|necesitamos))\s+(?:el |la |un |una )?"
@@ -64,6 +66,8 @@ def interpret(text: str) -> dict:
             set_("page_size", "A4" if m[1] == "a4" else m[1].upper())
         if m := re.search(r"\b(\d{1,2}|" + "|".join(_NUMBERS) + r")\s+paginas(\s+de\s+contenido)?", s):
             set_("content_pages", int(m[1]) if m[1].isdigit() else _NUMBERS[m[1]])
+        if m := re.search(r"graficos?(?: de)?(?: estilo)? (clasico|sobrio|editorial|premium)(?:es|s)?\b", s):
+            set_("chart_style", CHART_STYLES[m[1]])
         if "portada" in s.replace("contraportada", ""):
             set_("cover", not re.search(_DECLINE + r"portada", s))
         if "contraportada" in s:
@@ -135,6 +139,8 @@ def _finish(brief, stated, unrecognized) -> dict:
         problems.append("Este formato de informe solo está preparado en A4.")
     if brief["photography"] not in (None, *PHOTOGRAPHY):
         problems.append("La preferencia fotográfica es «institucional», «premium» o «visual».")
+    if brief.get("chart_style") not in (None, "classic", "editorial", "premium"):
+        problems.append("El estilo de los gráficos es «classic», «editorial» o «premium».")
     if brief["periods"] != 2:
         problems.append("Este formato compara exactamente dos períodos.")
     if not brief["organization"] and not brief["focus_entity"]:

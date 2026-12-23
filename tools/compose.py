@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import re
+import statistics
 import tempfile
 
 import charts
@@ -27,10 +28,35 @@ PX_PER_MM = 96 / 25.4
 SCRIM = (' style="background:linear-gradient(to top,rgba(7,17,31,.96) 0%,rgba(7,17,31,.9) 60%,rgba(7,17,31,.7) 82%,'
          'rgba(7,17,31,0) 100%)"')
 SLOT_OF = {"band": "band", "side-right": "side", "side-left": "side", "wide": "wide"}
-MIN_WIDTH = {"ranking": 85, "dumbbell": 100, "slope": 105, "changes": 80, "bridge": 90, "share": 80, "gaps": 80}
+MIN_WIDTH = {"ranking": 85, "dumbbell": 100, "slope": 105, "changes": 80, "bridge": 90, "share": 80, "gaps": 80, "scatter": 120}
 _CONTEXT = {"delta": "cambio", "pct": "variación", "old": "en {old}", "new": "en {new}", "rank": "posición en {new}",
             "rank_old": "posición en {old}", "gap": "frente a {other}", "share_new": "del total en {new}",
             "share_old": "del total en {old}", "lead": "en {new}", "lead_old": "en {old}"}
+
+
+def _exhibit_css(p: dict) -> str:
+    """Títulos de exhibición de los lenguajes gráficos nuevos; la variante clásica no cambia."""
+    if p.get("style", "classic") == "classic":
+        return ""
+    return (f"\n.extitle{{font-family:{premium.SERIF};font-size:11pt;font-weight:400;line-height:1.1;color:{p['ink']};"
+            f"border-top:2pt solid {p['primary']};padding:1.2mm 0 .8mm}}\n.big .extitle{{font-size:13pt}}"
+            f"\n.exnote{{font-size:8.4pt;color:{p['muted']};padding-bottom:1.2mm}}"
+            # una tabla corta junto al texto reparte su altura en vez de dejar media página en blanco
+            "\n.comp-split .exbody .fin:not(.dense) th,.comp-split .exbody .fin:not(.dense) td{padding-top:4mm;"
+            "padding-bottom:4mm}"
+            # hasta cuatro tarjetas sin foto en banda: cuerpo mayor, en vez de tres franjas vacías entre ellas
+            "\n.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card p{font-size:17pt;line-height:1.42}"
+            "\n.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card .n{font-size:50pt}"
+            "\n.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))){row-gap:1mm}"
+            "\n.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card{padding-top:6mm;padding-bottom:3mm}"
+            "\n.comp-stack .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(8)) td,.comp-stack .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(8)) "
+            "tbody th{padding-top:3.1mm;padding-bottom:3.1mm}"
+            "\n.comp-stack .exbody .fin.airy:not(.dense) td,.comp-stack .exbody .fin.airy:not(.dense) tbody th"
+            "{padding-top:5.6mm;padding-bottom:5.6mm}"
+            # en página grande, una tabla mediana reparte la altura que le sobra
+            "\n.comp-stack.big .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(6)):not(:has(tbody tr:nth-child(9))) td,"
+            ".comp-stack.big .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(6)):not(:has(tbody tr:nth-child(9))) "
+            "tbody th{padding-top:4mm;padding-bottom:4mm}")
 
 
 def _css(p: dict) -> str:
@@ -54,7 +80,7 @@ def _css(p: dict) -> str:
 .ex{{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1 1 0}}
 .extitle{{font-size:9.5pt;font-weight:700;color:{p['ink']};border-top:1.2pt solid {p['primary']};padding:1.4mm 0 1.2mm}}
 .exnote{{font-size:8.2pt;color:{p['muted']};padding-bottom:1mm}}
-.exbody{{flex:1 1 0;min-height:0;position:relative}}
+.exbody{{flex:1 1 0;min-height:0;position:relative}}{_exhibit_css(p)}
 .exbody>svg{{position:absolute;left:0;top:0}}
 .figs{{display:flex;flex-direction:column;gap:4mm}}
 .row-figs{{flex-direction:row;gap:13mm;align-items:flex-end}}
@@ -344,12 +370,16 @@ class Composer(premium.Renderer):
         focus = self.focus
         note, body = "", ""
         competitive = self.intake["benchmark"] == "competitive"
-        if chart in ("ranking", "dumbbell", "slope", "gaps") and not competitive:
+        if chart in ("ranking", "dumbbell", "slope", "gaps", "scatter") and not competitive:
             self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
                                   "message": f"{where}: «{chart}» necesita varias entidades; con una use changes, columns, "
                                              "table, bridge o share"})
             return "", "", ""
-        if chart not in ("table", "positions", "changes") and len(names) != 1:
+        if chart == "scatter" and len(names) != 2:
+            self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
+                                  "message": f"{where}: «scatter» necesita exactamente dos indicadores (eje x, eje y)"})
+            return "", "", ""
+        if chart not in ("table", "positions", "changes", "scatter") and len(names) != 1:
             self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
                                   "message": f"{where}: «{chart}» admite exactamente un indicador"})
             return "", "", ""
@@ -381,8 +411,9 @@ class Composer(premium.Renderer):
                 else:
                     note += " Cada gráfico con su escala: no compare longitudes entre gráficos."
             if box:
+                reference = self.median_ref(first)
                 body = charts.ranked(self._rows(first), box[0], box[1], self.p, (self.old, self.new, "Cambio"), first,
-                                     max_step=24.0, peers=peers)
+                                     max_step=24.0, peers=peers, ref=reference)
         elif chart == "dumbbell":
             title = title or first
             note = "Posiciones en escala acotada: la distancia entre puntos no es proporcional al valor desde cero."
@@ -391,6 +422,30 @@ class Composer(premium.Renderer):
                               if e["chart"] == "dumbbell" and e["indicators"])     # gráficos vecinos, misma lectura
                 body = charts.dumbbell(self._rows(first), box[0], box[1], self.p, (self.old, self.new, "Cambio"), first,
                                        max_step=24.0, stacked=stacked)
+        elif chart == "scatter":
+            x_name, y_name = names
+            shared = [e for e in self.intake["entities"] if e in self.table[x_name] and e in self.table[y_name]]
+            if len(shared) < 4:
+                self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
+                                      "message": f"{where}: «scatter» necesita al menos cuatro entidades con los dos datos"})
+                return "", "", ""
+            x_unit, y_unit = (self.table[n][shared[0]]["new"]["unit"] for n in names)
+            title = title or f"{y_name} y {pageplan.lower_first(x_name)} · {self.new}"
+            note = "Cada punto es una entidad; líneas discontinuas, medianas. La posición no indica causa ni tendencia."
+            if box:
+                rows, refs = [], {}
+                for e in shared:
+                    rows.append({"label": e, "focus": e == focus,
+                                 "x": float(self.table[x_name][e]["new"]["value"]),
+                                 "y": float(self.table[y_name][e]["new"]["value"]),
+                                 "x_text": self.fig.value(self.table[x_name][e]["new"]),
+                                 "y_text": self.fig.value(self.table[y_name][e]["new"])})
+                for key, name, unit_ in (("x", x_name, x_unit), ("y", y_name, y_unit)):
+                    middle = statistics.median(self.table[name][e]["new"]["value"] for e in shared)
+                    refs[key] = {"value": float(middle), "text": self.fig.amount(middle, name, unit_)}
+                import charts_pro
+                body = charts_pro.scatter(rows, box[0], min(box[1], 140.0), self.p,
+                                          (f"{x_name} ({x_unit})", f"{y_name} ({y_unit})"), title, refs)
         elif chart == "slope":
             title = title or first
             note = "Posiciones en escala acotada: compare inclinación y orden, no alturas desde cero."
@@ -409,7 +464,7 @@ class Composer(premium.Renderer):
                 title = title or f"{first}: cambio de cada entidad"
                 items = sorted(self.table[first].items(), key=lambda kv: -kv[1]["delta"])
                 rows = [{"label": e, "value": float(r["delta"]), "text": self.fig.delta(r["delta"], first, unit),
-                         "focus": e == focus} for e, r in items]
+                         "focus": e == focus, "good": self.good_of(first, r)} for e, r in items]
                 if box:
                     body = charts.diverging(rows, box[0], box[1], self.p, first, max_step=18.0 if len(rows) > 4 else 28.0)
             else:
@@ -426,7 +481,8 @@ class Composer(premium.Renderer):
                     head = 5.0 if len(groups) > 1 else 0.0
                     step = min(16.0 if count > 4 else 28.0, (box[1] - head * len(groups) - 2) / max(1, count))
                     for label, items, key in groups:
-                        rows = [{"label": n, "value": float(r[key]), "text": self.fig.pct(r["pct"]) if key == "pct"
+                        rows = [{"label": n, "value": float(r[key]), "good": self.good_of(n, r),
+                                 "text": self.fig.pct(r["pct"]) if key == "pct"
                                  else self.fig.delta(r["delta"], n, "%")} for n, r in items]
                         if head:
                             body += f'<p class="exnote" style="height:{head}mm">{esc(label)}</p>'
@@ -449,7 +505,8 @@ class Composer(premium.Renderer):
             if box:
                 points = [{"period": p, "value": float(row[s]["value"]), "text": self.fig.value(row[s])}
                           for s, p in (("old", self.old), ("new", self.new))]
-                body = charts.columns(points, min(box[0], 150.0), min(box[1], 120.0), self.p, first, 18, extent=peak)
+                body = charts.columns(points, min(box[0], 150.0), min(box[1], 120.0), self.p, first, 18, extent=peak,
+                                      change=self.change_pill(first, row))
         elif chart in ("bridge", "share"):
             found = self.total_of(first, where)
             if not found:
@@ -465,6 +522,7 @@ class Composer(premium.Renderer):
                     end = {"label": f"{self.new}", "value": float(total["new"]["value"]), "text": self.fig.value(total["new"])}
                     moves = [(n, s, s * self.table[n][focus]["delta"]) for n, s in zip(parts, found["signs"])]
                     steps = [{"label": n if s > 0 else f"{n} (resta)", "value": float(v),
+                              "good": self.good_of(n, self.table[n][focus]),
                               "text": self.fig.delta(v, n, unit)} for n, s, v in moves]
                     if -1 in found["signs"]:
                         note = "Cada paso es su efecto sobre el total: en las cuentas que restan, un alza lo reduce."
@@ -473,8 +531,9 @@ class Composer(premium.Renderer):
                         body = charts.bridge(start, steps, end, box[0], min(box[1], 130.0), self.p, first)
                     else:   # cambios diminutos frente al total: a escala propia desde cero, sin cortar ningún eje
                         note = "Cambios pequeños frente al total: se muestran solo los aportes, desde cero."
+                        room = 30.0 if self.p["style"] == "classic" else 44.0      # pocas filas: que ocupen su caja
                         body = charts.diverging(sorted(steps, key=lambda s: -s["value"]), box[0],
-                                                min(box[1] - 3, 30.0 * len(steps)), self.p, first, max_step=30.0, highlight=-1)
+                                                min(box[1] - 3, room * len(steps)), self.p, first, max_step=room, highlight=-1)
             elif -1 in found["signs"]:
                 self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
                                       "message": f"{where}: «share» no aplica a un total con restas; use bridge"})

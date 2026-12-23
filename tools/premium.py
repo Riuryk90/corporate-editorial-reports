@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import re
+import statistics
 
 import charts
 import identity as identity_mod
@@ -42,7 +43,8 @@ def palette(identity) -> dict:
     return {"parts": parts, "paper": paper, "ink": tokens["heading"], "primary": primary, "text": tokens["text"], "muted": tokens["muted"],
             "rule": tokens["rule"], "soft": tokens["rule_soft"], "accent": accent, "accent_ink": accent_ink, "focus": focus,
             "other": identity_mod.mix(primary, paper, 0.55), "wash": identity_mod.mix(accent, paper, 0.88),
-            "panel": identity_mod.mix(primary, "#000000", 0.45), "neg": "#9b3d2f", "backdrop": tokens["backdrop"]}
+            "panel": identity_mod.mix(primary, "#000000", 0.45), "neg": "#9b3d2f", "backdrop": tokens["backdrop"],
+            "style": "classic"}           # lenguaje gráfico: classic | editorial | premium (ver charts_pro.py)
 
 
 def _css(p: dict, fonts: tuple) -> str:
@@ -247,6 +249,7 @@ class Renderer:
         self.identity, self.photos, self.fig, self.table = identity, photos, fig, table
         self.gaps, self.levels = gaps, levels
         self.p = palette(identity)
+        self.p["style"] = brief.get("chart_style") or "classic"
         heading = SERIF
         if identity is not None and identity.fonts.get("heading", {}).get("status") == "available":
             heading = identity.font_stack("heading")
@@ -298,6 +301,36 @@ class Renderer:
             text += f" ({self.fig.pct(row['pct'])})"
         return text
 
+    def good_of(self, indicator, row):
+        """True/False según «mejor» declarado; None si los datos no dicen qué es mejor o no hay cambio."""
+        word = pageplan.verdict(row, pageplan.polarity_of(self.table[indicator]))
+        return True if word == "mejora" else False if word == "retroceso" else None
+
+    def median_ref(self, indicator):
+        """Mediana de las entidades mostradas (solo premium, con cuatro o más): referencia declarada, no una meta."""
+        rows = list(self.table[indicator].values())[:pageplan.MAX_ENTITIES]
+        if self.p["style"] != "premium" or len(rows) < 4:
+            return None
+        value = statistics.median(r["new"]["value"] for r in rows)
+        return {"value": float(value), "label": "Mediana",
+                "text": self.fig.amount(value, indicator, rows[0]["new"]["unit"])}
+
+    def change_pill(self, indicator, row):
+        """Cambio de la columna final (variantes nuevas); None en la clásica."""
+        if self.p["style"] == "classic" or not row["delta"]:
+            return None
+        return {"text": self.change_text(indicator, row), "good": self.good_of(indicator, row)}
+
+    def tag_largest(self, rows: list) -> list:
+        """Premium: marca la mayor variación absoluta entre las entidades mostradas (tres o más y sin empate)."""
+        moves = sorted((abs(r["value"] - r["old"]), r["label"]) for r in rows if r.get("old") is not None)
+        if self.p["style"] != "premium" or len(moves) < 3 or not moves[-1][0] or moves[-1][0] == moves[-2][0]:
+            return rows
+        for r in rows:
+            if r["label"] == moves[-1][1]:
+                r["tag"] = "Mayor alza" if r["value"] > r["old"] else "Mayor baja"
+        return rows
+
     def who(self, indicator):
         rows = self.table[indicator]
         return self.focus if self.focus in rows else next(iter(rows))
@@ -329,14 +362,16 @@ class Renderer:
         for name, row in pageplan.ranking(rows, pageplan.polarity_of(rows))[:pageplan.MAX_ENTITIES]:
             out.append({"label": name, "value": float(row["new"]["value"]), "old": float(row["old"]["value"]),
                         "text": self.fig.value(row["new"]), "old_text": self.fig.value(row["old"]),
-                        "change": self.change_text(indicator, row, False), "focus": name == self.focus})
-        return out
+                        "change": self.change_text(indicator, row, False), "focus": name == self.focus,
+                        "good": self.good_of(indicator, row)})
+        return self.tag_largest(out)
 
     def rank_chart(self, indicator, width, height, form):
         rows = self.chart_rows(indicator)
         if form == "dumbbell":
             return charts.dumbbell(rows, width, height, self.p, (self.old, self.new, "Cambio"), indicator)
-        return charts.ranked(rows, width, height, self.p, (self.old, self.new, "Cambio"), indicator)
+        return charts.ranked(rows, width, height, self.p, (self.old, self.new, "Cambio"), indicator,
+                             ref=self.median_ref(indicator))
 
     # ---- composiciones -------------------------------------------------------------------------------
     def body_rank(self, page, width, height, stacked, slot):
@@ -374,7 +409,7 @@ class Renderer:
                                         stacked=stacked_rows)
             else:
                 chart = charts.ranked(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name,
-                                      peers=peers)
+                                      peers=peers, ref=self.median_ref(name))
             cols.append(f"<div>{head}{chart}</div>")
         return f'<div class="body"><div class="duo">{"".join(cols)}</div></div>'
 
@@ -396,7 +431,8 @@ class Renderer:
                   {"period": self.new, "value": float(row["new"]["value"]), "text": text}]
         narrow = width < 200
         chart = charts.columns(points, width if narrow else width * 0.42,
-                               min(74.0, max(34.0, height - 58)) if narrow else height - 4, self.p, name)
+                               min(74.0, max(34.0, height - 58)) if narrow else height - 4, self.p, name,
+                               change=self.change_pill(name, row))
         kind = "body stack" if narrow else "body"
         return f'<div class="{kind}">{giant}<div class="exhibit">{chart}</div></div>'
 
@@ -456,7 +492,7 @@ class Renderer:
         count = sum(len(items) for _t, items, _k in groups)
         step = min(12.0, (height - 9 * len(groups)) / max(1, count))
         for title, items, key in groups:
-            rows = [{"label": n, "value": float(r[key]),
+            rows = [{"label": n, "value": float(r[key]), "good": self.good_of(n, r),
                      "text": self.fig.pct(r["pct"]) if key == "pct" else self.fig.delta(r["delta"], n, "%")}
                     for n, r in items]
             blocks.append(f'<div><p class="group">{esc(title)}</p>'
@@ -470,6 +506,7 @@ class Renderer:
         start = {"label": f"{total} {self.old}", "value": float(rows["old"]["value"]), "text": self.fig.value(rows["old"])}
         end = {"label": f"{total} {self.new}", "value": float(rows["new"]["value"]), "text": self.fig.value(rows["new"])}
         steps = [{"label": n, "value": float(self.table[n][self.focus]["delta"]),
+                  "good": self.good_of(n, self.table[n][self.focus]),
                   "text": self.fig.delta(self.table[n][self.focus]["delta"], n, unit)} for n in parts]
         stats = [_stat(self.fig.value(rows["new"]), f"{total} · {self.new}", True),
                  _stat(self.change_text(total, rows), f"Cambio frente a {self.old}")]

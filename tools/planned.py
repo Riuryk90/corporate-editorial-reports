@@ -16,6 +16,8 @@ from decimal import Decimal
 
 import art_direction
 import claims
+import evidence_map
+import findings as findings_mod
 import compose
 import facts as facts_mod
 import identity as identity_mod
@@ -26,6 +28,7 @@ import pdf_inspect
 import photo_library
 import premium
 import review as review_mod
+import style
 import txt_intake
 import variants
 
@@ -373,7 +376,10 @@ def expected_values(page: dict, facts: dict, table: dict, fig, focus, verified: 
         for name in exhibit["indicators"]:
             rows = table[name]
             who = focus if focus in rows else next(iter(rows))
-            if chart in ("ranking", "dumbbell", "slope"):
+            if chart == "scatter":
+                shared = [e for e in rows if all(e in table[n] for n in exhibit["indicators"])]
+                wanted += [(f"{name} · {e}", fig.value(rows[e]["new"])) for e in shared]
+            elif chart in ("ranking", "dumbbell", "slope"):
                 wanted += [(f"{name} · {e}", fig.value(r["new"])) for e, r in
                            pageplan.ranking(rows, pageplan.polarity_of(rows))[:pageplan.MAX_ENTITIES]]
             elif chart == "table" and len(rows) > 1:
@@ -644,6 +650,23 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
         return
     review_mod.exclude(plan, facts, items)
     review_mod.tag(plan, items)
+    # Lo que el informe presentaría como confirmado no puede apoyarse en datos comprobadamente incompatibles. Una hipótesis
+    # o una recomendación se imprimen identificadas como tales; un texto que declara el límite también se permite.
+    seen = len(fig.emitted)
+    early = evidence_map.build(plan, facts, intake, table, fig, plan_doc.get("claims"),
+                               facts_mod.indicator_ids(intake, table), ctx.get("texts") or ())
+    del fig.emitted[seen:]
+    blocked = [r for r in early["propositions"] if r["state"] == "incompatible"
+               and r["class"] in (*evidence_map.FACTUAL, "interpretación") and not evidence_map.states_limit(r["text"])]
+    if blocked:
+        errors = [{"code": "EVIDENCE-INCOMPATIBLE", "severity": "ERROR", "where": r["key"],
+                   "message": f"{r['key']}: no puede presentarse como hecho confirmado ({'; '.join(r['why'])}). Concilie la "
+                              "base, quite la comparación o declare en el texto por qué no es comparable"} for r in blocked]
+        result["findings"] += errors
+        result.update(evidence_map=early, status="needs_information", plan_errors=[e["message"] for e in errors],
+                      review={"draft": "no generado", "technical": "validación técnica no superada",
+                              "editorial": review_mod.EDITORIAL[1], "approved": False})
+        return
     if plan["title"]:
         ctx["meta"]["title"] = narrative.resolve(plan["title"], facts)
     extra = _claims(plan, facts, table)
@@ -662,6 +685,14 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     identity = identity_mod.load_identity(identity_path) if identity_path else None
     photos, photo_findings = photo_library.load(photos_path)
     result["findings"] += photo_findings
+    brief = dict(brief, chart_style=brief.get("chart_style") or plan["chart_style"] or ctx.get("default_chart_style")
+                 or "classic")
+    seen = len(fig.emitted)                 # las cifras de los registros auxiliares no forman parte del informe
+    evidence = evidence_map.build(plan, facts, intake, table, fig, plan_doc.get("claims"), indicators, ctx.get("texts") or ())
+    discovery = findings_mod.discover(intake, table, brief, fig, indicators, facts_mod.entity_ids(intake))
+    style_notes = style.lint(plan, facts)
+    del fig.emitted[seen:]
+    result.update(evidence_map=evidence, discovery=discovery, style_notes=style_notes, chart_style=brief["chart_style"])
     split = bool(plan["summary"] and (plan["summary"]["layout"] == "own_page" or not brief["executive_index"]))
     directed, selection, ppi = plan["art_direction"], None, photo_library.TARGET_PPI
     if directed is not None:
@@ -773,6 +804,14 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
                                  + (f", {len(selection['warnings'])} foto(s) fijada(s) que no pasarían la selección"
                                     if selection["warnings"] else "")
                                  + "; la pertinencia es la declarada en el catálogo y la juzga una persona"})
+    alerts = [i for i in evidence["compatibility"] if i["level"] == "alta"]
+    objections = evidence["summary"]["with_objections"]
+    checks.append({"id": "EVIDENCE-MAP", "result": "WARN" if alerts or objections else "PASS",
+                   "detail": f"{objections} texto(s) con objeciones en los propios datos y {len(alerts)} aviso(s) alto(s) de "
+                             "compatibilidad; ver evidence-map.md (auxiliar: no certifica nada)"})
+    checks.append({"id": "EDITORIAL-STYLE", "result": "WARN" if style_notes else "PASS",
+                   "detail": "; ".join(f"{n['where']}: {n['message']}" for n in style_notes[:4]) or
+                             "sin avisos de redacción de estas reglas léxicas"})
     failed = [c for c in checks if c["result"] == "FAIL"]
     result["expected"] = expectations(ctx, plan, facts, approved)
     result["assertions"] = assertions(plan, facts)
@@ -797,7 +836,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     result["coverage"] = plan["coverage"]
     result["review_sheet"] = review_mod.sheet(ctx["meta"], items, evaluated, state, intake, physical,
                                               list(brief.get("user_questions") or []), ctx.get("approvals"),
-                                              ctx.get("review_notes"))
+                                              ctx.get("review_notes"), evidence_map.notes_by_key(evidence))
 
 
 def sheet(ctx: dict, photos_path) -> None:
@@ -808,6 +847,12 @@ def sheet(ctx: dict, photos_path) -> None:
         return
     catalogue = facts_mod.sheet(ctx["intake"], ctx["table"], ready["facts"])
     catalogue["como_afirmar"] = CLAIM_HELP
+    seen = len(ctx["fig"].emitted)
+    indicators = facts_mod.indicator_ids(ctx["intake"], ctx["table"])
+    catalogue["hallazgos"] = findings_mod.discover(ctx["intake"], ctx["table"], ctx["brief"], ctx["fig"], indicators,
+                                                   facts_mod.entity_ids(ctx["intake"]))
+    catalogue["compatibilidad"] = evidence_map.compatibility(ctx["intake"], ctx["table"], ctx.get("texts") or ())
+    del ctx["fig"].emitted[seen:]
     catalogue["cocientes_posibles"] = claims.ratio_candidates(ctx["table"], facts_mod.indicator_ids(ctx["intake"], ctx["table"]))
     if photos_path:
         photos, findings = photo_library.load(photos_path)

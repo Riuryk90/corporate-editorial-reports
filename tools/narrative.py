@@ -29,7 +29,8 @@ COMPOSITIONS = ("split", "split-right", "stack", "editorial", "hero", "cards", "
 SCALES = ("normal", "grande")
 COVERS, BACKS = ("full", "split", "type"), ("panel", "light")
 MAX_SUMMARY_FIGURES = 4
-CHARTS = ("ranking", "dumbbell", "slope", "gaps", "changes", "bridge", "share", "columns", "table", "positions")
+CHARTS = ("ranking", "dumbbell", "slope", "gaps", "changes", "bridge", "share", "columns", "table", "positions", "scatter")
+CHART_STYLES = ("classic", "editorial", "premium")
 PLACEMENTS = ("band", "side-right", "side-left", "wide")
 LIMITS = {"headline": 110, "lead": 340, "statement": 270, "question": 120, "note": 220, "title": 70, "topic": 34,
           "exhibit": 70, "label": 60}
@@ -330,7 +331,7 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
              "en `basis` las afirmaciones calculadas en que se apoyan")
         return None, checker.findings
     unknown = set(plan) - {"version", "title", "summary", "pages", "claims", "cover", "back", "index", "transcription_confirmed",
-                           "art_direction", "coverage", "_notas", "_preguntas_del_usuario"}
+                           "art_direction", "coverage", "chart_style", "_notas", "_preguntas_del_usuario"}
     if unknown:
         note("PLAN-KEY", "plan", f"claves no reconocidas: {', '.join(sorted(unknown))}")
     out = {"title": plan.get("title"), "cover": plan.get("cover") or {}, "back": plan.get("back") or {},
@@ -346,6 +347,10 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
             note("PLAN-ART", "dirección artística", wrong)
             directed = None
     out["art_direction"] = directed
+    out["chart_style"] = plan.get("chart_style")
+    if out["chart_style"] not in (None, *CHART_STYLES):
+        note("PLAN-KEY", "chart_style", f"`chart_style` debe ser uno de: {', '.join(CHART_STYLES)}")
+        out["chart_style"] = None
 
     def artistic(photo, where):
         """Claves de dirección artística de un hueco de foto; solo cuentan si el plan trae `art_direction`."""

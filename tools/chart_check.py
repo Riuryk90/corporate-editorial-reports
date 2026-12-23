@@ -13,7 +13,7 @@ import re
 _VALUE = re.compile(r"^\s*(\()?\s*([+\u2212-])?\s*(\d{1,3}(?:[.\u00a0\u202f]\d{3})+|\d+)(?:,(\d+))?\s*\)?\s*(.*?)\s*$")
 _HORIZONTAL = ("ranked", "diverging", "share")
 _VERTICAL = ("columns", "bridge")
-_POSITION = ("dumbbell", "slope")
+_POSITION = ("dumbbell", "slope")          # «scatter» tiene dos ejes y se comprueba aparte
 SLACK_MM = 0.15
 
 
@@ -39,8 +39,10 @@ def charts_of(page) -> list:
     for svg in page.walk():
         if svg.tag != "svg" or not svg.has_class("chart"):
             continue
-        marks, keys, texts = [], [], []
+        marks, keys, texts, refs = [], [], [], []
         for node in svg.walk():
+            if node.tag == "line" and "data-ref" in node.attrs:
+                refs.append({"t": node.attrs["data-ref"], "x": _number(node, "x1"), "value": parse_value(node.attrs["data-ref"])})
             if node.tag == "text":
                 texts.append("".join(k for k in node.kids if isinstance(k, str)))
             if node.tag not in ("rect", "circle"):
@@ -50,9 +52,11 @@ def charts_of(page) -> list:
             elif "data-t" in node.attrs:
                 marks.append({"t": node.attrs["data-t"], "fill": node.attrs.get("fill"), "x": _number(node, "x"),
                               "y": _number(node, "y"), "w": _number(node, "width"), "h": _number(node, "height"),
-                              "cx": _number(node, "cx"), "cy": _number(node, "cy"), "value": parse_value(node.attrs["data-t"])})
+                              "cx": _number(node, "cx"), "cy": _number(node, "cy"), "value": parse_value(node.attrs["data-t"]),
+                              **({"y_t": node.attrs["data-y"], "y_value": parse_value(node.attrs["data-y"])}
+                                 if "data-y" in node.attrs else {})})
         out.append({"type": svg.attrs.get("data-chart") or "", "attrs": svg.attrs, "marks": marks, "keys": keys,
-                    "texts": texts})
+                    "texts": texts, "refs": refs})
     return out
 
 
@@ -66,12 +70,40 @@ def scale_of(chart) -> float | None:
     return sum(s * v for s, v in pairs) / total if total else None
 
 
+def _linear(points, rising: bool, label: str) -> list:
+    """points: (valor escrito, posición, medio paso, texto). La posición debe ser lineal y crecer (o decrecer) con el valor."""
+    n = len(points)
+    if n < 2:
+        return []
+    mean_v, mean_p = sum(p[0] for p in points) / n, sum(p[1] for p in points) / n
+    spread = sum((p[0] - mean_v) ** 2 for p in points)
+    if not spread:
+        return []
+    slope = sum((p[0] - mean_v) * (p[1] - mean_p) for p in points) / spread
+    out = [f"{label}: las posiciones no siguen el sentido de los valores"] if (slope <= 0 if rising else slope >= 0) else []
+    out += [f"«{text}» está fuera de su posición en {label}" for value, position, step, text in points
+            if abs(position - (mean_p + slope * (value - mean_v))) > SLACK_MM + abs(slope) * step]
+    return out
+
+
 def geometry(chart) -> list:
     """Discrepancias entre lo dibujado y lo escrito. [] si todo corresponde."""
     kind, marks = chart["type"], [m for m in chart["marks"] if m["value"]]
     out = [f"marca sin cifra legible «{m['t']}»" for m in chart["marks"] if not m["value"]]
     if not marks:
         return out
+    if kind == "scatter":
+        out += _linear([(m["value"][0], m["cx"], m["value"][2], m["t"]) for m in marks], True, "el eje horizontal")
+        out += _linear([(m["y_value"][0], m["cy"], m["y_value"][2], m["y_t"]) for m in marks if m.get("y_value")],
+                       False, "el eje vertical")
+        written = " ".join(chart["texts"])
+        return out + [f"la cifra «{t}» de un punto no está escrita en el gráfico" for m in marks
+                      for t in (m["t"], m.get("y_t")) if t and t not in written]
+    if chart.get("refs"):
+        k, zero = scale_of(chart), float(chart["attrs"].get("data-zero") or 0)
+        for ref in chart["refs"]:
+            if k and ref["value"] and abs(ref["x"] - (zero + k * ref["value"][0])) > SLACK_MM + 0.3 + k * ref["value"][2]:
+                out.append(f"la referencia «{ref['t']}» no está en su posición")
     if kind in _HORIZONTAL + _VERTICAL:
         k = scale_of(chart)
         if k is None:

@@ -237,10 +237,12 @@ class ReportTests(unittest.TestCase):
     def test_solo_biblioteca_estandar(self):
         local = {"charts", "identity", "inputs", "number_policy", "pageplan", "pdf_build", "pdf_inspect", "photo", "photo_library",
                  "premium", "request_brief", "txt_intake",
-                 "claims", "claims_check", "compose", "variants", "review", "facts", "integrity", "layout_html", "narrative", "planned", "statements", "art_direction", "quality", "layout_probe", "chart_check", "quality_diff"}
+                 "claims", "claims_check", "compose", "variants", "review", "facts", "integrity", "layout_html", "narrative", "planned", "statements", "art_direction", "quality", "layout_probe", "chart_check", "quality_diff",
+                 "charts_pro", "evidence_map", "findings", "style", "photo_contrast"}
         # photo_library queda fuera: usa Pillow de forma opcional (sin él no reduce imágenes; el resto funciona)
         for name in ("question_report.py", "txt_intake.py", "request_brief.py", "inputs.py", "pageplan.py", "premium.py",
-                     "charts.py", "compose.py", "claims.py", "claims_check.py", "variants.py", "facts.py", "narrative.py", "planned.py", "statements.py", "art_direction.py", "quality.py", "layout_probe.py", "chart_check.py", "quality_diff.py"):
+                     "charts.py", "compose.py", "claims.py", "claims_check.py", "variants.py", "facts.py", "narrative.py", "planned.py", "statements.py", "art_direction.py", "quality.py", "layout_probe.py", "chart_check.py", "quality_diff.py",
+                     "charts_pro.py", "evidence_map.py", "findings.py", "style.py", "photo_contrast.py"):
             for line in (ROOT / "tools" / name).read_text("utf-8").splitlines():
                 words = line.split()
                 if words[:1] in (["import"], ["from"]) and words[1] != "__future__":

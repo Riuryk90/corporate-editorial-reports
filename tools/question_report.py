@@ -28,11 +28,13 @@ from decimal import Decimal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import compose  # noqa: E402
+import evidence_map  # noqa: E402
 import identity as identity_mod  # noqa: E402
 import inputs  # noqa: E402
 import pageplan  # noqa: E402
 import pdf_build  # noqa: E402
 import pdf_inspect  # noqa: E402
+import photo_contrast  # noqa: E402
 import photo_library  # noqa: E402
 import planned  # noqa: E402
 import premium  # noqa: E402
@@ -246,7 +248,8 @@ def _claims(pages: list, table: dict, gaps: list) -> dict:
 # ------------------------------------------------------------------------------------------------ construcción
 def build(brief_result: dict, files: list, identity_path: str | None = None, photos_path: str | None = None,
           draft: bool = False, measure=measure_with_browser, originals: list | None = None, plan: dict | None = None,
-          facts_only: bool = False, approvals: dict | None = None, review_notes: dict | None = None) -> dict:
+          facts_only: bool = False, approvals: dict | None = None, review_notes: dict | None = None,
+          default_chart_style: str | None = None) -> dict:
     """Construye en memoria (la medición usa una copia temporal). `status`: ready_for_review | needs_information | invalid."""
     brief = dict(brief_result["brief"])
     result = {"version": VERSION, "status": "invalid", "brief": brief_result, "findings": [], "questions_for_user": [],
@@ -339,7 +342,8 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
         return result
     if authored:
         ctx = {"result": result, "brief": brief, "intake": intake, "meta": meta, "table": table, "fig": fig,
-               "official": _official, "approvals": approvals, "review_notes": review_notes}
+               "official": _official, "approvals": approvals, "review_notes": review_notes, "texts": files,
+               "default_chart_style": default_chart_style}
         if facts_only:
             planned.sheet(ctx, photos_path)
         else:
@@ -390,6 +394,7 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
     levels = {}
     for _attempt in range(MAX_LEVEL + 1):
         emitted = len(fig.emitted)
+        brief = dict(brief, chart_style=brief.get("chart_style") or default_chart_style)
         renderer = premium.Renderer(brief, intake, meta, pages, identity, photos, fig, table, gap_values, levels)
         doc, placements, needed, total = renderer.document()
         tight = measure(doc) if measure else None
@@ -462,6 +467,10 @@ def main(argv=None) -> int:
     parser.add_argument("--identity", metavar="JSON", help="Perfil de identidad corporativa (colores y logotipo).")
     parser.add_argument("--photos", metavar="JSON", help="Catálogo de fotografías locales (ver photo_library.py).")
     parser.add_argument("--organization", help="Organización que emite el informe.")
+    parser.add_argument("--chart-style", choices=("classic", "editorial", "premium"),
+                        help="Lenguaje de los gráficos (prevalece sobre la solicitud y el plan).")
+    parser.add_argument("--default-chart-style", choices=("classic", "editorial", "premium"),
+                        help="Lenguaje cuando ni la solicitud ni el plan eligen uno (el motor, sin esto, usa classic).")
     parser.add_argument("--photography", choices=request_brief.PHOTOGRAPHY,
                         help="Preferencia fotográfica (prevalece sobre la solicitud).")
     parser.add_argument("--pages", type=int, help="Número de páginas de contenido (prevalece sobre la solicitud).")
@@ -482,7 +491,8 @@ def main(argv=None) -> int:
             raw = fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig")
         brief_result = request_brief.interpret(raw) if args.request else request_brief.from_object(json.loads(raw))
         overrides = {k: v for k, v in (("organization", args.organization), ("content_pages", args.pages),
-                                       ("photography", args.photography)) if v is not None}
+                                       ("photography", args.photography), ("chart_style", args.chart_style))
+                     if v is not None}
         if overrides:
             merged = {**brief_result["brief"], **overrides}
             again = request_brief.from_object({k: v for k, v in merged.items() if k in request_brief.DEFAULTS or k == "purpose"})
@@ -502,7 +512,8 @@ def main(argv=None) -> int:
             with open(args.review_notes, "rb") as fh:
                 review_notes = json.loads(fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig"))
         result = build(brief_result, _read_files(args.data), args.identity, args.photos, args.draft, originals=originals,
-                       plan=plan, facts_only=args.facts, approvals=approvals, review_notes=review_notes)
+                       plan=plan, facts_only=args.facts, approvals=approvals, review_notes=review_notes,
+                       default_chart_style=args.default_chart_style)
         expected = result.pop("expected", None)
         if args.verify:
             with open(os.path.join(args.out, "report.html"), "rb") as fh:
@@ -524,6 +535,14 @@ def main(argv=None) -> int:
             _write(args.out, "report-input.json", result["report_input"])
             _write(args.out, "evidence-ledger.json", json.dumps(result["ledger"], ensure_ascii=False, indent=1).encode("utf-8"))
             _write(args.out, "semantic.json", json.dumps(result["semantic"], ensure_ascii=False, indent=1).encode("utf-8"))
+        if result.get("evidence_map") and result["html"]:
+            evidence = result.pop("evidence_map")
+            _write(args.out, "evidence-map.json", (json.dumps(evidence, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+            _write(args.out, "evidence-map.md", evidence_map.markdown(evidence).encode("utf-8"))
+            _write(args.out, "findings.json", (json.dumps(result.pop("discovery"), ensure_ascii=False, indent=1,
+                                                          default=str) + "\n").encode("utf-8"))
+        result.pop("evidence_map", None)
+        result.pop("discovery", None)
         if result.get("facts_sheet"):
             for name, key in (("facts.json", "facts_sheet"), ("plan-draft.json", "plan_draft")):
                 _write(args.out, name, (json.dumps(result.pop(key), ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
@@ -559,6 +578,8 @@ def main(argv=None) -> int:
         _write(args.out, "acceptance-report.json", text.encode("utf-8"))
         if args.plan and result["html"]:                # inspección editorial del archivo escrito (quality-report.json)
             public["editorial_quality"] = _inspect(args.out)
+            if args.photos:                             # contraste medido sobre las propias fotografías (o NOT_TESTED)
+                public["photo_contrast"] = photo_contrast.measure(result["html"])
             text = json.dumps(public, ensure_ascii=False, indent=2, default=str) + "\n"
             _write(args.out, "acceptance-report.json", text.encode("utf-8"))
         sys.stdout.write(text)

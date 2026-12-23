@@ -98,7 +98,8 @@ class Rules(unittest.TestCase):
         wanted = need(slot="band", subjects=["cajeros"])
         person = photo("P-PERSONA", subjects=["cajeros"], subject_box=box, people="principal")
         place = photo("P-LUGAR", subjects=["cajeros"], subject_box=box, people="ninguna")
-        self.assertIn("sujeto", ad.reject(person, wanted, [], [], None, False))
+        self.assertIn("sujeto", ad.framing(person, "band")[0])
+        self.assertNotEqual(ad.usable_slot(person, wanted)[0], "band")          # otra composición, nunca media figura
         self.assertEqual(ad.reject(place, wanted, [], [], None, False), "")
 
     def test_duplicates_and_reuse(self):

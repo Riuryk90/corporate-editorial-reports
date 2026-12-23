@@ -95,7 +95,14 @@ def _annotations(item: dict) -> dict:
     ok = isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) for v in box) \
         and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1
     measured = item.get("metrics")
-    return {"subjects": words("subjects"), "functions": words("functions"), "cliches": words("cliches"),
+    regions = lambda value: [list(r) for r in value if isinstance(r, list) and len(r) == 4
+                             and all(isinstance(v, (int, float)) for v in r) and 0 <= r[0] < r[2] <= 1
+                             and 0 <= r[1] < r[3] <= 1] if isinstance(value, list) else []
+    metaphor = item.get("metaphor") if isinstance(item.get("metaphor"), dict) else {}
+    return {"keep": regions(item.get("keep")),          # regiones que un recorte no debe cortar (rostros, manos, acción)
+            "metaphor": {k: str(metaphor[k]).strip() for k in ("property", "alternative_reading", "keep") if metaphor.get(k)},
+            "place_shown": str(item.get("place_shown") or "").strip(),     # lugar que se reconoce en la imagen, si se sabe
+            "subjects": words("subjects"), "functions": words("functions"), "cliches": words("cliches"),
             "authenticity": item.get("authenticity"), "subject_box": box if ok else None,
             "metrics": measured if isinstance(measured, dict) and "dhash" in measured else None,
             "sha256": item.get("sha256"), "annotated_by": item.get("annotated_by"), "title": item.get("title")}
@@ -213,8 +220,9 @@ def data_uri(photo: dict, slot: str, cache: dict, ppi: int = TARGET_PPI) -> str:
         ratio = width / height
         w, h = image.size
         cw, ch = (round(h * ratio), h) if w / h > ratio else (w, round(w / ratio))
-        left = min(w - cw, max(0, round(photo["focal"][0] * w - cw / 2)))
-        top = min(h - ch, max(0, round(photo["focal"][1] * h - ch / 2)))
+        focal = photo.get("focal_by_slot", {}).get(slot) or photo["focal"]      # cada hueco, su encuadre comprobado
+        left = min(w - cw, max(0, round(focal[0] * w - cw / 2)))
+        top = min(h - ch, max(0, round(focal[1] * h - ch / 2)))
         image = image.crop((left, top, left + cw, top + ch))
         target = round(width / 25.4 * ppi)
         if image.width > target:
