@@ -256,6 +256,7 @@ class Renderer:
         self.focus = pageplan.focus_of(intake)
         self.avoid = bool(brief["avoid_imagery"])
         self.used, self.placements, self.needed, self.cache = set(), [], [], {}
+        self.ppi = photo_library.TARGET_PPI     # la dirección artística puede pedir más para impresión
         self.column_before = False
 
     # ---- fotografía ----------------------------------------------------------------------------------
@@ -278,7 +279,7 @@ class Renderer:
 
     def figure(self, photo, cls, slot):
         return (f'<figure class="ph {cls}" data-photo="{esc(photo["id"])}">'
-                f'<img src="{photo_library.data_uri(photo, slot, self.cache)}" alt=""></figure>')
+                f'<img src="{photo_library.data_uri(photo, slot, self.cache, self.ppi)}" alt=""></figure>')
 
     # ---- piezas comunes ------------------------------------------------------------------------------
     def run(self, topic):
@@ -355,6 +356,13 @@ class Renderer:
     def body_duo(self, page, width, height, stacked, slot):
         cols = []
         column = (width - 9) / 2
+        stacked_rows = any(charts.stacks(self.chart_rows(n), column) for n in page["indicators"][:2]
+                           if self.table[n][self.who(n)]["new"]["unit"] == "%")
+        ranked_names = [n for n in page["indicators"][:2] if self.table[n][self.who(n)]["new"]["unit"] != "%"]
+        peers = ()
+        if len(ranked_names) > 1 and len({self.table[n][self.who(n)]["new"]["unit"] for n in ranked_names}) == 1 \
+                and charts.common_scale([self.chart_rows(n) for n in ranked_names]):
+            peers = [self.chart_rows(n) for n in ranked_names]
         for name in page["indicators"][:2]:
             row = self.table[name][self.who(name)]
             head = (f'<div class="duohead"><h3>{esc(name)}</h3><span class="v">{esc(self.fig.value(row["new"]))}</span>'
@@ -362,9 +370,11 @@ class Renderer:
             form = "dumbbell" if row["new"]["unit"] == "%" else "ranking"
             rows = self.chart_rows(name)
             if form == "dumbbell":
-                chart = charts.dumbbell(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name)
+                chart = charts.dumbbell(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name,
+                                        stacked=stacked_rows)
             else:
-                chart = charts.ranked(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name)
+                chart = charts.ranked(rows, column, height - 19, self.p, (self.old, self.new, "Cambio"), name,
+                                      peers=peers)
             cols.append(f"<div>{head}{chart}</div>")
         return f'<div class="body"><div class="duo">{"".join(cols)}</div></div>'
 

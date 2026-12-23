@@ -36,6 +36,7 @@ import pdf_inspect  # noqa: E402
 import photo_library  # noqa: E402
 import planned  # noqa: E402
 import premium  # noqa: E402
+import quality  # noqa: E402
 import request_brief  # noqa: E402
 import statements  # noqa: E402
 import txt_intake  # noqa: E402
@@ -428,6 +429,22 @@ def _read_files(paths) -> list:
     return files
 
 
+def _inspect(out: str) -> dict:
+    """Resumen de quality.py: hallazgos abiertos del ciclo. No cambia el estado del informe ni lo aprueba."""
+    try:
+        found = quality.inspect(out)
+    except (OSError, ValueError, pdf_inspect.PdfInspectError) as exc:
+        return {"status": "no se pudo inspeccionar", "detail": type(exc).__name__}
+    controls = found["controls"]
+    return {"status": found["status"], "cycle": found["cycle"], "cycle_limit_reached": found["cycle_limit_reached"],
+            "technical_score": found["technical"]["score"], "coverage_pct": found["technical"]["coverage_pct"],
+            "controls_executed": controls["executed"], "confirmed_defects": controls["confirmed_defects"],
+            "not_tested": controls["not_tested"], "without_automatic_control": len(controls["not_implemented"]),
+            "human_review": controls["human_review"],
+            "open": [{"id": c["id"], "result": c["result"], "detail": c["detail"][:300]} for c in found["checks"]
+                     if c["result"] in ("FAIL", "WARN")]}
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Informe comparativo horizontal, una pregunta por página (experimental).")
     group = parser.add_mutually_exclusive_group(required=True)
@@ -519,13 +536,25 @@ def main(argv=None) -> int:
                         result["status"] = "needs_information"
         if args.plan and result["html"]:
             _write(args.out, "review.html", result["review_sheet"].encode("utf-8"))
-            planned.write_record(args.out, [*args.data, args.plan, args.brief or args.request, args.identity, args.approvals])
+            selection = result.pop("photo_selection", None)
+            if selection is not None:           # el registro completo va aparte; el informe de aceptación lo resume
+                _write(args.out, "photo-selection.json",
+                       (json.dumps(selection, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+                result["photo_selection"] = {"assigned": {k: v["photo"] for k, v in selection["assigned"].items() if v["placed"]},
+                                             "without_candidate": [n["where"] for n in selection["needs"]]}
+            planned.write_record(args.out, [*args.data, args.plan, args.brief or args.request, args.identity, args.approvals,
+                                            args.photos if selection is not None else None],
+                                 ("photo-selection.json",) if selection is not None else ())
         public = {k: v for k, v in result.items() if k not in ("html", "report_input", "ledger", "semantic", "review_sheet")}
         public["approval"] = ("aprobado por el propietario según el archivo de decisiones (no es una firma verificable)"
                               if (result.get("review") or {}).get("approved") else
                               "no aprobado: la aprobación es siempre humana")
         text = json.dumps(public, ensure_ascii=False, indent=2, default=str) + "\n"
         _write(args.out, "acceptance-report.json", text.encode("utf-8"))
+        if args.plan and result["html"]:                # inspección editorial del archivo escrito (quality-report.json)
+            public["editorial_quality"] = _inspect(args.out)
+            text = json.dumps(public, ensure_ascii=False, indent=2, default=str) + "\n"
+            _write(args.out, "acceptance-report.json", text.encode("utf-8"))
         sys.stdout.write(text)
         return {"ready_for_review": 0, "facts_ready": 0, "needs_information": 1}.get(result["status"], 2)
     except (request_brief.BriefError, QuestionError, identity_mod.IdentityError, photo_library.PhotoLibraryError,

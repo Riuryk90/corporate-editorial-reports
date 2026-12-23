@@ -14,8 +14,14 @@ PT = 0.3528
 esc = lambda v: html.escape(str(v), quote=True)
 
 
-def _svg(width, height, body, label):
-    return (f'<svg class="chart" width="{width:.1f}mm" height="{height:.1f}mm" viewBox="0 0 {width:.1f} {height:.1f}" '
+def _data(element: str, text: str) -> str:
+    """Liga la marca con la cifra que se lee junto a ella, para poder comprobar que la geometría le corresponde."""
+    return element.replace("/>", f' data-t="{esc(text)}"/>', 1) if text else element
+
+
+def _svg(width, height, body, label, kind="", **data):
+    extra = "".join(f' data-{k}="{v}"' for k, v in [("chart", kind), *data.items()] if v != "")
+    return (f'<svg class="chart"{extra} width="{width:.1f}mm" height="{height:.1f}mm" viewBox="0 0 {width:.1f} {height:.1f}" '
             f'role="img" aria-label="{esc(label)}">{"".join(body)}</svg>')
 
 
@@ -74,7 +80,7 @@ def _key(x, y, entry, p):
     else:
         mark = (f'<rect x="{x:.2f}" y="{y - 2.6:.2f}" width="4.6" height="2.7" fill="{fill}" stroke="{stroke}" '
                 f'stroke-width="0.3"/>')
-    return mark + _text(x + 6, y, text, 8.5, p["text"])
+    return mark.replace("/>", ' data-key="1"/>') + _text(x + 6, y, text, 8.5, p["text"])
 
 
 def _legend(entries, width, p):
@@ -100,7 +106,13 @@ def _keys(rows, heads, p, shape):
     return out
 
 
-def ranked(rows, width, height, p, heads, label="Ranking", max_step=None):
+def common_scale(groups) -> bool:
+    """¿Pueden compartir escala los gráficos vecinos? Solo si el mayor de uno no aplasta al otro (hasta cinco veces)."""
+    peaks = [max(max(abs(r["value"]), abs(r.get("old") or 0)) for r in rows) for rows in groups]
+    return min(peaks) > 0 and max(peaks) / min(peaks) <= 5
+
+
+def ranked(rows, width, height, p, heads, label="Ranking", max_step=None, peers=()):
     """rows: {label, value, old, text, old_text, change, focus}. Dos barras por fila, desde cero y cada una con su cifra:
     hueca = período inicial, rellena = período final. heads: (inicial, final, cambio)."""
     few = len(rows) <= 4                          # pocas filas: barras y filas más altas en lugar de dejar la página vacía
@@ -110,9 +122,11 @@ def ranked(rows, width, height, p, heads, label="Ranking", max_step=None):
     cramped = step < 8.4                          # menos alto que esto y las dos cifras de una fila se pisan
     compact = step < 10.5
     name_w, change_w = min(52.0, width * 0.27), 24.0
-    value_w = max(len(t) for r in rows for t in (r["text"], r.get("old_text") or "")) * 1.95 + 3
+    # `peers`: filas de los gráficos vecinos en la misma unidad; misma reserva de cifras y misma escala
+    together = list(rows) + [r for group in peers for r in group]
+    value_w = max(len(t) for r in together for t in (r["text"], r.get("old_text") or "")) * 1.95 + 3
     bar_w = max(8.0, width - name_w - change_w - value_w - 6)
-    values = [r["value"] for r in rows] + [r["old"] for r in rows if r.get("old") is not None]
+    values = [r["value"] for r in together] + [r["old"] for r in together if r.get("old") is not None]
     at, zero = _scale(values, bar_w)
     x0 = name_w + 3
     body = legend + [_text(width - 1, 3.6, heads[2], 8.5, p["muted"], "end"),
@@ -135,31 +149,50 @@ def ranked(rows, width, height, p, heads, label="Ranking", max_step=None):
             bar_y = start + k * (thick + gap)
             left, right = sorted((at(value), zero))
             if hollow:
-                body.append(f'<rect x="{x0 + left:.2f}" y="{bar_y + 0.15:.2f}" width="{max(0.0, right - left):.2f}" '
-                            f'height="{thick - 0.3:.2f}" fill="{p["paper"]}" stroke="{p["ink"]}" stroke-width="0.3"/>')
+                body.append(_data(f'<rect x="{x0 + left:.2f}" y="{bar_y + 0.15:.2f}" width="{max(0.0, right - left):.2f}" '
+                                  f'height="{thick - 0.3:.2f}" fill="{p["paper"]}" stroke="{p["ink"]}" stroke-width="0.3"/>',
+                                  text))
                 size = 8.2 if compact else 9.0
             else:
-                body.append(_rect(x0 + left, bar_y, right - left, thick, colour))
+                body.append(_data(_rect(x0 + left, bar_y, right - left, thick, colour), text))
                 size = (9.0 if compact else 11.5) if focus else (8.6 if compact else 10.5)
             body.append(_text(x0 + right + 1.8, bar_y + thick / 2 + size * 0.125, text, size,
                               p["muted"] if hollow else p["ink"], weight=400 if hollow else 700 if focus else 600))
         body.append(_text(width - 1, mid + 1.4, r.get("change") or "", 9.5, p["ink"] if focus else p["muted"], "end",
                           700 if focus else 400))
         body.append(_line(0, y + step, width, y + step, p["soft"], 0.2))
-    out = _svg(width, top + step * len(rows) + 0.5, body, label)
+    out = _svg(width, top + step * len(rows) + 0.5, body, label, "ranked", step=f"{step:.2f}", zero=f"{x0 + zero:.2f}")
     return out.replace("<svg ", '<svg data-cramped="1" ', 1) if cramped else out     # el medidor lo cuenta como «no cabe»
 
 
 # ------------------------------------------------------------------------------------------------ puntos (antes → después)
-def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=None):
+def _columns_width(rows):
+    number_w = max(17.0, max(len(t) for r in rows for t in (r["text"], r["old_text"])) * 2.0 + 3)     # según el texto
+    change_w = max(22.0, max(len(r.get("change") or "") for r in rows) * 1.75 + 3)
+    return number_w, change_w
+
+
+def stacks(rows, width) -> bool:
+    """¿Las cifras dejan tan poca pista que el nombre tiene que ir sobre su fila?"""
+    number_w, change_w = _columns_width(rows)
+    return width - min(52.0, width * 0.27) - 2 * number_w - change_w - 12 < 22.0
+
+
+def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=None, stacked=False):
     """rows: {label, value, old, text, old_text, change, focus}. Las cifras van en dos columnas fijas (inicial, final): junto
     a los puntos se leerían al revés cuando el valor baja. Punto hueco = inicial; flecha y punto lleno = final."""
     legend, legend_h = _legend(_keys(rows, heads, p, "dot"), width, p)
     top = legend_h + 8.0
     step = min(max_step or (30.0 if len(rows) <= 4 else 19.0), (height - top) / max(1, len(rows)))
-    name_w, change_w, number_w = min(52.0, width * 0.27), 27.0, 17.0
+    number_w, change_w = _columns_width(rows)
+    name_w = min(52.0, width * 0.27)
+    # no queda pista: el nombre va sobre su fila (`stacked`: lo pide un gráfico vecino, para que los dos se lean igual)
+    above = stacked or stacks(rows, width)
+    if above:
+        name_w = 0.0
+    cramped = above and step < 11.0 or width - name_w - 2 * number_w - change_w - 12 < 10.0
     old_x, new_x = name_w + number_w, name_w + 2 * number_w                  # bordes derechos de las columnas
-    track = width - new_x - change_w - 12
+    track = max(4.0, width - new_x - change_w - 12)
     values = [r["value"] for r in rows] + [r["old"] for r in rows]
     low, high = min(values), max(values)
     span = (high - low) or max(abs(high), 1.0)
@@ -172,17 +205,22 @@ def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=N
                      _line(0, head_y + 2.6, width, head_y + 2.6, p["rule"], 0.3)]
     for i, r in enumerate(rows):
         y = top + i * step
-        mid = y + step / 2
+        mid = y + step / 2 + (1.8 if above else 0.0)
         focus = r.get("focus")
         colour = p["focus"] if focus else p["other"]
         if focus:
             body.append(_rect(0, y + 0.3, width, step - 0.6, p["wash"]))
-        body += _label(1.5, mid + 1.4, r["label"], name_w - 2, 10.5 if focus else 10, p["text"], 700 if focus else 400)
+        if above:
+            body.append(_text(1.5, y + 4.4, r["label"], 10.5 if focus else 10, p["text"], "start",       # mismo cuerpo
+                              700 if focus else 400))                                              # que al lado
+        else:
+            body += _label(1.5, mid + 1.4, r["label"], name_w - 2, 10.5 if focus else 10, p["text"], 700 if focus else 400)
         a, b = x0 + at(r["old"]), x0 + at(r["value"])
         body.append(_line(x0 - 4, mid, x0 + track + 4, mid, p["soft"], 0.2, "0.6 1"))
         body.append(_line(a, mid, b, mid, colour, 2.2 if focus else 1.6))
-        body.append(f'<circle cx="{a:.2f}" cy="{mid:.2f}" r="1.7" fill="{p["paper"]}" stroke="{p["ink"]}" stroke-width="0.5"/>')
-        body.append(f'<circle cx="{b:.2f}" cy="{mid:.2f}" r="{2.4 if focus else 2}" fill="{colour}"/>')
+        body.append(_data(f'<circle cx="{a:.2f}" cy="{mid:.2f}" r="1.7" fill="{p["paper"]}" stroke="{p["ink"]}" '
+                          f'stroke-width="0.5"/>', r["old_text"]))
+        body.append(_data(f'<circle cx="{b:.2f}" cy="{mid:.2f}" r="{2.4 if focus else 2}" fill="{colour}"/>', r["text"]))
         if abs(b - a) > 6.5:                                         # flecha hacia el valor final
             way = 1 if b > a else -1
             tip = b - way * (2.6 if focus else 2.2)
@@ -192,7 +230,9 @@ def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=N
         body.append(_text(new_x, mid + 1.4, r["text"], 10.5, p["ink"], "end", 700))
         body.append(_text(width - 1, mid + 1.4, r.get("change") or "", 9.5, p["muted"], "end"))
         body.append(_line(0, y + step, width, y + step, p["soft"], 0.2))
-    return _svg(width, top + step * len(rows) + 0.5, body, label)
+    out = _svg(width, top + step * len(rows) + 0.5, body, label, "dumbbell", step=f"{step:.2f}",
+               mode="above" if above else "beside")
+    return out.replace("<svg ", '<svg data-cramped="1" ', 1) if cramped else out
 
 
 # ------------------------------------------------------------------------------------------------ columnas
@@ -209,11 +249,11 @@ def columns(points, width, height, p, label="Comparación entre períodos", valu
         x = slot * i + (slot - bar) / 2
         y = base - at(q["value"])
         last = i == len(points) - 1
-        body.append(_rect(x, min(y, y_zero), bar, abs(y_zero - y), p["focus"] if last else p["other"]))
+        body.append(_data(_rect(x, min(y, y_zero), bar, abs(y_zero - y), p["focus"] if last else p["other"]), q["text"]))
         size = value_pt if last else max(9.0, value_pt * 0.72)
         body.append(_text(x + bar / 2, min(y, y_zero) - 2.2, q["text"], size, p["ink"], "middle", 700 if last else 400, "serif"))
         body.append(_text(x + bar / 2, height - 1.8, q["period"], 10, p["muted"], "middle", 700 if last else 400))
-    return _svg(width, height, body, label)
+    return _svg(width, height, body, label, "columns")
 
 
 def diverging(rows, width, height, p, label="Cambios", max_step=None, highlight=0):
@@ -242,14 +282,15 @@ def diverging(rows, width, height, p, label="Cambios", max_step=None, highlight=
         length = abs(r["value"]) * scale
         x = zero if r["value"] >= 0 else zero - length
         strong = r.get("focus", i == highlight)
-        body.append(_rect(x, mid - min(3.6, step * 0.3), length, min(7.2, step * 0.6), p["focus"] if strong else p["other"]))
+        body.append(_data(_rect(x, mid - min(3.6, step * 0.3), length, min(7.2, step * 0.6),
+                                p["focus"] if strong else p["other"]), r["text"]))
         if r["value"] >= 0:
             body.append(_text(zero + length + 2, mid + 1.6, r["text"], 11, p["ink"], "start", 700 if strong else 600))
         else:
             body.append(_text(zero - length - 2, mid + 1.6, r["text"], 11, p["ink"], "end", 700 if strong else 600))
         body.append(_line(0, y + step, width, y + step, p["soft"], 0.2))
     body.append(_line(zero, 0, zero, step * len(rows), p["ink"], 0.4))
-    return _svg(width, step * len(rows) + 0.5, body, label)
+    return _svg(width, step * len(rows) + 0.5, body, label, "diverging", step=f"{step:.2f}", zero=f"{zero:.2f}")
 
 
 # ------------------------------------------------------------------------------------------------ puente de contribución
@@ -274,14 +315,14 @@ def bridge(start, steps, end, width, height, p, label="Contribución al cambio")
         total = i in (0, len(items) - 1)
         colour = p["ink"] if total else p["parts"][1] if item["value"] >= 0 else p["neg"]
         y1, y2 = sorted((y_of(a), y_of(b)))
-        body.append(_rect(x, y1, bar, max(0.6, y2 - y1), colour))
+        body.append(_data(_rect(x, y1, bar, max(0.6, y2 - y1), colour), item["text"]))
         body.append(_text(x + bar / 2, y1 - 2, item["text"], 11.5 if total else 10.5, p["ink"], "middle", 700))
         for j, part in enumerate(wrap(item["label"], slot - 2, 9, 3)):
             body.append(_text(x + bar / 2, base + 4.2 + j * 3.6, part, 9, p["muted"] if not total else p["text"], "middle"))
         if i < len(items) - 1:
             join = y_of(b if i else start["value"])
             body.append(_line(x + bar, join, x + slot, join, p["muted"], 0.2, "0.8 0.8"))
-    return _svg(width, height, body, label)
+    return _svg(width, height, body, label, "bridge")
 
 
 # ------------------------------------------------------------------------------------------------ pendientes entre dos períodos
@@ -320,17 +361,31 @@ def slope(rows, width, height, p, heads, label="Pendiente entre períodos"):
         focus = r.get("focus")
         colour = p["focus"] if focus else p["other"]
         body.append(_line(x0, y_of(r["old"]), x1, y_of(r["value"]), colour, 1.3 if focus else 0.55))
-        for x, y in ((x0, y_of(r["old"])), (x1, y_of(r["value"]))):
-            body.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{1.8 if focus else 1.2}" fill="{colour}"/>')
+        for x, y, shown in ((x0, y_of(r["old"]), r["old_text"]), (x1, y_of(r["value"]), r["text"])):
+            body.append(_data(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{1.8 if focus else 1.2}" fill="{colour}"/>', shown))
         weight = 700 if focus else 400
         ink = p["ink"] if focus else p["text"]
         body.append(_text(x0 - old_w - 3, yl + 1.3, r["label"], 9, ink, "end", weight))
         body.append(_text(x0 - 3, yl + 1.3, r["old_text"], 9.5, p["muted"], "end", weight))
         body.append(_text(x1 + 3, yr + 1.3, r["text"], 10.5 if focus else 9.5, ink, "start", 700 if focus else 600))
-    return _svg(width, height, body, label)
+    return _svg(width, height, body, label, "slope")
 
 
 # ------------------------------------------------------------------------------------------------ composición de un total
+def _luminance(colour: str) -> float:
+    parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _readable(back: str, ink: str) -> str:
+    """Blanco o tinta de la identidad; negro solo si ninguno llega a 4,5:1 sobre ese fondo."""
+    base = _luminance(back) + 0.05
+    white, dark = 1.05 / base, base / (_luminance(ink) + 0.05)
+    best, colour = max((white, "#ffffff"), (dark, ink))
+    return colour if best >= 4.5 else "#000000"
+
+
 def share(periods, width, height, p, label="Composición"):
     """periods: {period, parts: [{label, value, text, share_text}]}. Barras al 100 %: partes declaradas que suman el total."""
     names = [q["label"] for q in periods[0]["parts"]]
@@ -345,18 +400,18 @@ def share(periods, width, height, p, label="Composición"):
         x, y = 0.0, y + 6
         for i, q in enumerate(block["parts"]):
             w = q["value"] / total * width
-            body.append(_rect(x, y, max(0.0, w - 0.6), bar_h, colours[i % len(colours)]))
+            body.append(_data(_rect(x, y, max(0.0, w - 0.6), bar_h, colours[i % len(colours)]), q["share_text"]))
             if w > 17:
                 body.append(_text(x + 2.2, y + bar_h / 2 + 1.5, q["share_text"], 10.5,
-                                  "#ffffff" if i % len(colours) in (0, 1, 4) else p["ink"], "start", 700))
+                                  _readable(colours[i % len(colours)], p["ink"]), "start", 700))
             x += w
         y += bar_h + 3
     y += 2
     for i, name in enumerate(names):
-        body.append(_rect(0, y, 3.4, 3.4, colours[i % len(colours)]))
+        body.append(_rect(0, y, 3.4, 3.4, colours[i % len(colours)]).replace("/>", ' data-key="1"/>'))
         body.append(_text(5.5, y + 3, name, 9.5, p["text"]))
         for j, block in enumerate(periods):
             body.append(_text(width - (len(periods) - 1 - j) * 34, y + 3, block["parts"][i]["text"], 9.5,
                               p["ink"] if j else p["muted"], "end", 700 if j else 400))
         y += 6.2
-    return _svg(width, y + 1, body, label)
+    return _svg(width, y + 1, body, label, "share")

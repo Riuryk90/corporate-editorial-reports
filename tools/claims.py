@@ -11,12 +11,13 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
+import number_policy
 import pageplan
 
 OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "gap", "rank", "extreme", "largest_change",
-              "share", "count", "cause")
+              "share", "count", "ratio", "cause")
 _KEYS = {"id", "op", "indicator", "entity", "period", "subject", "reference", "metric", "expect", "end", "scope", "direction",
-         "part", "total", "of", "what"}
+         "part", "total", "of", "what", "per"}
 _ID = re.compile(r"A\d{1,3}")
 _THRESHOLDS = {"most": Decimal("0.5"), "nearly_all": Decimal("0.8"), "all": Decimal("0.99")}
 _CONNECTORS = re.compile(r"(?i)\b(y|e|mientras( que)?|en cambio|adem[aá]s|pero)\b|[\s,;:.\u2014-]+")
@@ -471,6 +472,120 @@ def _extreme_change(c, spec, out, name, end):
     out["text"] = (f"{_join(who)} {verb} {words} de {c.name(name)} entre {c.old} y {c.new} "
                    f"({_moved(c, name, rows[who[0]])})")
     _expect(codes, spec, None, out, exact=True)
+
+
+# ---- cocientes entre indicadores (CER-QUALITY-01) ---------------------------------------------------------------------
+_MAGNITUDE = {"miles": 1000, "millones": 1000000}                  # palabras sin ambigüedad; otras unidades no se convierten
+_MONEY = re.compile(r"(?i)^[A-Z]{0,3}(USD|EUR|CLP|\$|€)$")
+_TIME = {"horas", "días", "dias", "minutos", "segundos", "meses", "años"}
+
+
+def unit_kind(unit: str) -> str:
+    """rate (no se divide), time (no se divide), money o count."""
+    low = (unit or "").strip().casefold()
+    if low in ("%", "pp", "veces", "índice", "indice", "puntos"):
+        return "rate"
+    return "time" if low in _TIME else "money" if _MONEY.match(low) else "count"
+
+
+def ratio_kind(unit: str, per_unit: str):
+    """«proporcion» (dinero/dinero misma unidad), «por_unidad» (cuenta/cuenta o dinero/cuenta) o None si no se puede."""
+    a, b = unit_kind(unit), unit_kind(per_unit)
+    if a == b == "money":
+        return "proporcion" if unit == per_unit else None
+    return "por_unidad" if b == "count" and a in ("money", "count") else None
+
+
+def _places(*values) -> int:
+    """Decimales para que la cifra menor conserve unas tres cifras significativas."""
+    low = min(abs(v) for v in values if v) if any(values) else Decimal(1)
+    return 0 if low >= 100 else 1 if low >= 10 else 2 if low >= 1 else 3
+
+
+def _ratio(c, spec, out):
+    """Cociente entre dos indicadores de la misma entidad y período. Solo aritmética: no atribuye el numerador a nada."""
+    name, per = c.indicator(spec.get("indicator")), c.indicator(spec.get("per"))
+    if name == per:
+        raise SpecError("`indicator` y `per` deben ser distintos")
+    entity = c.entity(spec.get("entity"))
+    top, base = c.row(name, entity), c.row(per, entity)
+    unit, per_unit = top["new"]["unit"], base["new"]["unit"]
+    kind = ratio_kind(unit, per_unit)
+    if kind is None or top["old"]["unit"] != unit or base["old"]["unit"] != per_unit:
+        raise Insufficient(f"{name} ({unit}) y {per} ({per_unit}) no tienen unidades que se puedan dividir con sentido")
+    if base["old"]["value"] <= 0 or base["new"]["value"] <= 0:
+        raise Insufficient(f"{per} vale cero o es negativo: el cociente no se puede leer")
+    money = unit_kind(unit) == "money"
+    low, per_low = unit.strip().casefold(), per_unit.strip().casefold()
+    values = []
+    for side in ("old", "new"):
+        value = top[side]["value"] / base[side]["value"]
+        if kind == "proporcion":
+            value *= 100
+        elif not money:
+            value *= Decimal(_MAGNITUDE.get(low, 1)) / Decimal(_MAGNITUDE.get(per_low, 1))
+        values.append(value)
+    old, new = values
+    places = 1 if kind == "proporcion" else _places(old, new)
+    step = Decimal(1).scaleb(-places)
+    shown = [number_policy.present_number(format(v.quantize(step), "f"), places) for v in (old, new)]
+    if kind == "proporcion":
+        shown = [number_policy.join_unit(s, "%") for s in shown]
+        label = f"{c.name(name)}{c.who(entity)} como proporción de {c.name(per)}"
+    else:
+        if money:
+            shown = [number_policy.join_unit(s, unit) for s in shown]
+            scale = {"miles": "cada mil", "millones": "cada millón de"}.get(per_low, "unidad de")
+        else:
+            scale = {"miles": "cada mil", "millones": "cada millón de"}.get(per_low, "unidad de") \
+                if _MAGNITUDE.get(low, 1) == 1 else "unidad de"
+            if scale != "unidad de":
+                shown = [number_policy.present_number(format((v * _MAGNITUDE[per_low]).quantize(Decimal("0.1")), "f"), 1)
+                         for v in values]
+        label = f"{c.name(name)}{c.who(entity)} por {scale} {c.name(per)}"
+    for text in shown:
+        c.fig._keep(text)
+    difference = new.quantize(step) - old.quantize(step)
+    direction = "up" if difference > 0 else "down" if difference < 0 else "same"
+    if kind == "proporcion":
+        moved = c.fig._keep(c.fig.delta(difference, name, "%"))
+    else:
+        moved = c.pct((new - old) / old * 100) if old else ""
+    out.update(kind="computed", indicator=name, entity=entity, comparators=[per], unit=unit, operation="cociente",
+               result=direction, data=[top["ids"]["old"], top["ids"]["new"], base["ids"]["old"], base["ids"]["new"]],
+               derivations=top["trace"] + base["trace"])
+    out["text"] = (f"{label}, sin cambio: {shown[1]}" if direction == "same" else
+                   f"{label}: de {shown[0]} a {shown[1]}" + (f" ({moved})" if moved else ""))
+    if money and kind == "por_unidad":
+        out["text"] += " (cociente entre ambas cifras; no atribuye ese monto a cada unidad)"
+    # Lo que la aritmética no puede saber: se entrega a quien revisa, no se da por resuelto.
+    caveats = ["definición, alcance y población de ambas cifras no declarados en los datos",
+               "confirme que numerador y denominador son del mismo tipo (flujo del período o saldo)" if kind == "proporcion"
+               else "no consta si el denominador es el saldo de cierre o un promedio del período"]
+    if base["old"]["value"] == base["new"]["value"]:
+        caveats.append("el denominador no cambió: la variación del cociente solo repite la del numerador")
+    out["caveats"] = caveats
+    _expect(direction, spec, ("up", "down", "same"), out)
+
+
+def ratio_candidates(table: dict, indicators: dict, limit: int = 40) -> list:
+    """Parejas cuyas unidades admiten un cociente. Que sirva para algo lo decide quien redacta."""
+    units = {name: next(iter(rows.values()))["new"]["unit"] for name, rows in table.items() if rows}
+    codes = {name: code for code, name in indicators.items()}
+    out = []
+    for top, unit in units.items():
+        for per, per_unit in units.items():
+            kind = ratio_kind(unit, per_unit)
+            if top == per or kind is None or top not in codes or per not in codes:
+                continue
+            if kind == "proporcion" and unit_kind(unit) == "money" and "total" not in per.casefold():
+                continue                                    # una proporción se lee contra un total
+            if kind == "por_unidad" and unit_kind(unit) == "count" and unit_kind(per_unit) == "count" \
+                    and any(x["indicator"] == codes[per] and x["per"] == codes[top] for x in out):
+                continue                                    # el inverso ya está ofrecido
+            out.append({"indicator": codes[top], "per": codes[per], "lectura": f"{top} / {per}", "tipo": kind})
+    out.sort(key=lambda x: (x["tipo"] != "proporcion", x["indicator"], x["per"]))
+    return out[:limit]
 
 
 def _cause(c, spec, out):

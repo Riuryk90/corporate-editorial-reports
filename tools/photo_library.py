@@ -27,9 +27,11 @@ import txt_intake  # noqa: E402
 
 try:
     import PIL.Image as PILImage
+    import PIL.ImageFilter as PILImageFilter
     import PIL.ImageOps as PILImageOps
-except ImportError:                      # opcional: sin Pillow no se reducen imágenes
-    PILImage = PILImageOps = None
+    import PIL.ImageStat as PILImageStat
+except ImportError:                      # opcional: sin Pillow no se reducen ni se miden imágenes
+    PILImage = PILImageFilter = PILImageOps = PILImageStat = None
 
 MAX_PHOTO_BYTES, MAX_SOURCE_BYTES, MAX_PHOTOS_TOTAL = 6 * 1024 * 1024, 60 * 1024 * 1024, 40 * 1024 * 1024
 AVOID_TAGS = {"oficina", "traje", "corporativa generica", "generica"}
@@ -86,6 +88,19 @@ def scan(folder: str) -> dict:
     return {"version": "0.1", "photos": photos}
 
 
+def _annotations(item: dict) -> dict:
+    """Anotaciones de dirección artística (opcionales; ver art_direction.py). Lo mal formado se ignora."""
+    words = lambda key: [txt_intake.plain(x) for x in item.get(key) or [] if isinstance(x, str)]
+    box = item.get("subject_box")
+    ok = isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) for v in box) \
+        and 0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1
+    measured = item.get("metrics")
+    return {"subjects": words("subjects"), "functions": words("functions"), "cliches": words("cliches"),
+            "authenticity": item.get("authenticity"), "subject_box": box if ok else None,
+            "metrics": measured if isinstance(measured, dict) and "dhash" in measured else None,
+            "sha256": item.get("sha256"), "annotated_by": item.get("annotated_by"), "title": item.get("title")}
+
+
 def load(path: str | None) -> tuple:
     """(catálogo utilizable, hallazgos). El manifiesto es el de `scan` anotado, o uno mínimo {id, file, concepts}."""
     if path is None:
@@ -127,6 +142,7 @@ def load(path: str | None) -> tuple:
                        "category": item.get("category") or "conceptual", "theme": item.get("theme"),
                        "people": item.get("people"), "tone": item.get("tone"), "crop": item.get("crop"),
                        "focal": (min(1, max(0, float(focal[0]))), min(1, max(0, float(focal[1])))),
+                       **_annotations(item),
                        "distribution": item.get("distribution") is True, "license": item.get("license") or "unknown"})
     return photos, findings
 
@@ -183,9 +199,9 @@ def pick(photos: list, concepts, used: set, avoid: bool, slot: str | None = None
     return best
 
 
-def data_uri(photo: dict, slot: str, cache: dict) -> str:
-    """Derivado en memoria para el hueco: recortado al punto focal, reducido a 150-ppp aprox. y sin metadatos."""
-    key = (photo["id"], slot)
+def data_uri(photo: dict, slot: str, cache: dict, ppi: int = TARGET_PPI) -> str:
+    """Derivado en memoria para el hueco: recortado al punto focal, reducido a `ppi` aprox. (nunca ampliado) y sin metadatos."""
+    key = (photo["id"], slot, ppi)
     if key in cache:
         return cache[key]
     with open(photo["path"], "rb") as fh:
@@ -200,7 +216,7 @@ def data_uri(photo: dict, slot: str, cache: dict) -> str:
         left = min(w - cw, max(0, round(photo["focal"][0] * w - cw / 2)))
         top = min(h - ch, max(0, round(photo["focal"][1] * h - ch / 2)))
         image = image.crop((left, top, left + cw, top + ch))
-        target = round(width / 25.4 * TARGET_PPI)
+        target = round(width / 25.4 * ppi)
         if image.width > target:
             image = image.resize((target, round(target / ratio)), PILImage.LANCZOS)
         buffer = io.BytesIO()

@@ -14,6 +14,7 @@ import re
 import unicodedata
 from decimal import Decimal
 
+import art_direction
 import claims
 import compose
 import facts as facts_mod
@@ -143,9 +144,32 @@ def draft(ctx: dict, ready: dict) -> dict:
 
 def photo_list(photos: list) -> list:
     return [{"id": p["id"], "conceptos": p["concepts"], "tema": p["theme"], "personas": p["people"], "tono": p["tone"],
+             "se_ve": p["subjects"], "funciones": p["functions"], "autenticidad": p["authenticity"], "cliches": p["cliches"],
              "etiquetas": sorted(p["tags"]),
              "sirve_como": [name for name, slot in compose.SLOT_OF.items() if not photo_library.unfit(p, slot)]
              + [k for k in ("cover", "back") if not photo_library.unfit(p, k)]} for p in photos]
+
+
+ART_HELP = {
+    "uso": "opcional. Con `art_direction` en el plan, el motor elige las fotos; `photo.id` deja de ser obligatorio. Sin "
+           "candidata que pase las reglas, la página va sin fotografía.",
+    "plan": "\"art_direction\": {sector, audience, objective, subjects: [lo que se puede ver en el mundo del informe], output: "
+            "pantalla|impresion, cover: {function, subjects?, concepts}, back: {function, concepts}}",
+    "pagina": "\"photo\": {placement, why, function: identidad|humana|operacion|estrategica, subjects: [lo que debería verse], "
+              "concepts: [idea que puede evocar], optional}",
+    "criterio": "`subjects` = relación directa; `art_direction.subjects` = sectorial; `concepts` = metáfora. No invente "
+                "relaciones para que entre una foto.",
+}
+
+
+def _selection(log: dict, placements: list, photos: list) -> dict:
+    """Marca qué asignaciones llegaron al documento (la medición puede retirar una foto que no cabe)."""
+    used = {p["photo"] for p in placements}
+    for item in log["assigned"].values():
+        item["placed"] = item["photo"] in used
+        if not item["placed"]:
+            item["not_placed"] = "la composición medida prescindió de ella"
+    return log
 
 
 # ------------------------------------------------------------------------------------------------ afirmaciones calculadas
@@ -163,6 +187,8 @@ CLAIM_HELP = {
     "largest_change": "scope (all | I-total | [I..]), metric? (pct|abs), direction? (up|down|any), expect? (códigos I..)",
     "share": "total, part (I.. o lista), of? (change|level), expect? (most|nearly_all|all)",
     "count": "what (up|down|same|improved|worsened|lead|rank_up|rank_down), period? (solo lead), expect? (número)",
+    "ratio": "indicator, per (I..), entity?, expect? (up|down|same) — indicador derivado: clientes por equipo, costo por mil "
+             "clientes, proporción sobre un total. Ver `cocientes_posibles`; use solo los que respondan una pregunta",
     "cause": "siempre insuficiente: las causas van como `hypothesis`",
     "basis": "obligatorio en todo titular, entradilla, nota o frase que no sean solo afirmaciones: liste las afirmaciones "
              "verificadas de las que parte (en frases también vale `evidence`)",
@@ -189,7 +215,8 @@ def evaluate_claims(plan_doc, ctx: dict, facts: dict) -> tuple:
         ident, status = item["id"], item["status"]
         facts[ident] = {"text": item["text"] or "(sin sustento)", "kind": item["kind"], "label": "afirmación calculada",
                         "indicator": item["indicator"], "entity": item["entity"], "sign": None, "data": item["data"],
-                        "derivations": sorted(set(item["derivations"])), "claim": True, "status": status}
+                        "derivations": sorted(set(item["derivations"])), "claim": True, "status": status,
+                        "ratio": item["operation"] == "cociente" and status == "verified"}
         if status == "verified":
             continue
         used = f"{{{ident}}}" in body or f'"{ident}"' in body
@@ -567,10 +594,10 @@ def _sha(path: str) -> str:
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-def write_record(out_dir: str, inputs: list) -> None:
+def write_record(out_dir: str, inputs: list, extra: tuple = ()) -> None:
     """build.json: huellas de entradas y salidas de esta construcción."""
     record = {"inputs": {os.path.basename(p): _sha(p) for p in inputs if p},
-              "outputs": {n: _sha(os.path.join(out_dir, n)) for n in ("report.html", "report.pdf", "report-input.json")
+              "outputs": {n: _sha(os.path.join(out_dir, n)) for n in ("report.html", "report.pdf", "report-input.json", *extra)
                           if os.path.isfile(os.path.join(out_dir, n))}}
     with open(os.path.join(out_dir, "build.json"), "w", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(record, ensure_ascii=False, indent=1) + "\n")
@@ -634,11 +661,22 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     identity = identity_mod.load_identity(identity_path) if identity_path else None
     photos, photo_findings = photo_library.load(photos_path)
     result["findings"] += photo_findings
+    split = bool(plan["summary"] and plan["summary"]["layout"] == "own_page" and brief["executive_index"])
+    directed, selection, ppi = plan["art_direction"], None, photo_library.TARGET_PPI
+    if directed is not None:
+        absent = {where for where, key in (("cover", "cover"), ("back", "back_cover"), ("index", "executive_index"))
+                  if not brief[key]}
+        if not split or brief.get("photography") == "institucional":
+            absent.add("summary")
+        selection = art_direction.select(plan, directed, photos, brief.get("photography"), bool(brief["avoid_imagery"]),
+                                         absent)
+        art_direction.apply(plan, selection, photos)
+        result["findings"] += selection["warnings"]
+        ppi = art_direction.OUTPUT_PPI[directed.get("output", "pantalla")]
     base = (brief, intake, ctx["meta"], [], identity, photos, fig, table, ready["gaps"], {})
     notices = []
     if plan["transcription_confirmed"]:
         notices.append("La transcripción desde los archivos originales fue confirmada por el usuario.")
-    split = bool(plan["summary"] and plan["summary"]["layout"] == "own_page" and brief["executive_index"])
     boxes, fitted = {}, {}
     marks = review_mod.marks(items)
     approved = review_mod.editorial_state(items, True)["approved"]
@@ -647,7 +685,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
 
     def composer(measured_figures):
         renderer = compose.Composer(base, plan, facts, ready["pair_gaps"], boxes, split)
-        renderer.fitted, renderer.measured_figures = fitted, measured_figures
+        renderer.fitted, renderer.measured_figures, renderer.ppi = fitted, measured_figures, ppi
         renderer.marks, renderer.approved, renderer.index_level = marks, approved, index_level
         renderer.draft_label = "" if approved else "Borrador"
         return renderer
@@ -705,6 +743,8 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     errors = renderer.problems
     result["findings"] += errors
     checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings, items)
+    if selection is not None:
+        result["photo_selection"] = _selection(selection, placements, photos)
     if approved and (errors or any(c["result"] == "FAIL" for c in checks) or measured is None or measured["tight"]):
         approved = False                    # sin validación técnica no hay versión aprobada
         renderer, doc, placements, total = render()
@@ -712,6 +752,13 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     if errors:
         checks.append({"id": "PLAN-RENDER", "result": "FAIL", "detail": "; ".join(e["message"] for e in errors)})
         result["plan_errors"] = [e["message"] for e in errors]
+    if selection is not None:
+        placed = sum(i["placed"] for i in selection["assigned"].values())
+        checks.append({"id": "ART-SELECTION", "result": "WARN" if selection["warnings"] else "PASS",
+                       "detail": f"{placed} fotografías colocadas, {len(selection['needs'])} hueco(s) sin candidata adecuada"
+                                 + (f", {len(selection['warnings'])} foto(s) fijada(s) que no pasarían la selección"
+                                    if selection["warnings"] else "")
+                                 + "; la pertinencia es la declarada en el catálogo y la juzga una persona"})
     failed = [c for c in checks if c["result"] == "FAIL"]
     result["expected"] = expectations(ctx, plan, facts, approved)
     result["assertions"] = assertions(plan, facts)
@@ -747,10 +794,12 @@ def sheet(ctx: dict, photos_path) -> None:
         return
     catalogue = facts_mod.sheet(ctx["intake"], ctx["table"], ready["facts"])
     catalogue["como_afirmar"] = CLAIM_HELP
+    catalogue["cocientes_posibles"] = claims.ratio_candidates(ctx["table"], facts_mod.indicator_ids(ctx["intake"], ctx["table"]))
     if photos_path:
         photos, findings = photo_library.load(photos_path)
         result["findings"] += findings
         catalogue["fotos"] = photo_list(photos)
+        catalogue["direccion_artistica"] = ART_HELP
     result["facts_sheet"] = json.loads(json.dumps(catalogue, ensure_ascii=False, default=str))
     result["plan_draft"] = draft(ctx, ready)
     result["status"] = "facts_ready"

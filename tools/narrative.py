@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 
+import art_direction
 import claims
 import claims_check
 from txt_intake import plain
@@ -329,11 +330,40 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
              "en `basis` las afirmaciones calculadas en que se apoyan")
         return None, checker.findings
     unknown = set(plan) - {"version", "title", "summary", "pages", "claims", "cover", "back", "transcription_confirmed",
-                           "coverage", "_notas", "_preguntas_del_usuario"}
+                           "art_direction", "coverage", "_notas", "_preguntas_del_usuario"}
     if unknown:
         note("PLAN-KEY", "plan", f"claves no reconocidas: {', '.join(sorted(unknown))}")
     out = {"title": plan.get("title"), "cover": plan.get("cover") or {}, "back": plan.get("back") or {},
            "transcription_confirmed": plan.get("transcription_confirmed") is True, "summary": None, "pages": []}
+    directed = plan.get("art_direction")
+    if directed is not None:
+        wrong = art_direction.check_spec(directed)
+        if wrong:
+            note("PLAN-ART", "dirección artística", wrong)
+            directed = None
+    out["art_direction"] = directed
+
+    def artistic(photo, where):
+        """Claves de dirección artística de un hueco de foto; solo cuentan si el plan trae `art_direction`."""
+        if directed is None:
+            return {}
+        extra = {}
+        if photo.get("function") is not None:
+            if photo["function"] in art_direction.FUNCTIONS:
+                extra["function"] = photo["function"]
+            else:
+                note("PLAN-PHOTO", where, f"`photo.function` debe ser una de: {', '.join(art_direction.FUNCTIONS)}")
+        for key in ("subjects", "concepts"):
+            value = photo.get(key) or []
+            if not isinstance(value, list) or any(not isinstance(x, str) for x in value):
+                note("PLAN-PHOTO", where, f"`photo.{key}` debe ser una lista de palabras")
+                value = []
+            extra[key] = value
+        return extra
+
+    def named(photo):
+        """`id` es obligatorio salvo que la dirección artística pueda elegir."""
+        return isinstance(photo.get("id"), str) or (directed is not None and photo.get("id") is None)
     if out["title"] is not None:
         checker.text("título", out["title"], "title")
     summary = plan.get("summary")
@@ -359,13 +389,14 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         if layout not in ("with_index", "own_page"):
             note("PLAN-SUMMARY", "resumen", "`layout` debe ser with_index u own_page")
         photo = summary.get("photo")
-        if photo is not None and (not isinstance(photo, dict) or not isinstance(photo.get("id"), str)
+        if photo is not None and (not isinstance(photo, dict) or not named(photo)
                                   or not str(photo.get("why") or "").strip() or layout != "own_page"):
             note("PLAN-PHOTO", "resumen", "`summary.photo` necesita `id` y `why`, y el resumen en página propia")
             photo = None
         out["summary"] = {"headline": summary.get("headline") or "", "statements": statements[:MAX_STATEMENTS], "basis": basis,
                           "cited": cited + [f["fact"] for f in figures], "figures": figures, "layout": layout,
-                          "photo": {"id": photo["id"], "why": str(photo["why"])} if photo else None}
+                          "photo": {"id": photo.get("id"), "why": str(photo["why"]), **artistic(photo, "resumen")}
+                          if photo else None}
     for side, styles in (("cover", COVERS), ("back", BACKS)):
         spec = out[side]
         keys = {"style", "photo", "kicker"} if side == "cover" else {"style", "photo"}
@@ -447,7 +478,7 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
                               if (s := checker.statement(f"{where}, frase {n}", item))]
         photo = raw.get("photo")
         if photo is not None:
-            if not isinstance(photo, dict) or not isinstance(photo.get("id"), str) or photo.get("placement") not in PLACEMENTS:
+            if not isinstance(photo, dict) or not named(photo) or photo.get("placement") not in PLACEMENTS:
                 note("PLAN-PHOTO", where, f"`photo` necesita `id` y `placement` ({', '.join(PLACEMENTS)})")
             else:
                 if not str(photo.get("why") or "").strip():
@@ -456,8 +487,8 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
                 if not isinstance(concepts, list) or any(not isinstance(c, str) for c in concepts):
                     note("PLAN-PHOTO", where, "`photo.concepts` debe ser una lista de palabras")
                     concepts = []
-                page["photo"] = {"id": photo["id"], "placement": photo["placement"], "why": str(photo.get("why") or ""),
-                                 "concepts": concepts, "optional": photo.get("optional") is True}
+                page["photo"] = {"id": photo.get("id"), "placement": photo["placement"], "why": str(photo.get("why") or ""),
+                                 "concepts": concepts, "optional": photo.get("optional") is True, **artistic(photo, where)}
         if role not in ("conclusions", "method") and not (page["figures"] or page["exhibits"]):
             note("PAGE-NO-EVIDENCE", where, "una página de análisis necesita una cifra o una exhibición")
         basis = checker.premises(where, raw.get("basis"), page["headline"])

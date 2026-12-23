@@ -24,6 +24,8 @@ def relevance(spec: dict | None, photo: dict | None) -> int:
     """Conceptos que la página declara y la fotografía tiene catalogados (0 = relación no demostrada)."""
     if not spec or not photo:
         return 0
+    if "found" in spec:                      # la dirección artística ya estableció la relación (ver art_direction.apply)
+        return spec["found"]
     have = {plain(c) for c in photo.get("concepts") or []} | {plain(photo.get("theme") or "")}
     return len({plain(c) for c in spec.get("concepts") or []} & (have - {""}))
 
@@ -63,7 +65,8 @@ def candidates(page: dict, preference=None) -> list:
     out = [{"composition": c, "scale": s, "photo": p} for c in names for s in scales for p in photos
            if not (c == "register" and p and False in photos and preference != "visual")]   # junto a sus premisas estorba
     if preference in ("premium", "visual") and True in photos and False in photos:
-        others = [x for x in ("side-right", "band") if x != page["photo"]["placement"]]     # otro encuadre puede caber
+        others = [x for x in ("side-right", "band") if x != page["photo"]["placement"]     # otro encuadre puede caber
+                  and x in page["photo"].get("fits", (x,))]                    # y la imagen tiene que servir también ahí
         out += [dict(c, placement=x) for x in others for c in list(out) if c["photo"] and "placement" not in c]
     return out
 

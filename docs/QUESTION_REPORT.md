@@ -128,6 +128,50 @@ Se elige por concepto, formato del hueco y resolución, sin repetir; `menores` n
 si la solicitud lo pide. La preferencia `institucional`, `premium` («mayoría de las páginas») o `visual` («en todas las
 páginas») cambia cuánto se intenta colocar fotografía; nunca es una cuota ni desplaza gráficos o tablas. Con Pillow (opcional) se recorta al punto focal y se reduce; en todo caso sin metadatos. Una fotografía no es evidencia. Sin `distribution: true` el informe es de uso privado.
 
+### Dirección artística (CER-MACRO-09, **[EXPERIMENTAL]**)
+
+Si el plan trae `art_direction`, `tools/art_direction.py` elige las fotos y `photo.id` deja de ser obligatorio. Sin ese
+bloque, el comportamiento no cambia. No lee ni escribe texto ni cifras: cambiar de fotografía no altera las huellas de
+revisión.
+
+```json
+"art_direction": {"sector": "…", "audience": "…", "objective": "…", "subjects": ["ciudad"], "output": "pantalla",
+                  "cover": {"function": "identidad", "concepts": ["vision"]},
+                  "back": {"function": "estrategica", "concepts": ["horizonte"]}}
+"photo": {"placement": "side-right", "why": "…", "function": "operacion", "subjects": ["cajeros"],
+          "concepts": ["precision"], "optional": true}
+```
+
+- **Relación con la página:** directa (`photo.subjects`), sectorial (`art_direction.subjects`; en una página interior solo si
+  además comparte una idea) o metáfora (`concepts`). Sin relación, se descarta.
+- **Puertas:** menores, exclusiones de la solicitud, recorte admitido, ≥ 150 ppp sin ampliar, sujeto conservado, sin
+  repetidas ni casi duplicadas, y cliché solo con relación directa. Sin candidata, la página va sin foto y no se dibuja
+  ningún motivo de relleno.
+- **Catálogo:** `subjects`, `concepts`, `functions`, `authenticity`, `cliches`, `subject_box`, `people`, `tags`. Los anota
+  quien mira cada imagen; el motor no comprueba que sean ciertos. `tools/art_direction.py measure` añade nitidez, color y
+  huella de duplicados (requiere Pillow).
+- **Salida:** `photo-selection.json` (asignadas, descartadas con motivo, huecos sin candidata, licencia declarada).
+- Los umbrales son hipótesis de partida. No busca, descarga ni genera imágenes.
+
+### Inspección editorial e indicadores derivados (CER-QUALITY-01, **[EXPERIMENTAL]**)
+
+- `tools/quality.py` inspecciona el informe escrito y deja `quality-report.json`; la ruta redactada lo ejecuta sola. Controles
+  deterministas (superposiciones, signos sin leyenda, contraste sobre fondo liso, huecos, índice, tablas, repeticiones, PDF),
+  puntuación técnica ponderada con su cobertura y contador de ciclos (tres). Si falla la integridad numérica o semántica no
+  hay nota. No mide estética, no cambia el estado del informe ni lo aprueba.
+- `claims` admite `ratio` (`indicator`, `per`): cuenta/cuenta, dinero/cuenta o dinero/dinero en la misma unidad. Es un
+  cociente aritmético, sin definición normativa; su pertinencia la decide quien redacta.
+
+#### Consolidación (CER-QUALITY-01-R1, **[EXPERIMENTAL]**)
+
+- Controles añadidos: geometría de cada gráfico frente a la cifra escrita, leyendas, gráficos vecinos, jerarquía,
+  consistencia de cuerpos, interlineado, longitud de línea, cortes, márgenes, columnas y reducción de letra entre ciclos.
+  Cada control declara si es regla comprobada, hipótesis experimental o criterio humano, y se listan los que no existen.
+- `tools/quality_diff.py ANTES DESPUES` compara dos versiones (tamaños, jerarquía, márgenes, superposiciones, contraste,
+  huecos, cifras, fuentes, avisos, gráficos, tablas y encuadres) y clasifica cada diferencia; no usa píxeles.
+- Los gráficos de barras vecinos en la misma unidad comparten escala si sus magnitudes lo permiten; si no, se avisa.
+- Cada cociente entrega lo que la aritmética no sabe (`caveats`); un denominador cero o negativo es `insufficient`.
+
 ## Límites
 
 La ruta automática (sin `--plan`) no redacta causas, juicios ni comparadores. Solo dos períodos, A4 horizontal y español. Entre 1 y 16 páginas de contenido; hasta 10 entidades (menos si los
