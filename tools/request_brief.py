@@ -21,7 +21,9 @@ DEFAULTS = {"report_type": "benchmark", "sector": None, "orientation": "landscap
             "user_questions": [],          # lo que la persona quiere saber, tal como lo pidió
             "photography": None}           # preferencia fotográfica: institucional · premium · visual
 PHOTOGRAPHY = ("institucional", "premium", "visual")
-_NUMBERS = {"cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "doce": 12, "quince": 15}
+_NUMBERS = {"dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10,
+            "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15, "dieciseis": 16}
+_DECLINE = r"\b(?:sin|ni|no (?:incluir|incluyas|lleva|quiero|queremos|necesito|necesitamos))\s+(?:el |la |un |una )?"
 
 
 class BriefError(ValueError):
@@ -63,20 +65,25 @@ def interpret(text: str) -> dict:
         if m := re.search(r"\b(\d{1,2}|" + "|".join(_NUMBERS) + r")\s+paginas(\s+de\s+contenido)?", s):
             set_("content_pages", int(m[1]) if m[1].isdigit() else _NUMBERS[m[1]])
         if "portada" in s.replace("contraportada", ""):
-            set_("cover", True)
+            set_("cover", not re.search(_DECLINE + r"portada", s))
         if "contraportada" in s:
-            set_("back_cover", True)
-        if "indice" in s:
-            set_("executive_index", True)
+            set_("back_cover", not re.search(_DECLINE + r"contraportada", s))
+        if re.search(r"\bindice(?!\s+de\s+(?!contenidos?\b))", s):      # «índice de eficiencia» es un indicador
+            set_("executive_index", not re.search(_DECLINE + r"indice", s))
         if "dos periodos" in s or "2 periodos" in s:
             set_("periods", 2)
-        if re.search(r"imagen|fotograf", s):
+        for value in PHOTOGRAPHY:                                          # «editorial visual» ya dice la preferencia
+            if re.search(r"\beditorial\s+" + value + r"\b", s):
+                set_("photography", value)
+        if re.search(r"imagen|fotograf|\bfotos?\b", s):
             stated["imagery"] = brief["imagery"]
             for value, pattern in (("institucional", r"institucional"),
-                                   ("premium", r"editorial premium|mayoria de las paginas"),
-                                   ("visual", r"editorial visual|en todas las paginas")):
+                                   ("premium", r"mayoria de las paginas"),
+                                   ("visual", r"en todas las paginas")):
                 if re.search(pattern, s):
                     set_("photography", value)
+            if re.search(_DECLINE + r"(?:fotografias?|fotos?|imagen(?:es)?)(?=\s*(?:$|[.,;:!)]|ni\b|por favor))", s):
+                set_("imagery", "none")
             if re.search(r"evitar|sin |no usar|no incluir", s):
                 avoid = [w for w, pat in (("oficina", r"oficina"), ("traje", r"traje"), ("personas", r"persona"),
                                           ("corporativa genérica", r"corporativ")) if re.search(pat, s)]
@@ -84,8 +91,9 @@ def interpret(text: str) -> dict:
                 stated["avoid_imagery"] = brief["avoid_imagery"]
         if "pregunta" in s:
             stated["one_question_per_page"] = True
-        if "¿" in raw or re.match(r"(digan(nos|me)?|dime|diga(nos|me)?|queremos saber|quiero saber|necesitamos saber|"
-                                  r"expliquen(nos|me)?|respondan)\b", s):
+        if "¿" in raw or re.match(r"(digan(nos|me)?|dime|diga(nos|me)?|expliquen(nos|me)?|respondan)\b", s) or re.search(
+                r"\b(quiero|queremos|quiere|quieren|necesito|necesitamos|necesita|me interesa|nos interesa)\s+"
+                r"(saber|entender|ver|confirmar|conocer)\b", s):
             brief["user_questions"].append(" ".join(raw.split()))
             stated["user_questions"] = brief["user_questions"]
         if re.search(r"\d{1,3}\s*%.*\d{1,3}\s*%", s) and re.search(r"direccion|estilo|editorial", s):

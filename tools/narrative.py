@@ -329,12 +329,16 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         note("PLAN-VERSION", "plan", f"`version` debe ser «{PLAN_VERSION}»: desde ella los titulares y las lecturas declaran "
              "en `basis` las afirmaciones calculadas en que se apoyan")
         return None, checker.findings
-    unknown = set(plan) - {"version", "title", "summary", "pages", "claims", "cover", "back", "transcription_confirmed",
+    unknown = set(plan) - {"version", "title", "summary", "pages", "claims", "cover", "back", "index", "transcription_confirmed",
                            "art_direction", "coverage", "_notas", "_preguntas_del_usuario"}
     if unknown:
         note("PLAN-KEY", "plan", f"claves no reconocidas: {', '.join(sorted(unknown))}")
     out = {"title": plan.get("title"), "cover": plan.get("cover") or {}, "back": plan.get("back") or {},
            "transcription_confirmed": plan.get("transcription_confirmed") is True, "summary": None, "pages": []}
+    out["index"] = plan.get("index") or {}                  # solo para fijar o quitar la foto del índice
+    if not isinstance(out["index"], dict) or set(out["index"]) - {"photo"}:
+        note("PLAN-KEY", "index", "`index` admite `photo` (identificador, o false para no usar ninguna)")
+        out["index"] = {}
     directed = plan.get("art_direction")
     if directed is not None:
         wrong = art_direction.check_spec(directed)

@@ -141,8 +141,9 @@ def needs(plan: dict, direction: dict) -> list:
     summary = plan.get("summary")
     if summary and summary.get("photo"):
         out.append(_need("summary", "band", summary["photo"], summary["photo"].get("id"), 1))
-    if summary is None or summary.get("layout") == "own_page":
-        need = _need("index", "strip", cover, None, 3)
+    wanted = (plan.get("index") or {}).get("photo")
+    if (summary is None or summary.get("layout") == "own_page") and wanted is not False:
+        need = _need("index", "strip", cover, wanted or None, 3)
         need["subjects"], need["function"] = need["subjects"] or doc, None
         out.append(need)
     for number, page in enumerate(plan["pages"], 1):

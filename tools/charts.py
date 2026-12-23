@@ -64,6 +64,16 @@ def _label(x, y, text, width, pt, fill, weight=400, anchor="start"):
     return [_text(x, first + i * pt * PT * 1.16, part, pt, fill, anchor, weight) for i, part in enumerate(parts)]
 
 
+def _name_width(rows, name_w, width):
+    """Un nombre largo no se monta sobre sus barras: la columna crece hasta que quepa en dos líneas (hasta el 40 % del ancho)."""
+    for r in rows:
+        pt = 10.5 if r.get("focus") else 10
+        longest = max(len(line) for line in wrap(r["label"], name_w - 2, pt))
+        if longest > max(6, int((name_w - 2) / (pt * PT * 0.53))):
+            name_w = min(width * 0.4, max(name_w, longest * pt * PT * 0.55 + 3))
+    return name_w
+
+
 def _scale(values, length):
     low, high = min(0.0, min(values)), max(0.0, max(values))
     span = (high - low) or 1.0
@@ -121,7 +131,7 @@ def ranked(rows, width, height, p, heads, label="Ranking", max_step=None, peers=
     step = min(max_step or (30.0 if few else 19.0), (height - top) / max(1, len(rows)))
     cramped = step < 8.4                          # menos alto que esto y las dos cifras de una fila se pisan
     compact = step < 10.5
-    name_w, change_w = min(52.0, width * 0.27), 24.0
+    name_w, change_w = _name_width(rows, min(52.0, width * 0.27), width), 24.0
     # `peers`: filas de los gráficos vecinos en la misma unidad; misma reserva de cifras y misma escala
     together = list(rows) + [r for group in peers for r in group]
     value_w = max(len(t) for r in together for t in (r["text"], r.get("old_text") or "")) * 1.95 + 3
@@ -185,7 +195,7 @@ def dumbbell(rows, width, height, p, heads, label="Antes y después", max_step=N
     top = legend_h + 8.0
     step = min(max_step or (30.0 if len(rows) <= 4 else 19.0), (height - top) / max(1, len(rows)))
     number_w, change_w = _columns_width(rows)
-    name_w = min(52.0, width * 0.27)
+    name_w = _name_width(rows, min(52.0, width * 0.27), width)
     # no queda pista: el nombre va sobre su fila (`stacked`: lo pide un gráfico vecino, para que los dos se lean igual)
     above = stacked or stacks(rows, width)
     if above:
@@ -351,6 +361,8 @@ def slope(rows, width, height, p, heads, label="Pendiente entre períodos"):
     old_w = max(len(r["old_text"]) for r in rows) * 1.8 + 3           # ancho estimado de la cifra inicial
     new_w = max(len(r["text"]) for r in rows) * 2.0 + 5
     name_w = min(58.0, width * 0.3)
+    need = max(len(r["label"]) * (0.56 if r.get("focus") else 0.53) for r in rows) * 9 * PT      # va en una sola línea
+    name_w = max(name_w, min(need + 1.0, width * 0.45))                  # un nombre largo no se sale por la izquierda
     x0, x1 = name_w + old_w + 3, width - new_w
     gap = 4.3
     left = _spread([y_of(r["old"]) for r in rows], gap, top, bottom)

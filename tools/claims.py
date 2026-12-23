@@ -17,7 +17,7 @@ import pageplan
 OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "gap", "rank", "extreme", "largest_change",
               "share", "count", "ratio", "cause")
 _KEYS = {"id", "op", "indicator", "entity", "period", "subject", "reference", "metric", "expect", "end", "scope", "direction",
-         "part", "total", "of", "what", "per"}
+         "part", "total", "of", "what", "per", "per_label"}
 _ID = re.compile(r"A\d{1,3}")
 _THRESHOLDS = {"most": Decimal("0.5"), "nearly_all": Decimal("0.8"), "all": Decimal("0.99")}
 _CONNECTORS = re.compile(r"(?i)\b(y|e|mientras( que)?|en cambio|adem[aá]s|pero)\b|[\s,;:.\u2014-]+")
@@ -502,11 +502,38 @@ def _places(*values) -> int:
     return 0 if low >= 100 else 1 if low >= 10 else 2 if low >= 1 else 3
 
 
+def _plain(word: str) -> str:
+    return word.casefold().translate(str.maketrans("áéíóúü", "aeiouu"))
+
+
+def one_of(name: str, proposed=None):
+    """«cajero automático» para «cajeros automáticos»; None si no se puede saber sin riesgo.
+
+    Solo se deduce cuando todas las palabras terminan en «-os» o «-as». En los demás casos quien redacta puede proponerlo, y
+    solo se acepta si es el mismo nombre sin terminaciones de plural: así no cambia lo que se divide."""
+    words = name.split()
+    if proposed is None:
+        if words and all(len(w) >= 5 and w.endswith(("os", "as")) for w in words):
+            return " ".join(w[:-1] for w in words)
+        return None
+    offered = str(proposed).split()
+
+    def singulars(word):
+        base = _plain(word)
+        return {base} | ({base[:-1]} if base.endswith("s") else set()) | ({base[:-2]} if base.endswith("es") else set()) \
+            | ({base[:-3] + "z"} if base.endswith("ces") else set())
+
+    if len(offered) != len(words) or any(_plain(a) not in singulars(b) for a, b in zip(offered, words)):
+        raise SpecError(f"`per_label` debe ser «{name}» en singular, sin cambiar ninguna palabra")
+    return " ".join(offered)
+
+
 def _ratio(c, spec, out):
     """Cociente entre dos indicadores de la misma entidad y período. Solo aritmética: no atribuye el numerador a nada."""
     name, per = c.indicator(spec.get("indicator")), c.indicator(spec.get("per"))
     if name == per:
         raise SpecError("`indicator` y `per` deben ser distintos")
+    single = one_of(c.name(per), spec.get("per_label"))
     entity = c.entity(spec.get("entity"))
     top, base = c.row(name, entity), c.row(per, entity)
     unit, per_unit = top["new"]["unit"], base["new"]["unit"]
@@ -525,6 +552,13 @@ def _ratio(c, spec, out):
         elif not money:
             value *= Decimal(_MAGNITUDE.get(low, 1)) / Decimal(_MAGNITUDE.get(per_low, 1))
         values.append(value)
+    group = None
+    if kind == "por_unidad" and per_low not in _MAGNITUDE:          # «0,000 MUSD por kilómetro» no dice nada
+        least = min((abs(v) for v in values if v), default=Decimal(1))
+        if least < Decimal("0.01"):
+            factor, group = (Decimal(1000), "cada mil") if least * 1000 >= Decimal("0.01") \
+                else (Decimal(1000000), "cada millón de")
+            values = [v * factor for v in values]
     old, new = values
     places = 1 if kind == "proporcion" else _places(old, new)
     step = Decimal(1).scaleb(-places)
@@ -542,7 +576,12 @@ def _ratio(c, spec, out):
             if scale != "unidad de":
                 shown = [number_policy.present_number(format((v * _MAGNITUDE[per_low]).quantize(Decimal("0.1")), "f"), 1)
                          for v in values]
-        label = f"{c.name(name)}{c.who(entity)} por {scale} {c.name(per)}"
+            stem = low[:-1] if low.endswith("s") else low
+            if _MEASURE.fullmatch(low) and (len(stem) < 3 or stem not in c.name(name).casefold()):   # «de 4,29» ¿qué?
+                shown = [number_policy.join_unit(s, unit) for s in shown]
+        scale = group or scale
+        each = single if scale == "unidad de" and single else f"{scale} {c.name(per)}"
+        label = f"{c.name(name)}{c.who(entity)} por {each}"
     for text in shown:
         c.fig._keep(text)
     difference = new.quantize(step) - old.quantize(step)
@@ -592,6 +631,23 @@ def _cause(c, spec, out):
     raise Insufficient("los datos registran cifras, no causas: preséntelo como hipótesis")
 
 
+_MEASURE = re.compile(r"t|kg|g|km|m|m2|m²|m3|m³|l|ha|h|litros?|toneladas?|horas?|d[ií]as?|[kmgt]wh|[kt]?co2e?")
+_ONE = re.compile(r"(?<![\d.,])1([\u00a0\u202f ])([a-záéíóúñ]{4,})")
+_ENDINGS = (("llones", "llón"), ("ntes", "nte"), ("iones", "ión"), ("ores", "or"), ("des", "d"), ("os", "o"), ("as", "a"))
+
+
+def _agree(text: str) -> str:
+    """«1 incidentes» → «1 incidente». Solo con terminaciones cuyo singular no admite duda; si no, se deja como está."""
+    def one(match):
+        word = match[2]
+        for plural, singular in _ENDINGS:
+            if word.endswith(plural):
+                word = word[:-len(plural)] + singular
+                break
+        return "1" + match[1] + word
+    return _ONE.sub(one, text)
+
+
 def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: dict) -> list:
     """[{id, op, status, kind, text, reason, indicator, entity, period, unit, operation, comparators, polarity, result,
     scope, data, derivations}] en el orden pedido. SpecError si una afirmación está mal formada."""
@@ -618,5 +674,6 @@ def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: 
             item.update(status="insufficient", kind="insufficient", text="", reason=str(exc))
         except SpecError as exc:
             raise SpecError(f"{spec['id']}: {exc}") from None
+        item["text"] = _agree(item["text"])
         out.append(item)
     return out

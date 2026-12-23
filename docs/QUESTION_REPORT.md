@@ -98,6 +98,9 @@ sus premisas).
 - `summary.layout`: `with_index` u `own_page`, con hasta cuatro `figures`.
 - `cover.style`: `full`, `split` o `type`; `back.style`: `panel` o `light`.
 
+#### Validación multidisciplinaria (CER-RELEASE-01, **[EXPERIMENTAL]**)
+Seis escenarios ficticios (banca, cooperativa, turismo, logística, tecnología, personas y medio ambiente) generados desde el paquete instalado. Corregido a partir de defectos reproducidos: «sin índice/portada/contraportada/fotografías» y las páginas escritas en letras se respetan; «1er semestre 2025» y «segundo trimestre de 2025» son períodos; una celda «Mejor» vacía al final de una fila de hoja de cálculo ya no descarta la fila; sin índice el resumen va en su propia página; la organización del perfil de identidad es la emisora si no se indica otra; una fotografía opcional sale de una composición fijada cuando la estrecha o desborda; los nombres largos ya no se montan sobre las barras ni se salen de `slope`; un cociente entre recuentos ínfimo se lee «por cada mil» y uno de una medida conserva su unidad; «1 incidentes» se escribe en singular. `per_label` da el singular de `per` («camión en flota») y `index.photo` fija o quita la foto del índice. No es una prueba independiente: los planes los redactó quien conoce el motor.
+
 ## Datos
 
 CSV, XLSX, DOCX y JSON se convierten a la misma disposición que un TXT. PDF, imágenes y texto narrativo no se leen: se

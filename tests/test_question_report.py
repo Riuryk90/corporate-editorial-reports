@@ -60,6 +60,20 @@ class BriefTests(unittest.TestCase):
         self.assertEqual(r["brief"]["content_pages"], 10)
         self.assertEqual(r["brief"]["imagery_hints"], [{"concept": "Visión de futuro", "image": "un camino largo"}])
 
+    def test_las_negaciones_y_las_paginas_en_letras_se_respetan(self):
+        r = request_brief.interpret("Cuatro páginas de contenido, sin portada ni contraportada y sin índice. Sin fotos.")
+        b = r["brief"]
+        self.assertEqual((b["content_pages"], b["cover"], b["back_cover"], b["executive_index"], b["imagery"]),
+                         (4, False, False, False, "none"))
+        self.assertEqual(r["unrecognized"], [])
+        b = request_brief.interpret("Editorial visual, con el índice de eficiencia y sin imágenes de ejecutivos.")["brief"]
+        self.assertEqual((b["photography"], b["imagery"], b["executive_index"]), ("visual", "conceptual", True))
+
+    def test_lo_que_la_persona_quiere_saber_queda_como_pregunta(self):
+        asked = ["La gerencia quiere saber por qué subió el costo.", "Me interesa saber si conviene subir la tarifa.",
+                 "Quiero ver la tendencia y confirmar la mejora."]
+        self.assertEqual(request_brief.interpret(" ".join(asked))["brief"]["user_questions"], asked)
+
     def test_formatos_no_preparados_y_claves_desconocidas(self):
         self.assertTrue(request_brief.interpret("Informe vertical en orientación vertical de 3 páginas.")["problems"])
         with self.assertRaises(request_brief.BriefError):

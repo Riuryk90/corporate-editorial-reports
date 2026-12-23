@@ -64,6 +64,48 @@ class Ratios(unittest.TestCase):
         self.assertEqual(result["claims"][0]["status"], "refuted")
         self.assertIsNone(result["html"])
 
+    def test_quotient_reads_in_singular_only_when_it_is_safe(self):
+        self.assertEqual(claims.one_of("cajeros automáticos"), "cajero automático")
+        self.assertIsNone(claims.one_of("camiones"))
+        self.assertIsNone(claims.one_of("centros de datos"))
+        self.assertEqual(claims.one_of("camiones", "camión"), "camión")
+        self.assertEqual(claims.one_of("centros de datos", "centro de datos"), "centro de datos")
+        for wrong in ("cliente atendido", "cajero", "cajeros automáticos nuevos"):
+            with self.assertRaises(claims.SpecError):
+                claims.one_of("cajeros automáticos", wrong)
+        item = one({"id": "A1", "op": "ratio", "indicator": "I05", "per": "I06"})
+        self.assertNotIn("unidad de", item["text"])
+
+    def test_a_tiny_quotient_is_read_per_thousand_not_as_zero(self):
+        import test_claims
+        files = [(f"{year}.txt", (f"Período: {year}\nEntidad: Empresa Demo\nIndicador | Unidad | Valor | Mejor\n"
+                                  f"Ingresos | MUSD | {money} | mayor\nKilómetros recorridos | km | {km} |\n").encode())
+                 for year, money, km in ((2025, "6,42", "2.140.000"), (2026, "7,38", "2.455.000"))]
+        with mock.patch.object(test_claims, "DATA", files):
+            doc = {"version": "0.2", "claims": [{"id": "A1", "op": "ratio", "indicator": "I01", "per": "I02"}],
+                   "summary": {"headline": "{A1}", "basis": [], "statements": []},
+                   "pages": [{"question": "¿Cuánto cuesta cada kilómetro?", "headline": "{A1}", "composition": "stack",
+                              "exhibits": [{"chart": "table", "indicators": ["I01", "I02"]}], "statements": []}]}
+            from test_planned import build
+            text = build(doc, files=files)["claims"][0]["text"]
+        self.assertIn("por cada millón de kilómetros recorridos: de 3,00\u202fMUSD a 3,01\u202fMUSD", text)
+
+    def test_quotient_of_a_measure_keeps_its_unit(self):
+        import claims
+        for unit in ("t", "m3", "tco2e", "litros", "mwh", "km", "horas"):
+            self.assertTrue(claims._MEASURE.fullmatch(unit), unit)
+        for unit in ("equipos", "clientes", "envíos", "miles", "personas"):
+            self.assertFalse(claims._MEASURE.fullmatch(unit), unit)
+
+    def test_one_is_written_in_singular_and_long_names_get_room(self):
+        import charts
+        import claims
+        self.assertEqual(claims._agree("queda 1\u00a0incidentes por encima; 11 incidentes; 0,1 puntos; 1\u00a0miles"),
+                         "queda 1\u00a0incidente por encima; 11 incidentes; 0,1 puntos; 1\u00a0miles")
+        rows = [{"label": "Hostales Ficticios Puerto Claro", "focus": True}]
+        self.assertGreater(charts._name_width(rows, 35.0, 130.0), 40.0)
+        self.assertEqual(charts._name_width([{"label": "Banco Uno"}], 35.0, 130.0), 35.0)
+
     def test_quotient_says_what_arithmetic_cannot_know(self):
         stock = one({"id": "A1", "op": "ratio", "indicator": "I06", "per": "I05"})
         self.assertIn("saldo de cierre o un promedio", " ".join(stock["caveats"]))

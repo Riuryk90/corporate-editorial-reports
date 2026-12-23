@@ -197,6 +197,39 @@ class Rules(unittest.TestCase):
         self.assertEqual(checks(result)["CLAIMS-TRACEABLE"], "PASS")
 
 
+class NoIndex(unittest.TestCase):
+    def test_without_index_the_summary_keeps_its_own_page(self):
+        result = build(plan(), brief=dict(BRIEF, executive_index=False, cover=False))
+        kinds = [s.split('data-kind="')[1].split('"')[0] for s in result["html"].split("<section ")[1:]]
+        self.assertEqual(kinds, ["summary", "question", "question", "back"])
+        self.assertEqual(result["total_pages"], 4)
+        self.assertIn("Banco Uno gana margen", result["html"])
+        self.assertEqual([c["result"] for c in result["checks"] if c["id"] in ("VALUES-CONSERVED", "PAGES-TOTAL")],
+                         ["PASS", "PASS"])
+
+
+class OptionalPhoto(unittest.TestCase):
+    def test_an_optional_photo_leaves_when_the_fixed_layout_does_not_fit(self):
+        import test_question_report
+        with tempfile.TemporaryDirectory() as folder:
+            test_question_report.png(os.path.join(folder, "a.png"), 2400, 3200)
+            catalog = os.path.join(folder, "catalogo.json")
+            with open(catalog, "w", encoding="utf-8") as fh:
+                json.dump({"photos": [{"id": "IMG-01", "file": "a.png", "concepts": ["camino"]}]}, fh)
+            doc = plan()
+            doc["pages"][0]["photo"] = {"id": "IMG-01", "placement": "side-right", "why": "prueba", "optional": True}
+
+            def crowded_with_photo(html):
+                pages = html.split("<section ")[1:]
+                return {"tight": [n for n, s in enumerate(pages, 1) if 'data-question="1"' in s and "<figure" in s],
+                        "boxes": {}, "gaps": {}, "fill": {}, "fitted": {}, "wrapped": {}}
+
+            result = build(doc, photos_path=catalog, measure=crowded_with_photo)
+        self.assertIsNone(result["pages"][0]["photo"])
+        self.assertEqual(result["composition_choices"][-1]["dropped_photo"], "IMG-01")
+        self.assertEqual(result["status"], "ready_for_review", result.get("plan_errors"))
+
+
 class Statements(unittest.TestCase):
     def test_reads_institution_codes_unit_and_relations(self):
         got = statements.convert(statement_files())

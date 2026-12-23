@@ -611,6 +611,11 @@ class Composer(premium.Renderer):
                 f'data-traces="{esc(" ".join(traces))}">{figure}<div class="content">{self.run(topic)}{head}'
                 f'<div class="cbody c-{comp}">{body}</div>{self.foot(page["number"], total, source)}</div></section>')
 
+    def front_pages(self) -> int:
+        """Páginas entre la portada y el contenido. Sin índice, el resumen no desaparece: va en su propia página."""
+        index = int(bool(self.brief["executive_index"]))
+        return index + 1 if self.plan["summary"] and (self.split_summary or not index) else index
+
     def summary_block(self):
         summary = self.plan["summary"]
         figures = self.figures_html({"figures": summary["figures"]}, True)
@@ -639,7 +644,8 @@ class Composer(premium.Renderer):
         foot = f"Resumen: {self.reviewed().lower()} Cifras de {self.old} y {self.new} declaradas; cambios calculados.{legend}"
         run = lambda topic: self.run(topic)
         out = []
-        if summary and not self.split_summary:
+        indexed = bool(self.brief["executive_index"])
+        if summary and indexed and not self.split_summary:
             out.append(f'<section class="page plan plan-index" data-kind="index">'
                        f'<div class="content">{run("Resumen ejecutivo e índice")}<div class="cbody">'
                        f'<div class="col col-sum">{self.summary_block()}</div><div class="col col-toc">{self.toc()}</div>'
@@ -652,14 +658,19 @@ class Composer(premium.Renderer):
                        f'<div class="cbody" style="flex-direction:column">{self.summary_block()}</div>'
                        f'{self.foot(number, total, foot)}</div></section>')
             number += 1
+        if not indexed:
+            return out
         reserved = {(self.plan.get(side) or {}).get("photo") for side in ("cover", "back")} \
             | {(p["photo"] or {}).get("id") for p in self.plan["pages"]} \
             | {((self.plan["summary"] or {}).get("photo") or {}).get("id")}
+        pinned = (self.plan.get("index") or {}).get("photo")
         added = {i for i in reserved if i} - self.used           # el índice no toma una foto que el plan pide después
         self.used |= added
         if "index_photo" in self.plan:               # con dirección artística solo entra la foto que ella asignó
             wanted = self.plan["index_photo"]
             photo = self.chosen(wanted, "strip", number) if wanted and not self.index_level else None
+        elif pinned is not None:
+            photo = self.chosen(pinned, "strip", number) if pinned and not self.index_level else None
         else:
             photo = None if self.index_level else self.place(("panorama", "cumbre", "montana", "horizonte", "vision"), number, "strip")
         self.used -= added
@@ -685,7 +696,7 @@ class Composer(premium.Renderer):
         scope = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
                  else "Una entidad, sin comparadores externos")
         synthetic = " · datos sintéticos" if self.brief["synthetic"] else ""
-        title = self.meta["title"].replace(f" {self.old}–{self.new}", "")
+        title = self.meta["title"].replace(f" {self.old}–{self.new}", "").rstrip(" ,;:·–—-")
         title = re.sub(r" (?=(?:19|20)\d{2}\b[).]?$)", "\u00a0", title)      # un año no queda solo en su línea
         size = ' style="font-size:34pt"' if len(f"{self.old}{self.new}") > 14 else ""
         if size and style == "split":           # en media página los períodos largos van más pequeños para no partirse
@@ -741,14 +752,12 @@ class Composer(premium.Renderer):
 
     def compose(self, notices: list) -> tuple:
         cover, index, back = (bool(self.brief[k]) for k in ("cover", "executive_index", "back_cover"))
-        front = 0
-        if index:
-            front = 2 if self.plan["summary"] and self.split_summary else 1
+        front = self.front_pages()
         self.offset = 1 + int(cover) + front
         total = self.offset - 1 + len(self.plan["pages"]) + int(back)
         out = [self.plan_cover()] if cover else []
         content = [self.plan_page(page, i, total) for i, page in enumerate(self.plan["pages"], 1)]
-        if index:
+        if front:
             out += self.index_pages(1 + int(cover), total)
         out += content
         if back:
@@ -763,7 +772,7 @@ class Composer(premium.Renderer):
     def trials(self, items):
         """Documento con cada candidata en su propia página: (html, [códigos de problema de cada una])."""
         sections, problems = [], []
-        self.offset = 1 + int(bool(self.brief["cover"])) + int(bool(self.brief["executive_index"]))
+        self.offset = 1 + int(bool(self.brief["cover"])) + self.front_pages()
         total = self.offset - 1 + len(self.plan["pages"]) + int(bool(self.brief["back_cover"]))
         for index, page, tag in items:
             self.used, self.placements, self.problems = set(), [], []

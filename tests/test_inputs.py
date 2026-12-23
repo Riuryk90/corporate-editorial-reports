@@ -80,6 +80,25 @@ EXPECTED = {("Entidad Demo", "Ingresos", "2025"): ("1250.5", "MUSD"), ("Entidad 
 
 
 class FormatTests(unittest.TestCase):
+    def test_periodos_escritos_en_espanol(self):
+        for text, label in (("1er semestre 2025", "S1 2025"), ("Primer semestre de 2025", "S1 2025"),
+                            ("2.º semestre 2025", "S2 2025"), ("Semestre 1 2025", "S1 2025"),
+                            ("segundo trimestre de 2025", "T2 2025"), ("3er trimestre 2025", "T3 2025"),
+                            ("4º trimestre del 2025", "T4 2025")):
+            self.assertEqual(txt_intake.parse_period(text)[2], label, text)
+        for wrong in ("3er semestre 2025", "semestre 2025", "enero-junio 2025", "1er cuatrimestre 2025"):
+            self.assertIsNone(txt_intake.parse_period(wrong), wrong)
+
+    def test_celda_opcional_vacia_al_final_de_la_fila(self):
+        rows = [["Entidad", "Indicador", "Unidad", "Período", "Valor", "Mejor"]]
+        rows += [["Entidad Demo", "Sucursales", "oficinas", year, value, None] for year, value in ((2025, 88), (2026, 84))]
+        got = observed("datos.xlsx", xlsx(rows))
+        self.assertEqual(got[("Entidad Demo", "Sucursales", "2026")], ("84", "oficinas"))
+
+    def test_una_fila_incompleta_no_desplaza_cifras(self):
+        raw = "Período: 2025\nIndicador | Unidad | Banco A | Banco B | Mejor\nROE | % | 12,1 | mayor\n"
+        self.assertEqual(observed("datos.txt", raw.encode("utf-8")), {})
+
     def test_csv_con_punto_y_coma_y_coma_decimal(self):
         raw = "Entidad: Entidad Demo\r\nIndicador;Unidad;2025;2026\r\nIngresos;MUSD;1250,5;1301\r\nROE;%;12,5;13\r\n"
         self.assertEqual(observed("datos.csv", raw.encode("utf-8")), EXPECTED)

@@ -52,6 +52,14 @@ def plain(text) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", str(text).strip().lower()) if not unicodedata.combining(c))
 
 
+def _part(word: str, n: int, year: int):
+    """Semestre o trimestre escrito con palabras, con la misma clave que «S1 2025» o «T2 2025»."""
+    if word == "semestre" and n > 2:
+        return None
+    letter = "S" if word == "semestre" else "T"
+    return ("semester" if letter == "S" else "quarter"), (year, n), f"{letter}{n} {year}"
+
+
 def parse_period(text):
     """(clase, orden, etiqueta) o None. Clases: year, semester, quarter, month."""
     t, p = str(text).strip(), plain(text)
@@ -70,6 +78,14 @@ def parse_period(text):
             if letter == "s" and n > 2:
                 return None
             return ("quarter" if letter == "t" else "semester"), (year, n), f"{letter.upper()}{n} {year}"
+    # como se escribe en español: «1er semestre 2025», «segundo trimestre de 2025», «semestre 1 2025»
+    spoken = (r"(?:([1-4])\s*\.?\s*(?:er|ro|do|to|o|°)?\.?|(primero?|segundo|tercero?|cuarto))\s*(semestre|trimestre)"
+              r"(?:\s+(?:de|del))?\s+((?:19|20)\d\d)")
+    if m := re.fullmatch(spoken, p):
+        n = int(m[1]) if m[1] else {"pri": 1, "seg": 2, "ter": 3, "cua": 4}[m[2][:3]]
+        return _part(m[3], n, int(m[4]))
+    if m := re.fullmatch(r"(semestre|trimestre)\s+([1-4])(?:\s+(?:de|del))?[\s\-]+((?:19|20)\d\d)", p):
+        return _part(m[1], int(m[2]), int(m[3]))
     if m := re.fullmatch(r"((?:19|20)\d\d)-(0[1-9]|1[0-2])", p):
         return "month", (int(m[1]), int(m[2])), t
     if m := re.fullmatch(r"([a-z]{3,10})\.?[\s\-]*(?:de\s+)?((?:19|20)\d\d)", p):
@@ -243,6 +259,9 @@ def parse(files) -> dict:
                 if header is None:
                     rejected.append({"file": name, "line": line_no, "reason": "fila de tabla sin cabecera reconocida"})
                     continue
+                # las hojas de cálculo omiten la última celda vacía: si la que falta es la opcional «Mejor», se completa
+                if len(cells) == len(header) - 1 and header[-1][0] == "polarity" and plain(cells[-1]) not in _POLARITY:
+                    cells = [*cells, ""]
                 if len(cells) != len(header):
                     rejected.append({"file": name, "line": line_no,
                                      "reason": f"{len(cells)} columnas; la cabecera declara {len(header)}"})

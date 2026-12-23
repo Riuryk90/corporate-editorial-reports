@@ -162,6 +162,17 @@ class Rules(unittest.TestCase):
         log = ad.select(plan, {}, [both, city], "premium", skip={"index"})
         self.assertEqual({k: v["photo"] for k, v in log["assigned"].items()}, {"page:1": "P-CIUDAD", "page:2": "P-AMBAS"})
 
+    def test_index_photo_can_be_pinned_or_dropped(self):
+        photos = [photo("IMG-01", subjects=["ciudad"]), photo("IMG-02", subjects=["ciudad"])]
+        plan = one_page({"subjects": ["ciudad"]})
+        self.assertIn("index", [n["where"] for n in ad.needs(plan, DIRECTION)])
+        for wanted in ("IMG-02", "IMG-01"):
+            plan["index"] = {"photo": wanted}
+            log = ad.select(plan, DIRECTION, photos, "premium")
+            self.assertEqual(log["assigned"]["index"]["photo"], wanted)
+        plan["index"] = {"photo": False}
+        self.assertNotIn("index", [n["where"] for n in ad.needs(plan, DIRECTION)])
+
     def test_spec_is_validated(self):
         self.assertEqual(ad.check_spec(DIRECTION), "")
         self.assertIn("output", ad.check_spec({"output": "web"}))

@@ -251,6 +251,10 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
     brief = dict(brief_result["brief"])
     result = {"version": VERSION, "status": "invalid", "brief": brief_result, "findings": [], "questions_for_user": [],
               "html": None, "benchmark": None}
+    if brief.get("imagery") == "none" and photos_path:
+        result["findings"].append({"code": "IMG-DECLINED", "severity": "WARNING", "where": "fotografías",
+                                   "message": "la solicitud pide un informe sin fotografías: el catálogo no se usa"})
+        photos_path = None
     ask = result["questions_for_user"]
     try:
         files = [inputs.as_text(name, raw) for name, raw in files]
@@ -283,7 +287,9 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
     if brief.get("focus_entity"):
         match = [n for n in intake["entities"] if txt_intake.plain(n) == txt_intake.plain(brief["focus_entity"])]
         intake["focus"] = match[0] if match else intake["focus"]
-    organization = brief.get("organization") or (intake["focus"] if intake["focus"] != txt_intake.OWN else None) \
+    emitter = identity_mod.load_identity(identity_path).org_name if identity_path and not brief.get("organization") else None
+    organization = brief.get("organization") or emitter \
+        or (intake["focus"] if intake["focus"] != txt_intake.OWN else None) \
         or (intake["entities"][0] if len(intake["entities"]) == 1 and intake["entities"][0] != txt_intake.OWN else None)
     authored = plan is not None or facts_only      # con plan del agente, las páginas las decide el plan
     pending = [q for q in brief_result["questions_for_user"]

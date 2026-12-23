@@ -246,6 +246,7 @@ def tag(plan: dict, items: list) -> list:
 _STYLE = """
 body{font:15px/1.45 system-ui,'Segoe UI',sans-serif;margin:0;color:#15202b;background:#f4f3f0}
 header{position:sticky;top:0;background:#0e2338;color:#fff;padding:12px 24px;z-index:2}
+@media (max-width:700px),(max-height:520px){header{position:static}}
 header h1{font-size:18px;margin:0 0 4px}header p{margin:2px 0;font-size:13px}
 header .bar{display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;align-items:center}
 button,select,.file{font:inherit;font-size:13px;padding:5px 10px;border:1px solid #9fb1c4;border-radius:4px;background:#fff;color:#0e2338;cursor:pointer}

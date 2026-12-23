@@ -610,7 +610,7 @@ class Renderer:
         compared = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
                     else "Una entidad, sin comparadores externos")
         synthetic = " · datos sintéticos" if self.brief["synthetic"] else ""
-        title = self.meta["title"].replace(f" {self.old}–{self.new}", "")   # los años ya van en grande
+        title = self.meta["title"].replace(f" {self.old}–{self.new}", "").rstrip(" ,;:·–—-")   # los años ya van en grande
         kicker = cover_kicker(title, self.intake["benchmark"] == "competitive", self.brief["sector"])
         tag = f'<p class="tag">{esc(kicker)}</p>' if kicker else ""
         return (f'<section class="page cover" data-kind="cover">{back}<div class="brand">{brand}</div>'

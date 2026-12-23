@@ -187,7 +187,8 @@ CLAIM_HELP = {
     "largest_change": "scope (all | I-total | [I..]), metric? (pct|abs), direction? (up|down|any), expect? (códigos I..)",
     "share": "total, part (I.. o lista), of? (change|level), expect? (most|nearly_all|all)",
     "count": "what (up|down|same|improved|worsened|lead|rank_up|rank_down), period? (solo lead), expect? (número)",
-    "ratio": "indicator, per (I..), entity?, expect? (up|down|same) — indicador derivado: clientes por equipo, costo por mil "
+    "ratio": "indicator, per (I..), per_label? (nombre de `per` en singular), entity?, expect? (up|down|same) — indicador "
+             "derivado: clientes por equipo, costo por mil "
              "clientes, proporción sobre un total. Ver `cocientes_posibles`; use solo los que respondan una pregunta",
     "cause": "siempre insuficiente: las causas van como `hypothesis`",
     "basis": "obligatorio en todo titular, entradilla, nota o frase que no sean solo afirmaciones: liste las afirmaciones "
@@ -661,7 +662,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     identity = identity_mod.load_identity(identity_path) if identity_path else None
     photos, photo_findings = photo_library.load(photos_path)
     result["findings"] += photo_findings
-    split = bool(plan["summary"] and plan["summary"]["layout"] == "own_page" and brief["executive_index"])
+    split = bool(plan["summary"] and (plan["summary"]["layout"] == "own_page" or not brief["executive_index"]))
     directed, selection, ppi = plan["art_direction"], None, photo_library.TARGET_PPI
     if directed is not None:
         absent = {where for where, key in (("cover", "cover"), ("back", "back_cover"), ("index", "executive_index"))
@@ -729,6 +730,19 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
         summary_page = 1 + int(bool(brief["cover"]))
         if split and plan["summary"].get("photo") and summary_page in measured["tight"]:
             plan["summary"]["photo"] = None          # la fotografía no desplaza al resumen
+            del fig.emitted[emitted:]
+            renderer, doc, placements, total = render()
+            measured = measure(doc) or measured
+            again()
+        narrow = {p["where"] for p in renderer.problems if p["code"] == "PLAN-NARROW"}
+        crowded = [(n, page) for n, page in enumerate(plan["pages"], 1)
+                   if page["photo"] and page["photo"].get("optional")
+                   and (renderer.offset + n - 1 in measured["tight"] or f"página de contenido {n}" in narrow)]
+        if crowded:     # con composición fijada, una foto opcional tampoco aprieta ni estrecha lo que prueba la página
+            for n, page in crowded:
+                result["composition_choices"].append({"page": n, "dropped_photo": page["photo"].get("id"),
+                                                      "why": "con ella la exhibición no cabía"})
+                page["photo"] = None
             del fig.emitted[emitted:]
             renderer, doc, placements, total = render()
             measured = measure(doc) or measured
