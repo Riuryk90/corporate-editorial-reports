@@ -33,4 +33,32 @@ Orientativo; cada bloque requiere autorización explícita del propietario. No h
 | Futuro | Selección del motor PDF definitivo; paleta sugerida desde el logotipo o las preferencias (capacidad futura, con aprobación humana), logotipos por página, fondos oscuros, consulta cuando no hay activos; integración del sistema fotográfico a la maquetación (solo con licencia verificada por archivo); tablas e índices de varias páginas; derivación de la fuente por figura; Skill instalable Community; adaptador Diagram Design; paquetes por host; publicación; licencia definitiva (LIC-01); compatibilidad multiplataforma; validación técnica independiente | [PENDIENTE] |
 | Futuro | Edición Professional (repo separado), Studio, Teams | [NO IMPLEMENTADO] |
 
+## Backlog
+
+Lista oficial de trabajo pendiente (registrada el 2026-12-24). Nada de esto está implementado salvo que se indique, y cada punto requiere autorización del propietario. Las versiones son **propuestas** de orden, no compromisos ni fechas. `0.x` = Community antes de la primera versión pública; `1.0` = primera Community pública; `1.x` = posteriores.
+
+Prioridad: **P1** bloquea la publicación o la confianza básica; **P2** mejora importante; **P3** deseable.
+
+| ID | Trabajo | Estado | Prioridad | Depende de | Versión propuesta |
+|---|---|---|---|---|---|
+| BL-01 | Auditoría externa de la candidata de cierre (reauditoría independiente) | [PENDIENTE] | P1 | Autorización del propietario | 1.0 |
+| BL-02 | Licencia definitiva (LIC-01), material asistido por IA y tipografías incrustadas | [PENDIENTE] | P1 | Decisión del propietario | 1.0 |
+| BL-03 | Validación independiente por una persona lectora del informe | [NO IMPLEMENTADO] | P1 | Candidata congelada; persona ajena al desarrollo | 1.0 |
+| BL-04 | Criterios editoriales sin automatización (pertinencia de fotografías, claridad, jerarquía): lista de revisión humana | [PROPUESTO] | P2 | BL-03 | 1.0 |
+| BL-05 | Accesibilidad de PDF y HTML: estructura etiquetada, orden de lectura, textos alternativos, comprobación externa | [NO IMPLEMENTADO] | P2 | Herramienta de verificación y lectores de pantalla | 1.x |
+| BL-06 | Multiplataforma: probar macOS, Linux y otros navegadores | [PENDIENTE DE EVIDENCIA] | P2 | Acceso a esos entornos | 1.0 |
+| BL-07 | Excel complejo: fórmulas, celdas combinadas y varias tablas por hoja, con registro de transformación verificado | [NO IMPLEMENTADO] | P2 | Cambio en FUNC-02 (autorización expresa) | 1.x |
+| BL-08 | Nuevos tipos de gráfico, cada uno con su control de fidelidad | [PROPUESTO] | P3 | Casos de uso reales | 1.x |
+| BL-09 | Analítica avanzada (modelos de series con intervalos, regresión, comparaciones múltiples) | [NO IMPLEMENTADO] | P3 | Validación estadística independiente | 1.x |
+| BL-10 | Narrativa adaptada a la audiencia, sin cambiar certeza ni reservas | [PROPUESTO] | P2 | Criterios de BL-04 | 1.x |
+| BL-11 | Inteligencia fotográfica avanzada (pertinencia visual, recorte, detección asistida de personas) | [PROPUESTO] | P3 | Recursos con derechos verificados | 1.x |
+| BL-12 | Informes en otros idiomas | [NO IMPLEMENTADO] | P2 | Cambios en motor y contratos | 1.x |
+| BL-13 | CER-ADAPTIVE-LAYOUT-01: A4, carta y A3, en horizontal y vertical, con los tres estilos, en la Skill y en el asistente | [APROBADO] (2026-12-24), [NO IMPLEMENTADO] | P1 | No inicia antes de BL-01 ni de resolver sus bloqueantes | 1.0 |
+| BL-14 | Activación real en Claude Code y otros anfitriones, probada y documentada | [PENDIENTE DE EVIDENCIA] | P1 | Instalación autorizada | 1.0 |
+| BL-15 | Evolución de los experimentos E1–E6 | [PENDIENTE DE EVIDENCIA]: su contenido está en informes que no constan en el repositorio | P3 | Recibir los informes fuente | Sin asignar |
+| BL-16 | CER Review: revisión de informes como producto aparte | [NO IMPLEMENTADO], eventual | P3 | 1.0 publicada | Sin asignar |
+| BL-17 | CER Professional (repositorio separado) | [NO IMPLEMENTADO], eventual | P3 | 1.0 publicada; decisión de negocio | Sin asignar |
+| BL-18 | El intérprete de solicitudes reconoce `Titulo:` pero no `Título:` con tilde (defecto detectado el 2026-12-24; el asistente usa la forma que funciona) | [PENDIENTE] | P2 | Cambio en `tools/request_brief.py` sobre una candidata nueva | 1.0 |
+| BL-19 | Logotipo en páginas interiores (antes parte de BL-13; no está en CER-ADAPTIVE-LAYOUT-01) | [NO IMPLEMENTADO] | P3 | Cambios en la maquetación | 1.x |
+
 Nota: `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` son archivos de estado **locales**; no forman parte del repositorio: están excluidos e ignorados por Git. Ver `AGENTS.md`.
