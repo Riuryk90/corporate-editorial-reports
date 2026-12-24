@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Prompt Builder · Corporate Editorial Reports</title>
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#step" data-t="skip">Skip to the form</a>
+<header class="top">
+  <div class="brand">
+    <img src="assets/icon.svg" alt="" width="36" height="36">
+    <div><h1 data-t="appTitle">Prompt Builder</h1><p data-t="appSubtitle">Corporate Editorial Reports</p></div>
+  </div>
+  <div class="tools">
+    <div class="segmented" role="group" id="mode" data-label="modeLabel">
+      <button type="button" data-mode="quick" data-t="modeQuick">Quick</button>
+      <button type="button" data-mode="advanced" data-t="modeAdvanced">Advanced</button>
+    </div>
+    <label class="sr-only" for="ui-lang" data-t="uiLanguage">Interface language</label>
+    <select id="ui-lang"><option value="en">English</option><option value="es">Español</option></select>
+    <button type="button" id="theme" class="ghost"></button>
+    <button type="button" id="reset" class="ghost" data-t="reset">Reset</button>
+  </div>
+</header>
+<noscript><p class="noscript">This tool needs JavaScript. It runs only in your browser and sends nothing anywhere.</p></noscript>
+<div class="layout">
+  <nav class="steps" data-label="stepsLabel">
+    <progress id="progress" max="100" value="0" data-label="stepsLabel"></progress>
+    <ol id="step-list"></ol>
+  </nav>
+  <main id="step" class="form" tabindex="-1"></main>
+  <aside class="preview" aria-labelledby="preview-title">
+    <h2 id="preview-title" data-t="preview.title">Your prompt</h2>
+    <p class="note" data-t="preview.how">Paste it into the AI agent where you installed the Skill, and attach your files.</p>
+    <div id="messages" role="status" aria-live="polite"></div>
+    <label class="sr-only" for="prompt" data-t="preview.title">Your prompt</label>
+    <textarea id="prompt" readonly rows="18" spellcheck="false"></textarea>
+    <div class="actions">
+      <button type="button" id="copy" class="primary" data-t="preview.copy">Copy</button>
+      <button type="button" id="export-md" data-t="preview.md">Markdown</button>
+      <button type="button" id="export-txt" data-t="preview.txt">Text</button>
+    </div>
+    <p id="copy-status" class="note" role="status" aria-live="polite"></p>
+    <h3 data-t="checklist.title">Attach to your agent</h3>
+    <ul id="checklist" class="checklist"></ul>
+    <h3 data-t="config.title">Configuration file</h3>
+    <div class="actions">
+      <button type="button" id="export-json" data-t="config.export">Export JSON</button>
+      <button type="button" id="import-json" data-t="config.import">Import JSON</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
+    <p class="check"><label><input type="checkbox" id="export-names"> <span data-t="config.names">Include file names</span></label></p>
+    <p id="config-status" class="note" role="status" aria-live="polite"></p>
+  </aside>
+</div>
+<footer><p data-t="privacy">Everything happens in your browser. Nothing is uploaded or stored.</p></footer>
+<script src="data/capabilities.js"></script>
+<script src="data/templates.js"></script>
+<script src="locales/en.js"></script>
+<script src="locales/es.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
