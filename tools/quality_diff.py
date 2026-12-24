@@ -17,6 +17,8 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))      # con `-I` la carpeta del guion no entra sola
+
 import chart_check
 import integrity
 import layout_probe
@@ -310,7 +312,8 @@ def summary(report: dict) -> str:
     lines = [f"regresiones {totals[REGRESSION]} · mejoras {totals[BETTER]} · intencionales {totals[INTENDED]} · "
              f"revisión humana {totals[HUMAN]} · informativas {totals[INFO]}"]
     if report["not_tested"]:
-        lines.append(f"  NOT_TESTED (sin navegador): {', '.join(report['not_tested'])}")
+        lines.append(f"  NOT_TESTED (sin medición de maquetación; no significa que no haya cambios): "
+                     f"{', '.join(report['not_tested'])}")
     for kind in (REGRESSION, HUMAN):
         lines += [f"  {kind:16} {f['code']:12} p.{f['page_after'] or f['page_before'] or '—'}  {f['detail'][:140]}"
                   for f in report["findings"] if f["class"] == kind]

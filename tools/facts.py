@@ -149,7 +149,7 @@ def build(intake: dict, table: dict, fig, gaps: dict, organization: str) -> dict
             for side, period in (("new", new), ("old", old)):
                 if total[side]["value"]:
                     share = table[part][focus][side]["value"] / total[side]["value"] * Decimal(100)
-                    text = fig.amount(share.quantize(Decimal("0.1")), f"peso de {part}", "%")
+                    text = fig.amount(share, f"peso de {part}", "%")
                     add(f"{code}.share_{side}", text, f"peso de {part} en {found['total']}, {period}", indicator=part,
                         entity=focus, data=[table[part][focus]["ids"][side], total["ids"][side]])
     moves = [(facts[f"{c}.rank"]["value"], facts[f"{c}.rank_old"]["value"]) for c in indicators if f"{c}.rank" in facts]
@@ -163,7 +163,7 @@ def build(intake: dict, table: dict, fig, gaps: dict, organization: str) -> dict
                                 ("count.improved", improved, "indicadores que mejoran según la regla declarada"),
                                 ("count.worsened", worsened, "indicadores que retroceden según la regla declarada"),
                                 ("count.entities", len(intake["entities"]), "entidades en los datos")):
-        add(ident, str(value), label, value=value, data=data_all[:40], derivations=traces_all[:40])
+        add(ident, str(value), label, value=value, data=data_all, derivations=traces_all)
     return facts
 
 

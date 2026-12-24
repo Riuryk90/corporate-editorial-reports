@@ -238,6 +238,19 @@ def _runs(content: bytes, fonts: dict[str, dict], height: float) -> list[dict]:
 
 
 # ------------------------------------------------------------------ documento
+def image_sizes(data: bytes) -> list:
+    """(ancho, alto) en píxeles de cada imagen incrustada, sin contar las máscaras de transparencia."""
+    objs = _parse_objects(data)
+    masks = {_ref(body, b"SMask") for body, _stream in objs.values()}
+    out = []
+    for num, (body, _stream) in objs.items():
+        if num not in masks and re.search(rb"/Subtype\s*/Image\b", body):
+            width, height = re.search(rb"/Width\s+(\d+)", body), re.search(rb"/Height\s+(\d+)", body)
+            if width and height:
+                out.append((int(width[1]), int(height[1])))
+    return sorted(out)
+
+
 def inspect_pdf(data: bytes) -> dict:
     """Hechos medidos de un PDF de Chromium. Lanza `PdfInspectError` si no se puede leer."""
     objs = _parse_objects(data)

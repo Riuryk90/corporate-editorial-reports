@@ -21,6 +21,7 @@ import pdf_build
 import pdf_inspect
 import photo_library
 import premium
+import txt_intake
 from premium import BAND_H, MARGIN, PAGE_H, PAGE_W, SIDE_W, WIDE_W, esc
 
 PX_PER_MM = 96 / 25.4
@@ -28,10 +29,18 @@ PX_PER_MM = 96 / 25.4
 SCRIM = (' style="background:linear-gradient(to top,rgba(7,17,31,.96) 0%,rgba(7,17,31,.9) 60%,rgba(7,17,31,.7) 82%,'
          'rgba(7,17,31,0) 100%)"')
 SLOT_OF = {"band": "band", "side-right": "side", "side-left": "side", "wide": "wide"}
-MIN_WIDTH = {"ranking": 85, "dumbbell": 100, "slope": 105, "changes": 80, "bridge": 90, "share": 80, "gaps": 80, "scatter": 120}
+MIN_WIDTH = {"ranking": 85, "dumbbell": 100, "slope": 105, "changes": 80, "bridge": 90, "share": 80, "gaps": 80, "scatter": 120,
+             "series": 120, "forecast": 120, "scenario": 120, "sparks": 120}
+TIME_CHARTS = ("series", "forecast", "scenario", "sparks")
 _CONTEXT = {"delta": "cambio", "pct": "variación", "old": "en {old}", "new": "en {new}", "rank": "posición en {new}",
             "rank_old": "posición en {old}", "gap": "frente a {other}", "share_new": "del total en {new}",
             "share_old": "del total en {old}", "lead": "en {new}", "lead_old": "en {old}"}
+
+
+def _axis_label(period) -> str:
+    """Rótulo corto para el eje: «ene 24» en meses; el del archivo en lo demás."""
+    kind, (year, part), label = period
+    return f"{txt_intake._MONTHS[part - 1][:3]} {year % 100:02d}" if kind == "month" else label
 
 
 def _exhibit_css(p: dict) -> str:
@@ -362,6 +371,129 @@ class Composer(premium.Renderer):
                               "message": f"{where}: «{name}» no tiene una composición declarada que cuadre en ambos períodos"})
         return None
 
+    def time_exhibit(self, chart, spec, title, box, where):
+        """Exhibiciones de serie: líneas, proyección, escenarios y mini series. Exigen tres períodos o más."""
+        def refuse(message):
+            self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where, "message": f"{where}: {message}"})
+            return "", "", ""
+
+        if not self.intake.get("series_periods"):
+            return refuse(f"«{chart}» necesita una serie de tres períodos o más")
+        import charts_series
+        import series as series_mod
+        import stats_core
+        points = txt_intake.series_points(self.intake)
+        kind = self.intake["series_periods"][0][0]
+        known = {series_mod.position(p): _axis_label(p) for p in self.intake["series_periods"]}
+        if kind == "month":                                  # un mes ausente se rotula como los demás
+            years = {series_mod.position(p) // 12 for p in self.intake["series_periods"]}
+            for year in years:
+                for part in range(12):
+                    known.setdefault(year * 12 + part, _axis_label((kind, (year, part + 1), "")))
+
+        total = spec.get("total")
+
+        def serie_of(name, entity):
+            serie = points.get((entity, name)) or []
+            if not total or not serie:
+                return serie
+            try:
+                return series_mod.proportion(serie, points.get((entity, total)) or [])
+            except stats_core.NotApplicable:
+                return []
+
+        def marks(name, entity):
+            serie = serie_of(name, entity)
+            return [{"x": series_mod.position(q["period"]), "value": q["value"], "unit": q["unit"], "period": q["period"],
+                     "text": self.fig.value({"value": q["value"], "unit": q["unit"], "indicator": name})} for q in serie]
+
+        names = spec["indicators"]
+        first = names[0]
+        if chart == "sparks":
+            focus = self.focus
+            rows = []
+            if len(names) > 8:
+                return refuse("«sparks» admite hasta ocho indicadores: repártalos en dos exhibiciones; no se omite ninguno")
+            for name in names:
+                serie = marks(name, self.who(name) if focus is None else focus)
+                if len(serie) < 3:
+                    return refuse(f"«{name}» no tiene una serie de tres períodos")
+                start, end = serie[0]["value"], serie[-1]["value"]
+                unit = serie[-1]["unit"]
+                change = (self.fig.delta(end - start, name, unit) if unit == "%" or start <= 0
+                          else self.fig.pct((end - start) / start * 100))
+                polarity = pageplan.polarity_of(self.table[name])
+                good = None if not polarity or end == start else (end > start) == (polarity == "higher")
+                rows.append({"label": name, "points": serie, "change_text": change, "good": good})
+            a, b = self.intake["series_periods"][0][2], self.intake["series_periods"][-1][2]
+            note = f"Cada fila con su propia escala: compare la forma, no la altura. Variación de {a} a {b}."
+            body = charts_series.sparks(rows, box[0], box[1], self.p, (a, b)) if box else ""
+            return title or f"Recorrido {a}–{b}", note, body
+        codes = spec.get("entities") or []
+        entities = [self.facts.get(f"{code}.name", {}).get("entity") for code in codes] if codes else [self.who(first)]
+        if chart != "series" and len(entities) > 1:
+            return refuse(f"«{chart}» dibuja una sola entidad: indique una en `entities`")
+        if None in entities or len(entities) > 4:
+            return refuse("`entities` admite hasta cuatro identificadores de entidad (E0, E1…)")
+        drawn = [{"label": e, "focus": e == self.focus, "points": marks(first, e)} for e in entities]
+        if any(len(s["points"]) < 3 for s in drawn):
+            return refuse(f"«{first}» no tiene una serie de tres períodos para todas las entidades pedidas")
+        xs = [q["x"] for s in drawn for q in s["points"]]
+        axis = list(range(min(xs), max(xs) + 1))
+        projections, note = [], "Observado en trazo continuo, sin suavizar."
+        serie = serie_of(first, entities[0])
+        unit = serie[-1]["unit"]
+        try:
+            if chart == "forecast":
+                model = series_mod.forecast(serie, spec.get("horizon") or 1)
+                projected = [{"x": xs[-1] + h, "value": q["value"],
+                              "text": self.fig.value({"value": q["value"], "unit": unit, "indicator": first})}
+                             for h, q in enumerate(model["projection"], 1)]
+                projections = [{"label": "proyección", "points": projected}]
+                axis += [q["x"] for q in projected]
+                note += f" Proyección ({model['method_name']}): no es un hecho ni un intervalo."
+            elif chart == "scenario":
+                model = series_mod.scenarios(serie, spec.get("horizon") or 1)
+                for case, name in zip(model["cases"], ("mayor variación", "variación media", "menor variación")):
+                    projections.append({"label": name, "points": [
+                        {"x": xs[-1] + h, "value": q["value"],
+                         "text": self.fig.value({"value": q["value"], "unit": unit, "indicator": first})}
+                        for h, q in enumerate(case["values"], 1)]})
+                axis += [xs[-1] + h for h in range(1, (spec.get("horizon") or 1) + 1)]
+                note += " Escenarios que repiten variaciones ya vistas: no son pronósticos."
+        except stats_core.NotApplicable as exc:
+            return refuse(str(exc))
+        periods = [(x, known.get(x) or series_mod.label_at(kind, x)) for x in axis]
+        self.fig.emitted.extend(name for _x, name in periods)               # rótulos del eje: cifras con origen
+        body = ""
+        if box:
+            figure = lambda v: self.fig.value({"value": v, "unit": unit, "indicator": first})
+            ticks = []
+            for v in charts_series.tick_values([q["value"] for s in drawn + projections for q in s["points"]]):
+                label = figure(v)
+                ticks.append((v, self.fig._keep(charts_series._strip(label)) if unit != "%" else label))
+            highlight = None
+            if spec.get("highlight"):
+                main = next((s for s in drawn if s["focus"]), drawn[0])
+                found = [next((q for q in main["points"] if q["period"][2] == name), None) for name in spec["highlight"]]
+                if None in found or found[0]["x"] >= found[1]["x"]:
+                    return refuse("`highlight` pide dos períodos de la serie, en orden: " + " y ".join(spec["highlight"]))
+                highlight = (found[0]["x"], found[1]["x"], self.fig.delta(found[1]["value"] - found[0]["value"], first, unit))
+            body = charts_series.lines(drawn, box[0], min(box[1], 130.0), self.p, periods, first, unit, projections,
+                                       row=chart == "series", ticks=ticks, highlight=highlight)
+            if 'data-tick="' in body and unit != "%":
+                note += f" Eje en {unit}."
+            if highlight:
+                note += f" Destacado: {spec['highlight'][0]} a {spec['highlight'][1]}."
+            note += (" Eje vertical desde cero." if 'data-zero="1"' in body
+                     else " Escala acotada (no parte de cero).")
+            if 'data-row="' in body:                                    # solo si las cifras caben sin tocarse
+                note += f" Bajo el eje: {entities[0]}, {unit}."
+        default = {"series": f"{first} sobre {pageplan.lower_first(total)} · evolución" if total else f"{first} · evolución",
+                   "forecast": f"{first} · observado y proyección",
+                   "scenario": f"{first} · escenarios condicionados"}[chart]
+        return title or default, note, body
+
     def exhibit(self, ident, spec, where):
         """(título, nota, cuerpo HTML)."""
         chart, names = spec["chart"], spec["indicators"]
@@ -379,7 +511,7 @@ class Composer(premium.Renderer):
             self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
                                   "message": f"{where}: «scatter» necesita exactamente dos indicadores (eje x, eje y)"})
             return "", "", ""
-        if chart not in ("table", "positions", "changes", "scatter") and len(names) != 1:
+        if chart not in ("table", "positions", "changes", "scatter", "sparks") and len(names) != 1:
             self.problems.append({"code": "PLAN-CHART", "severity": "ERROR", "where": where,
                                   "message": f"{where}: «{chart}» admite exactamente un indicador"})
             return "", "", ""
@@ -393,6 +525,8 @@ class Composer(premium.Renderer):
                                              f"{box[0]:.0f}; use «stack», quite la foto lateral o cambie de gráfico"})
         unit = self.table[first][self.who(first)]["new"]["unit"]
         title = spec["title"] and narrative.resolve(spec["title"], self.facts)
+        if chart in TIME_CHARTS:
+            return self.time_exhibit(chart, spec, title, box, where)
         if chart == "table":
             return title or "", "", self.table_html(names)
         if chart == "positions":
@@ -530,7 +664,7 @@ class Composer(premium.Renderer):
                     if peak >= 0.08 * max(abs(start["value"]), abs(end["value"])):
                         body = charts.bridge(start, steps, end, box[0], min(box[1], 130.0), self.p, first)
                     else:   # cambios diminutos frente al total: a escala propia desde cero, sin cortar ningún eje
-                        note = "Cambios pequeños frente al total: se muestran solo los aportes, desde cero."
+                        note = f"Cambios pequeños frente al total: se muestran solo los aportes, desde cero. {note}".strip()
                         room = 30.0 if self.p["style"] == "classic" else 44.0      # pocas filas: que ocupen su caja
                         body = charts.diverging(sorted(steps, key=lambda s: -s["value"]), box[0],
                                                 min(box[1] - 3, room * len(steps)), self.p, first, max_step=room, highlight=-1)
@@ -600,6 +734,52 @@ class Composer(premium.Renderer):
                         + "".join(f"<p>{self.text(t)}</p>" for t in texts) + "</div>" for kind, texts in groups)
         return f'<div class="sts{" row-sts" if row else ""}">{items}</div>' if items else ""
 
+    def method_notes(self, refs) -> str:
+        """Notas de cálculo de las afirmaciones que sustentan lo escrito. Las imprime el motor: redactar de otra forma, o
+        abreviar, no puede hacer desaparecer un coeficiente, su advertencia ni la observación de la que depende."""
+        written, notes = self.written_refs(), []
+        for r in dict.fromkeys(refs):
+            stat = (self.facts.get(r) or {}).get("stat")
+            if stat and stat.get("note"):
+                notes.append(stat["note"])
+            elif stat and r not in written:          # usada solo como premisa: su resultado y sus cautelas también se ven
+                notes.append(f"cálculo usado como premisa: {self.facts[r]['text']}.")
+        notes = [n[:1].upper() + n[1:] for n in notes]
+        return f'<p class="note method">{esc(" ".join(notes))}</p>' if notes else ""
+
+    def written_refs(self) -> set:
+        """Afirmaciones cuya frase aparece escrita en alguna parte del informe."""
+        found = set()
+
+        def walk(node):
+            if isinstance(node, str):
+                found.update(narrative._REF.findall(node))
+            elif isinstance(node, dict):
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+
+        walk(self.plan["pages"])
+        walk(self.plan["summary"])
+        found.update(c for page in self.plan["pages"] if page.get("composition") == "register"
+                     for s in page["statements"] for c in s.get("basis") or [])
+        return found
+
+    def page_refs(self, page) -> list:
+        """Afirmaciones cuya nota va en esta página: cada nota se imprime una vez, donde se escribe la afirmación o, si nadie
+        la escribe, donde primero se usa como premisa."""
+        written = lambda p: [r for t in (p["lead"], p["note"], *[s["text"] for s in p["statements"]]) if t
+                             for r in narrative._REF.findall(t)]
+        used = lambda p: list(p["cited"]) + [r for s in p["statements"] for r in s["support"]]
+        homes = {}
+        for find in (written, used):
+            for p in self.plan["pages"]:
+                for r in find(p):
+                    homes.setdefault(r, id(p))
+        return [r for r in written(page) + used(page) if homes.get(r, id(page)) == id(page)]
+
     # ---- páginas -------------------------------------------------------------------------------------
     def used_indicators(self, page):
         names = [n for e in page["exhibits"] for n in e["indicators"]]
@@ -626,6 +806,7 @@ class Composer(premium.Renderer):
         self.page_exhibits = page["exhibits"]
         exhibits = [self.exhibit_html(key, k, e, f"página de contenido {where}") for k, e in enumerate(page["exhibits"])]
         note = f'<p class="note">{self.text(page["note"])}</p>' if page["note"] else ""
+        note += self.method_notes(self.page_refs(page))
         lead = f'<p class="answer lead">{self.text(page["lead"])}</p>' if page["lead"] else ""
         if comp == "editorial":
             big = f'<p class="biglead">{self.text(page["lead"])}</p>' if page["lead"] else ""
@@ -680,7 +861,15 @@ class Composer(premium.Renderer):
         figures = self.figures_html({"figures": summary["figures"]}, True)
         figures = f'<div class="sumfigs">{figures}</div>' if figures else ""
         return (f'<h2 class="sumh">{self.text(summary["headline"])}{self.chip("summary.headline")}</h2>{figures}'
-                f'{self.statements_html(summary["statements"])}')
+                f'{self.statements_html(summary["statements"])}{self.method_notes(self.only_in_summary())}')
+
+    def only_in_summary(self) -> list:
+        """Premisas del resumen que ninguna página de contenido vuelve a citar."""
+        refs = lambda block: [r for s in block["statements"] for r in s["support"]]
+        elsewhere = {r for page in self.plan["pages"] for r in list(page["cited"]) + refs(page)}
+        summary = self.plan["summary"]
+        used = list(summary.get("cited") or []) + list(summary.get("basis") or []) + refs(summary)
+        return [r for r in dict.fromkeys(used) if r not in elsewhere]          # también las premisas del titular
 
     def register_row(self, number, statement):
         """Recomendación junto a las afirmaciones calculadas que declara como premisa."""
@@ -755,9 +944,10 @@ class Composer(premium.Renderer):
         scope = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
                  else "Una entidad, sin comparadores externos")
         synthetic = " · datos sintéticos" if self.brief["synthetic"] else ""
-        title = self.meta["title"].replace(f" {self.old}–{self.new}", "").rstrip(" ,;:·–—-")
+        title = self.meta["title"].replace(f" {self.old}–{self.new}", "").replace(f" {self.span[0]}–{self.span[1]}", "")
+        title = title.rstrip(" ,;:·–—-")
         title = re.sub(r" (?=(?:19|20)\d{2}\b[).]?$)", "\u00a0", title)      # un año no queda solo en su línea
-        size = ' style="font-size:34pt"' if len(f"{self.old}{self.new}") > 14 else ""
+        size = ' style="font-size:34pt"' if len("".join(self.span)) > 14 else ""
         if size and style == "split":           # en media página los períodos largos van más pequeños para no partirse
             size = ' style="font-size:25pt"'
         kicker = narrative.resolve(self.plan["cover"]["kicker"], self.facts) if self.plan["cover"].get("kicker") else \
@@ -765,7 +955,7 @@ class Composer(premium.Renderer):
         tag = f'<p class="tag">{esc(kicker)}</p>' if kicker else ""
         scrim = SCRIM if style == "full" and self.plan.get("art_direction") else ""
         return (f'<section class="page cover cv-{style}" data-kind="cover">{back}<div class="brand">{brand}</div>'
-                f'{tag}<div class="panel-text"{scrim}><p class="years"{size}>{esc(self.old)}–{esc(self.new)}</p>'
+                f'{tag}<div class="panel-text"{scrim}><p class="years"{size}>{esc(self.span[0])}–{esc(self.span[1])}</p>'
                 f'<h1>{esc(title)}</h1><div class="meta"><p><span>Organización</span>{esc(self.meta["organization"])}</p>'
                 f'<p><span>Alcance</span>{esc(scope)}</p>'
                 f'<p><span>Estado</span>{"Aprobado por el propietario" if self.approved else "Borrador para revisión"}{synthetic}</p>'
@@ -777,11 +967,13 @@ class Composer(premium.Renderer):
             "back", "back", total, ("cierre", "orientacion", "horizonte", "logro", "camino"),
             "contraportada a sangre con panel opaco para el texto", (218, 105))
         kind = ("comparación entre entidades declaradas y entre períodos" if self.intake["benchmark"] == "competitive"
-                else "comparación entre dos períodos de una misma entidad; no hay comparadores externos")
+                else "evolución de una misma entidad a lo largo de la serie; no hay comparadores externos"
+                if self.intake.get("series_periods") else
+                "comparación entre dos períodos de una misma entidad; no hay comparadores externos")
         logo = f'<div class="logo">{premium._logo_img(self.identity)}</div>' \
             if self.identity is not None and self.identity.logo is not None \
             else f'<div class="wordmark">{esc(self.meta["organization"])}</div>'
-        items = [f"Alcance: {kind}.", f"Períodos: {self.old} y {self.new}.",
+        items = [f"Alcance: {kind}.", self.period_line(),
                  "Fuentes: " + "; ".join(s["title"] or s["file"] for s in self.intake["sources"]) + ".",
                  "Cambio = período final − período inicial. Variación relativa = cambio dividido por el valor inicial.",
                  "Las cifras son las declaradas en los archivos: se comprobó la aritmética, no su veracidad.",

@@ -27,6 +27,7 @@ import tempfile
 from decimal import Decimal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import art_direction  # noqa: E402
 import compose  # noqa: E402
 import evidence_map  # noqa: E402
 import identity as identity_mod  # noqa: E402
@@ -200,6 +201,21 @@ def check_pdf(data: bytes, total: int) -> list:
              "detail": f"cuerpo más pequeño del PDF: {round(smallest, 2)} pt (piso experimental de 8 pt)"}]
 
 
+def check_photo_resolution(data: bytes, photos: list) -> list:
+    """¿Lleva el PDF cada fotografía con los píxeles que se incrustaron en el documento? Anota `in_pdf` en cada una."""
+    if not photos:
+        return []
+    sizes = pdf_inspect.image_sizes(data)
+    for item in photos:
+        item["in_pdf"] = tuple(item["embedded_px"]) in sizes
+    lost = [f"p.{i['page']} {i['photo']}" for i in photos if not i["in_pdf"]]
+    lowest = min(i["ppi_embedded"] for i in photos)
+    return [{"id": "PDF-PHOTO-RESOLUTION", "result": "WARN" if lost else "PASS",
+             "detail": (f"el PDF no conserva los píxeles incrustados en: {', '.join(lost)}" if lost else
+                        f"{len(photos)} fotografía(s) con los píxeles incrustados; la de menor resolución, {lowest} ppp "
+                        f"(pedida {photos[0]['ppi_requested']})")}]
+
+
 # ------------------------------------------------------------------------------------------------ etapas oficiales
 def _stage(script: str, data: bytes) -> dict:
     proc = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", os.path.join(HERE, script)]
@@ -268,7 +284,7 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
     statement = statements.convert(files) if originals is None else None     # estados financieros en TXT
     if statement:
         files = statement["files"]
-    intake = txt_intake.parse(files)
+    intake = txt_intake.parse(files, brief.get("compare"))
     result.update(findings=list(intake["findings"]), benchmark=intake["benchmark"])
     if statement:
         anchored = [f for f in txt_intake.verify_anchors(intake, statement["originals"]) if f["code"] != "ANCHOR-UNUSED"]
@@ -335,7 +351,7 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
                        f"({total['entity'] if total['entity'] != txt_intake.OWN else organization}): no se usa la composición.")
             result["findings"].append({"code": "DATA-TOTAL-MISMATCH", "severity": "WARNING", "message": message})
     table = comparable(intake, links, semantic)
-    fig = Figures(intake["observations"])
+    fig = Figures(txt_intake.all_observations(intake))
     if not authored and any(isinstance(q, dict) and (q.get("headline") or q.get("answer")) for q in brief.get("questions") or []):
         ask.append("Los titulares y respuestas propios solo se admiten en la ruta redactada (--plan), donde se controlan; en el "
                    "resumen de requisitos se usan únicamente preguntas e indicadores.")
@@ -416,6 +432,10 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
                                   + (f"; ajustadas (sin fotografía o compactas) las páginas {adjusted}" if adjusted else ""))})
         if tight:
             ask.append(f"No cabe todo en las páginas {tight}. ¿Puede abreviar los nombres o elegir menos entidades?")
+    result["photo_coverage"] = art_direction.coverage(brief.get("photography"), planned._sections(doc), photos, None, needed,
+                                                      placements)
+    if art_direction.coverage_check(result["photo_coverage"]):
+        checks.append(art_direction.coverage_check(result["photo_coverage"]))
     failed = [c for c in checks if c["result"] == "FAIL"]
     result.update(html=doc, total_pages=total, checks=checks,
                   photos={"placed": placements, "needed": needed, "adjusted_for_fit": {str(n): levels[n] for n in adjusted}},
@@ -556,7 +576,9 @@ def main(argv=None) -> int:
                     target = os.path.abspath(os.path.join(args.out, "report.pdf"))
                     pdf_build.print_to_pdf(edge, os.path.abspath(os.path.join(args.out, "report.html")), target)
                     with open(target, "rb") as fh:
-                        result["checks"] += check_pdf(fh.read(), result["total_pages"])
+                        printed = fh.read()
+                    result["checks"] += check_pdf(printed, result["total_pages"])
+                    result["checks"] += check_photo_resolution(printed, result.get("photo_resolution") or [])
                     if any(c["result"] == "FAIL" for c in result["checks"]):
                         result["status"] = "needs_information"
         if args.plan and result["html"]:

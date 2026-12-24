@@ -160,7 +160,7 @@ ni aprueba informes.
 
 ## `question_report.py` — informe comparativo por preguntas **[EXPERIMENTAL]**
 
-Solicitud en texto y datos de dos períodos (TXT, CSV, XLSX, DOCX, JSON) → A4 horizontal, una pregunta por página, sobre las
+Solicitud en texto y datos de dos períodos o de una serie (TXT, CSV, XLSX, DOCX, JSON) → A4 horizontal, una pregunta por página, sobre las
 mismas etapas de validación, evidencia y composición semántica. Ver `docs/QUESTION_REPORT.md` (módulos `request_brief.py`,
 `inputs.py`, `txt_intake.py`, `pageplan.py`, `premium.py`, `charts.py` y `photo_library.py`).
 
@@ -169,6 +169,9 @@ mismas etapas de validación, evidencia y composición semántica. Ver `docs/QUE
 `question_report.py --facts` y `--plan`: ver `docs/QUESTION_REPORT.md`. Módulos: `statements.py` (estados financieros TXT),
 `facts.py` (hoja de hechos), `narrative.py` y `claims_check.py` (reglas sobre la redacción), `compose.py` (composiciones),
 `planned.py` (orquestación, revisión y verificación). Pruebas: `tests/test_planned.py`.
+
+CER-FINAL-VALIDATION añade `stats_core.py`, `series.py`, `claims_stats.py` y `charts_series.py` (series y estadística;
+`tests/test_stats_core.py`, `tests/test_series.py`). El paquete se arma con `packaging/build_package.py`.
 
 CER-MACRO-07 añade `claims.py` (afirmaciones que el motor calcula y redacta) y `variants.py` (selección medida entre
 composiciones alternativas). Pruebas: `tests/test_claims.py`. Un informe redactado se reproduce con `--verify` solo con la

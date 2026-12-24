@@ -378,7 +378,7 @@ def select(plan: dict, direction: dict, photos: list, preference=None, avoid: bo
         assigned[need["where"]] = {
             "photo": photo["id"], "slot": slot, "origin": origin, "relation": level,
             "function": need["function"], "shared_concepts": len(set(photo.get("concepts") or []) & set(need["concepts"])),
-            "effective_ppi": round(ppi), "subject_kept": round(
+            "ppi_after_crop": round(ppi), "subject_kept": round(
                 retention(photo["pixels"], slot, photo.get("subject_box"), focal), 2),
             "authenticity": photo.get("authenticity"), "license": photo["license"],
             "distribution": photo["distribution"], "sha256": photo.get("sha256"),
@@ -415,6 +415,74 @@ def select(plan: dict, direction: dict, photos: list, preference=None, avoid: bo
             "warnings": warnings, "note": "Pertinencia por etiquetas declaradas en el catálogo; no comprueba el significado. "
                                           "Licencias declaradas, no verificadas.",
             "not_tested": ["marcas de agua, compresión y autenticidad no se detectan: las juzga quien mira la imagen"]}
+
+
+REQUESTED = {"premium": "fotografía en la mayoría de las páginas", "visual": "fotografía en todas las páginas"}
+
+
+def coverage(preference, sections: list, photos: list, selection=None, needed=(), placements=()) -> dict:
+    """Si la preferencia fotográfica se cumplió y, si no, por qué en cada página; qué pasó con cada imagen del catálogo.
+
+    `sections`: (clase, número de pregunta, HTML) de cada página, en orden. `met` es None si no se pidió una cantidad."""
+    empty, shown = [], []
+    assigned = (selection or {}).get("assigned") or {}
+    missing = {n["where"]: n for n in (selection or {}).get("needs") or []}
+    for number, (kind, question, html) in enumerate(sections, 1):
+        if 'data-photo="' in html:
+            shown.append(number)
+            continue
+        key = f"page:{question}" if kind == "question" else kind
+        if not photos:
+            reason = "no se entregó un catálogo de fotografías"
+        elif key in assigned and not assigned[key].get("placed"):
+            reason = f"la composición medida prescindió de «{assigned[key]['photo']}» para que el contenido quepa y se lea"
+        elif key in missing:
+            reason = "ninguna imagen del catálogo es admisible para este hueco: " + "; ".join(
+                dict.fromkeys(r["reason"] for r in missing[key]["rejected"] if r["reason"]))
+        elif selection is None and any(n["page"] == number for n in needed):
+            reason = "ninguna imagen del catálogo sin usar comparte concepto y sirve para el hueco"
+        else:
+            reason = ("el plan no pide fotografía para esta página" if selection is not None
+                      else "la composición de esta página no lleva fotografía")
+        empty.append({"page": number, "reason": reason})
+    rows = [r for a in assigned.values() for r in a.get("others") or []] \
+        + [dict(r, stage="descartada") for n in missing.values() for r in n["rejected"]]
+    images = []
+    for photo in photos:
+        ident = photo["id"]
+        pages = [p["page"] for p in placements if p["photo"] == ident]
+        own = [r for r in rows if r["photo"] == ident]
+        if pages:
+            state, reasons = "colocada", []
+        elif any(a["photo"] == ident for a in assigned.values()):
+            state, reasons = "asignada y retirada al componer", []
+        elif own:
+            state = "evaluada y no elegida" if any(r["stage"] == "candidata" for r in own) else "evaluada y descartada"
+            reasons = list(dict.fromkeys(r["reason"] for r in own if r["reason"]))
+        elif selection is not None:
+            state, reasons = "no considerada", ["no hubo hueco para el que evaluarla"]
+        else:
+            state, reasons = "sin registro de evaluación", ["sin dirección artística el motor no anota los descartes"]
+        images.append({"photo": ident, "state": state, "pages": pages, "reasons": reasons,
+                       "license": photo.get("license"), "distribution": photo.get("distribution")})
+    met = (2 * len(shown) > len(sections) if preference == "premium" else len(shown) == len(sections)
+           if preference == "visual" else None)
+    return {"preference": preference, "requested": REQUESTED.get(preference), "pages": len(sections),
+            "pages_with_photo": shown, "met": met, "pages_without_photo": empty, "photos": images}
+
+
+def coverage_check(found: dict):
+    """El control PHOTO-COVERAGE, o None si no se pidió una cantidad de fotografías."""
+    if found["met"] is None:
+        return None
+    detail = f"se pidió {found['requested']}: hay en {len(found['pages_with_photo'])} de {found['pages']}"
+    if found["met"]:
+        return {"id": "PHOTO-COVERAGE", "result": "PASS", "detail": detail}
+    reasons = {}
+    for item in found["pages_without_photo"]:
+        reasons.setdefault(item["reason"], []).append(str(item["page"]))
+    return {"id": "PHOTO-COVERAGE", "result": "WARN",
+            "detail": detail + ". No se cumple: " + " | ".join(f"p.{', '.join(n)}: {r}" for r, n in reasons.items())}
 
 
 def apply(plan: dict, log: dict, photos: list) -> None:

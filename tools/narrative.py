@@ -10,6 +10,7 @@ controles léxicos: atrapan errores frecuentes, **no** demuestran que una interp
 from __future__ import annotations
 
 import re
+import unicodedata
 
 import art_direction
 import claims
@@ -29,11 +30,13 @@ COMPOSITIONS = ("split", "split-right", "stack", "editorial", "hero", "cards", "
 SCALES = ("normal", "grande")
 COVERS, BACKS = ("full", "split", "type"), ("panel", "light")
 MAX_SUMMARY_FIGURES = 4
-CHARTS = ("ranking", "dumbbell", "slope", "gaps", "changes", "bridge", "share", "columns", "table", "positions", "scatter")
+CHARTS = ("ranking", "dumbbell", "slope", "gaps", "changes", "bridge", "share", "columns", "table", "positions", "scatter",
+          "series", "forecast", "scenario", "sparks")                              # las cuatro últimas, con series
 CHART_STYLES = ("classic", "editorial", "premium")
 PLACEMENTS = ("band", "side-right", "side-left", "wide")
 LIMITS = {"headline": 110, "lead": 340, "statement": 270, "question": 120, "note": 220, "title": 70, "topic": 34,
           "exhibit": 70, "label": 60}
+CALCULATED = 600                    # frase formada solo por afirmaciones calculadas (la geometría se audita aparte)
 MAX_PAGES, MAX_STATEMENTS, MAX_FIGURES, MAX_EXHIBITS = 16, 4, 4, 3
 _REF = re.compile(r"\{([A-Za-z0-9_.]+)\}")
 
@@ -44,7 +47,13 @@ def _words(*patterns):
 
 _CAUSAL = _words(r"porque", r"debido al?", r"gracias al?", r"a causa del?", r"explicad[oa]s? por", r"se explica\w*", r"impulsad[oa]s? por",
                  r"provocad[oa]s? por", r"provoco\w*", r"como resultado de", r"por efecto de", r"atribuible\w*", r"se debe al?", r"obedece al?",
-                 r"llevo a", r"permitio", r"genero que", r"a raiz del?", r"consecuencia del?")
+                 r"llevo a", r"permitio", r"genero que", r"a raiz del?", r"consecuencia del?",
+                 r"caus(o|an|aron|a que)", r"provoca(n|ria)?", r"origin(a|an|o|aron)", r"explica(n)? (la|el|las|los|parte|gran parte)")
+# «qué» con tilde que abre una pregunta directa o indirecta («identificar qué productos explican…») pregunta por la causa; no
+# la atribuye. Sin tilde, o con artículo en medio («qué parte de la caída provocó la demora»), sigue contando.
+_OPEN_WHY = re.compile(r"((?:^\s*|[:¿]\s*|\b(?:identificar|determinar|averiguar|entender|saber|establecer|revisar|analizar|investigar|"
+                       r"aclarar)\s+)qué(?:\s+es\s+lo\s+que)?\s+(?:(?!(?:de|la|el|los|las)\b)[\wáéíóúñ]+\s+){0,2}?)"
+                       r"(?:explic|origin|provoc|caus)\w*", re.IGNORECASE)
 _TREND = _words(r"tendencia", r"sostenid[oa]s?", r"ano tras ano", r"consistentemente", r"historic\w+", r"seguir[aá]\w*",
                 r"continuar[aá]\w*", r"proyect\w+", r"se espera", r"estimamos", r"pronostic\w+", r"en adelante")
 _UP = _words(r"sube\w*", r"subio", r"subieron", r"crece\w*", r"crecio", r"crecieron", r"aumenta\w*", r"aumento", r"avanza\w*", r"avanzo", r"se incrementa",
@@ -130,6 +139,17 @@ class Checker:
         literals = [facts["old"]["text"], facts["new"]["text"], *indicators, *entities, *[x for x in extra_literals if x]]
         self.literals = sorted({plain(x) for x in literals if x}, key=len, reverse=True)
         self.findings = []
+        self.series = any(str(f.get("operation") or "").startswith("serie:") for f in facts.values())
+
+    def _backed(self, word: str, cited: list) -> bool:
+        """Tendencia: solo citando una prueba o una racha calculada. Proyección: solo citando una proyección o un
+        escenario. «Seguirá», «continuará» o «se espera» nunca se presentan como hecho."""
+        used = {self.facts[r].get("operation") for r in cited if self.facts[r].get("status") == "verified"}
+        if re.match(r"(proyect|pronostic|estimamos)", word):
+            return bool(used & {"proyección", "escenario"})
+        if re.match(r"(seguir|continuar|se espera|en adelante)", word):
+            return False
+        return bool(used & {"serie:trend", "serie:streak", "serie:cagr", "serie:anomaly"})
 
     def note(self, code, where, message, severity="ERROR"):
         self.findings.append({"code": code, "severity": severity, "where": where, "message": f"{where}: {message}"})
@@ -145,8 +165,13 @@ class Checker:
         if unknown:
             self.note("FACT-UNKNOWN", where, f"hechos inexistentes: {', '.join(sorted(set(unknown)))}")
             return []
-        if len(resolve(value, self.facts)) > LIMITS[field]:
-            self.note("TEXT-LONG", where, f"más de {LIMITS[field]} caracteres ({len(resolve(value, self.facts))})")
+        limit = LIMITS[field]
+        if field == "statement" and claims.only_claims(value, verified_claims(self.facts)):
+            limit = CALCULATED              # la longitud de una frase calculada es cosa del motor, no del redactor
+        if len(resolve(value, self.facts)) > limit:
+            hint = ("; no sustituya la afirmación calculada por texto propio: déjela sola en su frase"
+                    if set(cited) & verified_claims(self.facts) else "")
+            self.note("TEXT-LONG", where, f"más de {limit} caracteres ({len(resolve(value, self.facts))}){hint}")
         bare = plain(_REF.sub(" \u25a1 ", value))
         for literal in self.literals:
             bare = bare.replace(literal, " ")
@@ -160,13 +185,17 @@ class Checker:
             self.note("NUM-WORDS", where, "hay un número en letras: compruebe que sea correcto o cite un hecho", "WARNING")
         for message in confusions(value):
             self.note("LEVEL-CHANGE", where, message)
-        found = _CAUSAL.search(bare)
-        if found and found[0].startswith(("se explica", "explicad")) and _NEGATED_EXPLANATION.search(bare[:found.start()]):
-            found = None                                    # «no se explica solo por…» no atribuye una causa
+        asked = plain(_REF.sub(" \u25a1 ", _OPEN_WHY.sub("\\1\u25a1", unicodedata.normalize("NFC", value))))
+        for literal in self.literals:
+            asked = asked.replace(literal, " ")
+        found = next((m for m in _CAUSAL.finditer(asked)            # cada aparición: una eximida no tapa la siguiente
+                      if not (m[0].startswith(("se explica", "explica")) and _NEGATED_EXPLANATION.search(asked[:m.start()]))), None)
         if kind != "hypothesis" and found:
             self.note("CAUSAL", where, f"«{found[0]}» atribuye una causa que los datos no muestran (solo como hipótesis)")
-        if kind not in ("hypothesis", "research") and (found := _TREND.search(bare)):
-            self.note("TREND", where, f"«{found[0]}» habla de tendencia o futuro con solo dos períodos")
+        if kind not in ("hypothesis", "research") and (found := _TREND.search(bare)) and not self._backed(found[0], cited):
+            reason = ("sin citar en la misma frase la afirmación calculada que lo respalda" if self.series
+                      else "con solo dos períodos")
+            self.note("TREND", where, f"«{found[0]}» habla de tendencia o futuro {reason}")
         if self.context and kind not in ("hypothesis", "research", "recommendation") and field != "question":
             prose = _REF.sub(lambda m: "\u25a1" if self.facts[m[1]].get("claim") else m[0], value)  # ya calculadas
             for sentence in re.split(r"(?<=[.;:])\s+", resolve(prose, self.facts)):
@@ -477,9 +506,21 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
             if not isinstance(wanted, list) or any(w not in names for w in wanted):
                 note("PLAN-INDICATOR", where, f"`indicators` debe listar identificadores existentes (I01…): {wanted}")
                 continue
+            total, highlight = item.get("total"), item.get("highlight")
+            if total is not None and (total not in names or names[total] in [names[w] for w in wanted]
+                                      or item["chart"] != "series"):
+                note("PLAN-INDICATOR", where, "`total` es otro indicador (I01…) y solo vale en «series»: dibuja la proporción")
+                continue
+            if highlight is not None and (item["chart"] != "series" or not isinstance(highlight, list) or len(highlight) != 2
+                                          or not all(isinstance(x, str) for x in highlight)):
+                note("PLAN-CHART", where, "`highlight` son dos períodos de la serie y solo vale en «series»")
+                continue
             checker.text(f"{where}, título de exhibición", item.get("title"), "exhibit", required=False)
             page["exhibits"].append({"chart": item["chart"], "indicators": [names[w] for w in wanted],
-                                     "title": item.get("title") or "", "weight": min(3, max(1, int(item.get("weight") or 1)))})
+                                     "title": item.get("title") or "", "weight": min(3, max(1, int(item.get("weight") or 1))),
+                                     **{k: item[k] for k in ("entities", "horizon", "highlight")
+                                        if item.get(k) is not None},
+                                     **({"total": names[item["total"]]} if item.get("total") is not None else {})})
         statements = raw.get("statements") or []
         if len(statements) > MAX_STATEMENTS:
             note("PLAN-STATEMENT", where, f"como mucho {MAX_STATEMENTS} frases")

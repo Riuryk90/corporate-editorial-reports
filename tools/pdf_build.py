@@ -31,6 +31,7 @@ import collections
 import hashlib
 import json
 import os
+import pathlib
 import re
 import shutil
 import subprocess
@@ -192,8 +193,10 @@ def find_edge() -> str | None:
 def print_to_pdf(edge: str, html_path: str, pdf_path: str, timeout: float = EDGE_TIMEOUT_S) -> None:
     """Imprime con Edge headless. El lanzador de Edge puede terminar antes de escribir el PDF:
     se espera a que el archivo exista, termine en %%EOF y su tamaño se estabilice."""
+    if not os.path.isfile(html_path):
+        raise _Exit(3, "no existe el HTML que se iba a imprimir")
     profile = tempfile.mkdtemp(prefix="pdfbuild-edge-")
-    url = "file:///" + os.path.abspath(html_path).replace("\\", "/").lstrip("/")
+    url = pathlib.Path(os.path.abspath(html_path)).as_uri()      # codifica «#», «%», espacios y tildes de la ruta
     cmd = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
            "--disable-component-update", "--no-pdf-header-footer", "--user-data-dir=" + profile,
            "--print-to-pdf=" + pdf_path, url]

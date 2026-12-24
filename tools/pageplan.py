@@ -444,6 +444,16 @@ def narrate(page: dict, intake: dict, table: dict, fig: Figures, pages: list) ->
             parts.append(f"entre los porcentajes, {points[0][0]} ({fig.delta(points[0][1]['delta'], points[0][0], '%')}"
                          + _ties(points, "delta") + ")")
         answer = f"De {old} a {new}, " + " y ".join(parts) + "." if parts else "No hay cambios calculables."
+        if not parts:                       # todas las cifras parten de cero: no existe variación relativa que ordenar
+            name, row = max(mine.items(), key=lambda kv: abs(kv[1]["delta"]))
+            if not row["delta"]:
+                return {"headline": "Sin variación entre los dos períodos", "detail": "Sin juicio sobre las cifras.",
+                        "answer": f"De {old} a {new} ninguna cifra cambia y, al partir de cero, no hay variaciones relativas."}
+            moved = fig.delta(row["delta"], name, row["new"]["unit"])
+            return {"headline": f"Mayor movimiento en cifras: {lower_first(name)} ({moved})",
+                    "answer": f"De {old} a {new}, el mayor movimiento en cifras es {name} ({moved}). Las cifras de partida "
+                              "son cero: no existe variación relativa.",
+                    "detail": "Cambios en magnitud, sin juicio sobre si son favorables."}
         lead = relative[0] if relative else points[0]
         headline = f"Mayor movimiento: {lower_first(lead[0])} ({fig.pct(lead[1]['pct']) if relative else fig.delta(lead[1]['delta'], lead[0], '%')})"
         return {"headline": headline, "answer": answer, "detail": "Cambios en magnitud, sin juicio sobre si son favorables."}
@@ -452,6 +462,10 @@ def narrate(page: dict, intake: dict, table: dict, fig: Figures, pages: list) ->
         unit = total["new"]["unit"]
         parts = sorted(((n, table[n][focus]) for n in names[1:]), key=lambda kv: -abs(kv[1]["delta"]))
         name, biggest = parts[0]
+        if not biggest["delta"]:            # ninguna parte se movió: no hay «mayor movimiento» que nombrar
+            return {"headline": f"{cap(lower_first(names[0]))}: sin cambio en el total ni en sus partes",
+                    "answer": f"{_sentence(fig, names[0], total)} Ninguna de sus partes declaradas cambió.",
+                    "detail": "Las partes declaradas suman exactamente el total en ambos períodos (suma recalculada)."}
         headline = (f"{cap(lower_first(names[0]))}: {fig.delta(total['delta'], names[0], unit)}; "
                     f"mayor movimiento en {lower_first(name)}")
         answer = (f"{_sentence(fig, names[0], total)} La parte que más se movió es {name} "

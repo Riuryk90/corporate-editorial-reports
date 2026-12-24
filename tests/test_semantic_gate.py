@@ -36,10 +36,14 @@ def items(result):
 
 
 def decide(result, default="accept", **special):
-    """Archivo de decisiones de PRUEBA. No representa la aprobación de ninguna persona."""
+    """Archivo de decisiones de PRUEBA (textos, páginas y versión). No representa la aprobación de ninguna persona."""
+    data = payload(result)
     decisions = {key: {"decision": special.get(key.replace(".", "_"), default), "digest": item["digest"], "comment": ""}
                  for key, item in items(result).items()}
-    return {"review_version": review.REVIEW_VERSION, "decisions": decisions}
+    pages = {g["key"]: {"decision": "accept", "digest": g["digest"], "parts": g["parts"], "comment": ""}
+             for g in data["page_reviews"]}
+    return {"review_version": review.REVIEW_VERSION, "decisions": decisions, "pages": pages,
+            "approval": {"decision": "approve", "version_digest": data["version_digest"]}}
 
 
 def with_page(**change):
@@ -205,10 +209,18 @@ class Decisions(unittest.TestCase):
         self.assertFalse(result["review"]["approved"])
 
     def test_excluded_statement_leaves_the_document(self):
-        result = self.again(decide(self.first, p1_s1="exclude"))
+        approvals = decide(self.first, p1_s1="exclude")
+        result = self.again(approvals)
         self.assertEqual(self.states(result)["p1.headline"], "aceptada")
         self.assertNotIn("El margen sube 30", result["html"].replace("\u202f", " "))
-        self.assertTrue(result["review"]["approved"])
+        # excluir cambia la página: la versión aprobada ya no es esta y hay que ratificar lo afectado
+        self.assertFalse(result["review"]["approved"])
+        self.assertEqual(result["review"]["approval"], "caducada")
+        again = decide(result)
+        again["decisions"]["p1.s1"] = approvals["decisions"]["p1.s1"]
+        done = self.again(again)
+        self.assertTrue(done["review"]["approved"], done["review"])
+        self.assertNotIn("El margen sube 30", done["html"].replace("\u202f", " "))
 
     def test_a_headline_cannot_be_excluded(self):
         result = self.again(decide(self.first, p1_headline="exclude"))

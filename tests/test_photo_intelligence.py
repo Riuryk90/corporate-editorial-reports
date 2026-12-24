@@ -114,6 +114,7 @@ class Quality(unittest.TestCase):
             image.save(path)
             return art.metrics(path, box)
 
+    @unittest.skipUnless(photo_library.PILImage is not None, "NOT TESTED: requiere Pillow (opcional)")
     def test_clipped_exposure_and_a_soft_subject_are_measured(self):
         burnt = self.measured(lambda im: im.paste((255, 255, 255), (0, 0, 400, 90)))
         self.assertGreater(burnt["highlights_clipped"], art.CLIPPED)

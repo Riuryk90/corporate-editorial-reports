@@ -256,6 +256,8 @@ class Renderer:
         body = identity.font_stack("body") if identity is not None else SANS
         self.fonts = (body, heading)
         self.old, self.new = (p[2] for p in intake["periods"])
+        series = intake.get("series_periods")                          # tres períodos o más: la portada abarca la serie
+        self.span = (series[0][2], series[-1][2]) if series else (self.old, self.new)
         self.focus = pageplan.focus_of(intake)
         self.avoid = bool(brief["avoid_imagery"])
         self.used, self.placements, self.needed, self.cache = set(), [], [], {}
@@ -647,11 +649,12 @@ class Renderer:
         compared = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
                     else "Una entidad, sin comparadores externos")
         synthetic = " · datos sintéticos" if self.brief["synthetic"] else ""
-        title = self.meta["title"].replace(f" {self.old}–{self.new}", "").rstrip(" ,;:·–—-")   # los años ya van en grande
+        title = self.meta["title"].replace(f" {self.old}–{self.new}", "").replace(f" {self.span[0]}–{self.span[1]}", "")
+        title = title.rstrip(" ,;:·–—-")                                                   # los años ya van en grande
         kicker = cover_kicker(title, self.intake["benchmark"] == "competitive", self.brief["sector"])
         tag = f'<p class="tag">{esc(kicker)}</p>' if kicker else ""
         return (f'<section class="page cover" data-kind="cover">{back}<div class="brand">{brand}</div>'
-                f'{tag}<div class="panel-text"><p class="years">{esc(self.old)}–{esc(self.new)}</p>'
+                f'{tag}<div class="panel-text"><p class="years">{esc(self.span[0])}–{esc(self.span[1])}</p>'
                 f'<h1>{esc(title)}</h1><div class="meta"><p><span>Organización</span>{esc(self.meta["organization"])}</p>'
                 f'<p><span>Alcance</span>{esc(compared)}</p>'
                 f'<p><span>Estado</span>{esc(self.draft_label)}{synthetic}</p></div></div></section>')
@@ -669,15 +672,22 @@ class Renderer:
                 + self.foot(number, total, f"Cambios entre {self.old} y {self.new} recalculados a partir de las cifras declaradas.")
                 + "</div></section>")
 
+    def period_line(self) -> str:
+        if self.span == (self.old, self.new):
+            return f"Períodos: {self.old} y {self.new}."
+        return f"Serie: {self.span[0]} a {self.span[1]}. Comparación principal: {self.new} frente a {self.old}."
+
     def back_page(self, total):
         photo = self.place(("cierre", "orientacion", "horizonte", "logro", "camino"), total, "back",
                            "contraportada a sangre con panel opaco para el texto")
         back = self.figure(photo, "full", "back") if photo else self.motif(218, 105)
         kind = ("comparación entre entidades declaradas y entre períodos" if self.intake["benchmark"] == "competitive"
-                else "comparación entre dos períodos de una misma entidad; no hay comparadores externos")
+                else "evolución de una misma entidad a lo largo de la serie; no hay comparadores externos"
+                if self.intake.get("series_periods") else
+                "comparación entre dos períodos de una misma entidad; no hay comparadores externos")
         logo = f'<div class="logo">{_logo_img(self.identity)}</div>' if self.identity is not None and self.identity.logo is not None \
             else f'<div class="wordmark">{esc(self.meta["organization"])}</div>'
-        items = [f"Alcance: {kind}.", f"Períodos: {self.old} y {self.new}.",
+        items = [f"Alcance: {kind}.", self.period_line(),
                  "Fuentes: " + "; ".join(s["title"] or s["file"] for s in self.intake["sources"]) + ".",
                  "Cambio = período final − período inicial. Variación relativa = cambio dividido por el valor inicial.",
                  "Las cifras son las declaradas en los archivos entregados: se comprobó la aritmética, no su veracidad.",

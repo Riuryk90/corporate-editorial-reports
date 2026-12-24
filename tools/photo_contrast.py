@@ -25,6 +25,7 @@ import pdf_build  # noqa: E402
 import photo_library  # noqa: E402
 
 PX = 96 / 25.4                      # milímetros a píxeles CSS
+METHOD = "medido sobre captura del navegador local con el texto oculto"
 _HIDE = ("<style>*{{color:transparent!important;text-shadow:none!important;caret-color:transparent!important}}"
          "svg text{{fill:transparent!important}}html,body{{margin:0!important;padding:0!important;background:#fff}}"
          "section.page{{margin:0!important;box-shadow:none!important}}</style>"
@@ -72,9 +73,12 @@ def _screenshot(edge: str, doc: str, index: int, size_mm, tmp: str):
 
 
 def measure(doc: str, pages=None) -> dict:
-    """{status: PASS|WARN|NOT_TESTED, measured, low: [{page, text, ratio, required}], detail}."""
+    """{status: PASS|FAIL|N_A|NOT_TESTED, method, measured, expected, low: [{page, text, ratio, required}], detail}.
+
+    PASS y FAIL solo salen de textos medidos sobre la captura del navegador; sin textos sobre imagen o degradado no hay
+    control que aplicar (N_A), y si alguno queda sin medir el resultado no puede ser PASS (NOT_TESTED)."""
     def untested(why):
-        return {"status": "NOT_TESTED", "measured": 0, "low": [], "detail": why}
+        return {"status": "NOT_TESTED", "method": METHOD, "measured": 0, "expected": None, "low": [], "detail": why}
 
     edge = pdf_build.find_edge()
     if photo_library.PILImage is None or edge is None:
@@ -106,9 +110,14 @@ def measure(doc: str, pages=None) -> dict:
                 if min(ratios) < required - 0.05:
                     low.append({"page": index + 1, "text": element["text"][:40], "ratio": round(min(ratios), 2),
                                 "required": required})
-    detail = (f"{measured} texto(s) sobre imagen o degradado medidos; {len(low)} por debajo de la referencia" if measured
-              else "ningún texto sobre imagen o degradado")
-    return {"status": "WARN" if low else "PASS", "measured": measured, "low": low, "detail": detail}
+    expected = sum(len(elements) for _index, _page, elements in over)
+    if not expected:
+        status, detail = "N_A", "ningún texto sobre imagen o degradado: no hay nada que medir"
+    else:
+        status = "FAIL" if low else "PASS" if measured == expected else "NOT_TESTED"
+        detail = (f"{measured} de {expected} texto(s) sobre imagen o degradado medidos en captura; {len(low)} por debajo de "
+                  "la referencia; sin evaluación visual humana")
+    return {"status": status, "method": METHOD, "measured": measured, "expected": expected, "low": low, "detail": detail}
 
 
 def main(argv=None) -> int:
@@ -119,7 +128,7 @@ def main(argv=None) -> int:
     with open(paths[0], "rb") as fh:
         result = measure(fh.read().decode("utf-8"))
     print(json.dumps(result, ensure_ascii=False, indent=1))
-    return 1 if result["status"] == "WARN" else 0
+    return 1 if result["status"] == "FAIL" else 0
 
 
 if __name__ == "__main__":

@@ -13,6 +13,9 @@ import re
 import statistics
 
 import claims
+import series as series_mod
+import stats_core
+import txt_intake
 import evidence_map
 import pageplan
 from txt_intake import plain
@@ -93,6 +96,58 @@ def outliers(rows: dict) -> tuple:
             if abs(0.6745 * (v - middle) / spread) > OUTLIER_Z], ""
 
 
+def _series_findings(intake, table, mine, code, fig, add, discarded) -> None:
+    """Lo que solo se ve con la serie completa: tendencia o racha, cambios inusuales, estacionalidad y contradicciones entre
+    la comparación principal y el recorrido."""
+    points = txt_intake.series_points(intake)
+    focus = pageplan.focus_of(intake)
+    steady = []                                            # tendencias sin señal adversa: se cuentan juntas, una vez
+    for name, row in mine.items():
+        serie = points.get((focus, name))
+        if not serie or len(serie) < 3:
+            continue
+        try:
+            data = series_mod.analyze(serie, serie[-1]["unit"])
+        except stats_core.NotApplicable as exc:
+            discarded.append({"indicator": name, "reason": f"serie sin analizar: {exc}"})
+            continue
+        polarity = pageplan.polarity_of(table[name])
+        sign = 0 if not polarity else 1 if polarity == "higher" else -1
+        claim = lambda what: {"op": "series", "indicator": code.get(name), "what": what}
+        total, recent = _sign(data["cumulative"]["delta"]), _sign(row["delta"])
+        span = f"{data['cumulative']['from']} a {data['cumulative']['to']}"
+        if total and recent and total != recent:
+            add("recorrido contra último cambio", [name], f"{name}: la comparación principal y el recorrido {span} van en "
+                "sentido contrario", {"contradicción de lectura": 4}, claim("cumulative"),
+                ["diga ambas cosas: una sola induce a error"], alert=True)
+        trend = data.get("trend")
+        if trend and trend["direction"] != "none":
+            adverse = bool(sign) and (1 if trend["direction"] == "up" else -1) != sign
+            if adverse:
+                add("tendencia", [name], f"{name}: tendencia {'creciente' if trend['direction'] == 'up' else 'decreciente'} "
+                    f"en {data['n']} períodos", {"persistencia": 3, "cambio adverso": 2}, claim("trend"),
+                    ["una tendencia pasada no anticipa la siguiente"], alert=True)
+            else:
+                steady.append((name, trend["direction"], data["n"]))
+        elif data.get("streak"):
+            add("racha", [name], f"{name}: {data['streak']['steps']} pasos seguidos en el mismo sentido", {"persistencia": 2},
+                claim("streak"), ["descriptiva: no es una prueba de tendencia"])
+        if data.get("anomalies"):
+            step = max(data["anomalies"], key=lambda s: abs(s["score"]))
+            add("cambio inusual", [name], f"{name}: el cambio entre {step['from']} y {step['to']} "
+                f"({fig.delta(step['delta'], name, serie[-1]['unit'])}) es inusual frente al resto de la serie",
+                {"alerta": 4}, claim("anomaly"), ["verifique definición, fuente y método antes de interpretarlo"], alert=True)
+        season = data.get("seasonality")
+        if season and season["recurrent"]:
+            add("estacionalidad", [name], f"{name}: patrón que se repite cada año; compare con el mismo período",
+                {"evita una lectura equivocada": 2}, claim("seasonality"), ["pocos ciclos: patrón observado, no demostrado"])
+    if steady:
+        add("tendencias sin señal adversa", [n for n, _d, _k in steady], "Con tendencia en la serie y sin señal adversa: "
+            + ", ".join(f"{n} ({'creciente' if d == 'up' else 'decreciente'})" for n, d, _k in steady), {"persistencia": 2},
+            {"op": "series", "indicator": code.get(steady[0][0]), "what": "trend"},
+            ["cite cada tendencia con su propia afirmación `trend`"])
+
+
 def discover(intake: dict, table: dict, brief: dict, fig, indicators: dict, entities: dict) -> dict:
     """`indicators`: {I01: nombre}; `entities`: {E0: nombre}. Devuelve hallazgos ordenados, descartes y preguntas sin respuesta."""
     focus = pageplan.focus_of(intake)
@@ -124,7 +179,9 @@ def discover(intake: dict, table: dict, brief: dict, fig, indicators: dict, enti
         change = fig.pct(row["pct"]) if row["pct"] is not None else fig.delta(row["delta"], name, row["new"]["unit"])
         return f"{name}: {fig.value(row['old'])} en {old}, {fig.value(row['new'])} en {new} ({change})"
 
-    series = ["dos períodos: es una variación, no una tendencia"]
+    long = intake.get("series_periods")
+    series = [f"comparación de {old} y {new}; la serie completa se analiza aparte" if long else
+              "dos períodos: es una variación, no una tendencia"]
     seen_data = {}
     for name, row in mine.items():
         rows = table[name]
@@ -189,6 +246,9 @@ def discover(intake: dict, table: dict, brief: dict, fig, indicators: dict, enti
                 [f"como tasa solo vale si «{name}» se cuenta sobre esa misma población: confírmelo", "no explica por qué"],
                 alert=True)
 
+    if long:
+        _series_findings(intake, table, mine, code, fig, add, discarded)
+
     for total in pageplan.verified_totals(intake, table, signed=True):
         name = total["total"]
         way = mine[name]["delta"]
@@ -230,12 +290,13 @@ def discover(intake: dict, table: dict, brief: dict, fig, indicators: dict, enti
         f["id"] = f"H{n}"
     unanswered = [f"«{n}»: sin «mejor» declarado no se puede decir si el cambio es bueno o malo" for n in mine
                   if not pageplan.polarity_of(table[n])]
-    unanswered.append(f"solo hay {old} y {new}: no se puede hablar de tendencia ni de estacionalidad")
+    if not long:
+        unanswered.append(f"solo hay {old} y {new}: no se puede hablar de tendencia ni de estacionalidad")
     for q in questions:
         flat = plain(q)
         if re.search(r"\bpor que\b|\bcausa|\bmotivo|\brazon|\bconfirmar que\b.*\b(redujo|mejoro|aumento|subio|bajo)", flat):
             unanswered.append(f"«{q}»: los datos muestran qué cambió, no por qué")
-        if re.search(r"\btendencia|\bmensual|\bultimos \w+ (meses|anos)|\bevolucion historica", flat):
+        if not long and re.search(r"\btendencia|\bmensual|\bultimos \w+ (meses|anos)|\bevolucion historica", flat):
             unanswered.append(f"«{q}»: se necesitan más períodos de los que hay")
         if re.search(r"\bmeta|\bobjetivo|\bcumpli|\bpresupuesto", flat) and not any(
                 re.search(r"meta|objetivo|presupuesto", plain(n)) for n in table):

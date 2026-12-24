@@ -92,7 +92,11 @@ class IntakeTests(unittest.TestCase):
         self.assertIn("PER-MIXED", self.codes(head.format("2025", "T1 2026")))
         self.assertIn("PER-ONE", self.codes("Entidad: X\nPeríodo: 2025\nROE: 1,0 %\n"))
         three = "Entidad: X\nIndicador | Unidad | 2024 | 2025 | 2026\nROE | % | 1,0 | 2,0 | 3,0\n"
-        self.assertIn("PER-TOO-MANY", self.codes(three))
+        self.assertIn("PER-SERIES", self.codes(three))                       # tres o más: serie, no un rechazo
+        self.assertNotIn("PER-TOO-MANY", self.codes(three))
+        years = " | ".join(str(1900 + i) for i in range(121))
+        long = f"Entidad: X\nIndicador | Unidad | {years}\nROE | % | " + " | ".join(["1,0"] * 121) + "\n"
+        self.assertIn("PER-TOO-MANY", self.codes(long))
 
     def test_nada_se_descarta_en_silencio(self):
         r = txt_intake.parse([("a.txt", "Entidad: X\nPeríodo: 2025\nfrase suelta\nROE: mucho\n".encode())])
@@ -238,11 +242,13 @@ class ReportTests(unittest.TestCase):
         local = {"charts", "identity", "inputs", "number_policy", "pageplan", "pdf_build", "pdf_inspect", "photo", "photo_library",
                  "premium", "request_brief", "txt_intake",
                  "claims", "claims_check", "compose", "variants", "review", "facts", "integrity", "layout_html", "narrative", "planned", "statements", "art_direction", "quality", "layout_probe", "chart_check", "quality_diff",
-                 "charts_pro", "evidence_map", "findings", "style", "photo_contrast"}
+                 "charts_pro", "evidence_map", "findings", "style", "photo_contrast",
+                 "charts_series", "claims_stats", "series", "stats_core"}
         # photo_library queda fuera: usa Pillow de forma opcional (sin él no reduce imágenes; el resto funciona)
         for name in ("question_report.py", "txt_intake.py", "request_brief.py", "inputs.py", "pageplan.py", "premium.py",
                      "charts.py", "compose.py", "claims.py", "claims_check.py", "variants.py", "facts.py", "narrative.py", "planned.py", "statements.py", "art_direction.py", "quality.py", "layout_probe.py", "chart_check.py", "quality_diff.py",
-                     "charts_pro.py", "evidence_map.py", "findings.py", "style.py", "photo_contrast.py"):
+                     "charts_pro.py", "evidence_map.py", "findings.py", "style.py", "photo_contrast.py",
+                     "charts_series.py", "claims_stats.py", "series.py", "stats_core.py"):
             for line in (ROOT / "tools" / name).read_text("utf-8").splitlines():
                 words = line.split()
                 if words[:1] in (["import"], ["from"]) and words[1] != "__future__":

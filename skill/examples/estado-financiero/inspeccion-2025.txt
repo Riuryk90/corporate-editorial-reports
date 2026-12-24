@@ -1,0 +1,31 @@
+# Archivo ficticio con estructura de inspección. No corresponde a ninguna entidad real.
+Institución: Banco Ficticio Cordillera
+Código de institución: 099
+Fecha de corte: 31/12/2025
+Estado: Estado de situación financiera
+Unidad: millones de pesos
+Total de cuentas: 16
+Fuente: Estado de situación ficticio 2025
+Relación: 1200000 = 1210000 + 1220000
+Relación: 1000000 = 1100000 + 1200000 + 1300000 + 1400000
+Relación: 2000000 = 2100000 + 2200000 + 2300000 + 2400000
+Relación: 3000000 = 3100000 + 3200000 + 3300000
+Cuadratura: 1000000 = 2000000 + 3000000
+
+Cuenta	Descripción	Monto
+1000000	Total activos	8.090.000
+1100000	Efectivo y depósitos en bancos	812.400
+1200000	Colocaciones netas	5.755.400
+1210000	Colocaciones brutas	5.904.300
+1220000	Provisiones por riesgo de crédito	(148.900)
+1300000	Instrumentos financieros de inversión	1.203.500
+1400000	Otros activos	318.700
+2000000	Total pasivos	7.284.000
+2100000	Depósitos a la vista	2.104.800
+2200000	Depósitos a plazo	3.391.200
+2300000	Instrumentos de deuda emitidos	1.490.600
+2400000	Otros pasivos	297.400
+3000000	Patrimonio	806.000
+3100000	Capital	520.000
+3200000	Reservas	204.100
+3300000	Utilidad del ejercicio	81.900

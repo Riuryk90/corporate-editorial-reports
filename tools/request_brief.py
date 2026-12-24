@@ -15,7 +15,7 @@ import unicodedata
 BRIEF_VERSION = "0.1"
 MAX_CONTENT_PAGES = 16
 DEFAULTS = {"report_type": "benchmark", "sector": None, "orientation": "landscape", "page_size": "A4", "content_pages": None,
-            "cover": True, "back_cover": True, "executive_index": True, "periods": 2, "imagery": "conceptual",
+            "cover": True, "back_cover": True, "executive_index": True, "periods": 2, "compare": None, "imagery": "conceptual",
             "avoid_imagery": [], "imagery_hints": [], "title": None, "organization": None, "focus_entity": None, "audience": None,
             "style_direction": None, "questions": [], "synthetic": False, "confidentiality": "confidential",
             "user_questions": [],          # lo que la persona quiere saber, tal como lo pidió
@@ -141,8 +141,12 @@ def _finish(brief, stated, unrecognized) -> dict:
         problems.append("La preferencia fotográfica es «institucional», «premium» o «visual».")
     if brief.get("chart_style") not in (None, "classic", "editorial", "premium"):
         problems.append("El estilo de los gráficos es «classic», «editorial» o «premium».")
-    if brief["periods"] != 2:
-        problems.append("Este formato compara exactamente dos períodos.")
+    if not isinstance(brief["periods"], int) or brief["periods"] < 2:
+        problems.append("Un informe comparativo necesita al menos dos períodos.")
+    if brief.get("compare") is not None and (not isinstance(brief["compare"], list) or len(brief["compare"]) != 2
+                                             or not all(isinstance(x, str) for x in brief["compare"])):
+        problems.append("`compare` son los dos períodos a comparar, por ejemplo [\"2024\", \"2025\"].")
+        brief["compare"] = None
     if not brief["organization"] and not brief["focus_entity"]:
         missing.append("¿Cuál es la organización que emite el informe (o la entidad foco)?")
     brief.setdefault("purpose", None)

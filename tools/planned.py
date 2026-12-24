@@ -7,7 +7,9 @@ componerlo; aquí cada frase interpretativa queda registrada como afirmación pe
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import html
 import json
 import os
 import re
@@ -16,6 +18,7 @@ from decimal import Decimal
 
 import art_direction
 import claims
+import claims_stats
 import evidence_map
 import findings as findings_mod
 import compose
@@ -25,6 +28,7 @@ import integrity
 import narrative
 import pageplan
 import pdf_inspect
+import photo as photo_mod
 import photo_library
 import premium
 import review as review_mod
@@ -113,7 +117,7 @@ def draft(ctx: dict, ready: dict) -> dict:
             page.update(topic="Provisiones", question="¿Cuánto pesaron las provisiones en el período?")
     pages = pages[:brief["content_pages"]]
     codes = {name: code for code, name in facts_mod.indicator_ids(intake, table).items()}
-    fig = pageplan.Figures(intake["observations"])
+    fig = pageplan.Figures(txt_intake.all_observations(intake))
     out = []
     for page in pages:
         layout = page.get("layout_fixed") or pageplan.choose_layout(page, intake, table)[0]
@@ -165,6 +169,25 @@ ART_HELP = {
 }
 
 
+def photo_resolution(renderer, photos: list) -> list:
+    """Por fotografía colocada: píxeles del original, resolución que daría tras recortar al hueco y la que realmente va
+    incrustada (medida en el derivado que está en el documento, no calculada a partir de la petición)."""
+    source = {p["id"]: p["pixels"] for p in photos}
+    out = []
+    for place in renderer.placements:
+        uri = renderer.cache.get((place["photo"], place["slot"], renderer.ppi))
+        if not uri:
+            continue
+        _mime, pixels, _clean, _stripped = photo_mod.read_image(base64.b64decode(uri.split(",", 1)[1]))
+        width, height = photo_library.SLOTS[place["slot"]]
+        out.append({"page": place["page"], "photo": place["photo"], "slot": place["slot"],
+                    "source_px": list(source[place["photo"]]),
+                    "ppi_after_crop": round(photo_library.effective_ppi(source[place["photo"]], place["slot"])),
+                    "embedded_px": list(pixels), "ppi_embedded": round(25.4 * min(pixels[0] / width, pixels[1] / height)),
+                    "ppi_requested": renderer.ppi})
+    return out
+
+
 def _selection(log: dict, placements: list, photos: list) -> dict:
     """Marca qué asignaciones llegaron al documento (la medición puede retirar una foto que no cabe)."""
     used = {p["photo"] for p in placements}
@@ -209,8 +232,9 @@ def evaluate_claims(plan_doc, ctx: dict, facts: dict) -> tuple:
     specs = plan_doc.get("claims") if isinstance(plan_doc, dict) else None
     intake = ctx["intake"]
     try:
+        declared = review_mod.declarations(ctx.get("approvals"))
         evaluated = claims.evaluate(specs, intake, ctx["table"], ctx["fig"], facts_mod.indicator_ids(intake, ctx["table"]),
-                                    facts_mod.entity_ids(intake))
+                                    facts_mod.entity_ids(intake), declared)
     except claims.SpecError as exc:
         return [], [{"code": "CLAIM-SPEC", "severity": "ERROR", "where": "claims", "message": f"claims: {exc}"}]
     body = json.dumps({k: v for k, v in plan_doc.items() if k != "claims"}, ensure_ascii=False) if specs else ""
@@ -220,16 +244,55 @@ def evaluate_claims(plan_doc, ctx: dict, facts: dict) -> tuple:
         facts[ident] = {"text": item["text"] or "(sin sustento)", "kind": item["kind"], "label": "afirmación calculada",
                         "indicator": item["indicator"], "entity": item["entity"], "sign": None, "data": item["data"],
                         "derivations": sorted(set(item["derivations"])), "claim": True, "status": status,
-                        "ratio": item["operation"] == "cociente" and status == "verified"}
-        if status == "verified":
-            continue
+                        "ratio": item["operation"] == "cociente" and status == "verified",
+                        "operation": item["operation"], **({"stat": item["stat"]} if item.get("stat") else {})}
         used = f"{{{ident}}}" in body or f'"{ident}"' in body
+        if status == "verified":
+            if not used and item["operation"] == "correlación":
+                findings.append({"code": "CLAIM-UNUSED", "severity": "WARNING", "where": ident, "message":
+                                 f"afirmación {ident} calculada y no usada: el informe no muestra ese coeficiente ni sus "
+                                 "advertencias"})
+            continue
         code, severity = (("CLAIM-REFUTED", "ERROR") if status == "refuted" else
                           ("CLAIM-INSUFFICIENT", "ERROR" if used else "WARNING"))
         label = "refutada por los datos" if status == "refuted" else "sin información suficiente"
         findings.append({"code": code, "severity": severity, "where": ident,
                          "message": f"afirmación {ident} ({item['op']}) {label}: {item['reason']}"})
+    for item in evaluated:
+        given = declared.get(item["id"])
+        wanted = item.get("assumption")
+        if given and (not wanted or wanted["declared"] is None):
+            findings.append({"code": "REVIEW-DECLARATION", "severity": "WARNING", "where": item["id"], "message":
+                             f"la declaración de {item['id']} ya no vale: cambiaron las cifras o el cálculo, o la afirmación "
+                             "ya no la admite"})
     return evaluated, findings
+
+
+def unseen_calculations(document: str, plan: dict, facts: dict) -> list:
+    """IA-03: afirmaciones estadísticas que el plan usa (escritas o como premisa) y que el documento no muestra."""
+    def flat(text):
+        text = re.sub(r"</?(?:span|strong|em|b|i|sup|sub)\b[^>]*>", "", text)
+        return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", text)).split()).casefold()
+
+    used, stack = [], [plan.get("pages"), plan.get("summary")]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, str):
+            used += narrative._REF.findall(node) + [node]
+        elif isinstance(node, dict):
+            stack += list(node.values())
+        elif isinstance(node, list):
+            stack += node
+    shown = flat(document)
+    out = []
+    for ident in dict.fromkeys(used):
+        stat = (facts.get(ident) or {}).get("stat")
+        if not stat:
+            continue
+        wanted = [stat["note"]] if stat.get("note") else [facts[ident]["text"]]
+        if not all(flat(w.rstrip(".")) in shown for w in wanted):
+            out.append(ident)
+    return sorted(out)
 
 
 CLASSES = {"declared": "hecho declarado", "computed": "hecho calculado", "comparison": "comparación verificada"}
@@ -288,9 +351,9 @@ def _claims(plan: dict, facts: dict, table: dict) -> dict:
         ident = f"C-{len(extra['claims']) + 1:03d}"
         claim = {"id": ident, "type": kind, "text": narrative.resolve(text, facts)[:600]}
         if data:
-            claim["data_refs"] = sorted(set(data))
+            claim["data_refs"] = sorted(set(data))[:1000]      # límite del contrato; la hoja de revisión sella todo
         if derivations:
-            claim["derivation_ids"] = sorted(set(derivations))
+            claim["derivation_ids"] = sorted(set(derivations))[:1000]
         extra["claims"].append(claim)
         return ident
 
@@ -373,6 +436,8 @@ def expected_values(page: dict, facts: dict, table: dict, fig, focus, verified: 
                 row = table[part][focus]
                 wanted.append((part, fig.delta(sign * row["delta"], part, row["new"]["unit"])
                                if chart == "bridge" and row["delta"] else fig.value(row["new"])))
+        if chart in ("series", "forecast", "scenario", "sparks"):
+            continue                                    # sus cifras se comprueban en la geometría y en `series_values`
         for name in exhibit["indicators"]:
             rows = table[name]
             who = focus if focus in rows else next(iter(rows))
@@ -392,7 +457,7 @@ def expected_values(page: dict, facts: dict, table: dict, fig, focus, verified: 
 
 
 def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total: int, statuses: dict,
-           measured: dict | None, findings: list, items: list) -> list:
+           measured: dict | None, findings: list, items: list, decided_pages: list = (), approval: str = "") -> list:
     intake, table, fig, brief = ctx["intake"], ctx["table"], ctx["fig"], ctx["brief"]
     checks = []
 
@@ -470,8 +535,11 @@ def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total
     add("SEMANTIC-GATE", True, f"{len(items)} textos del redactor: {by['factual']} calculados; {by['interpretive']} "
         f"interpretaciones con premisas y {by['label']} rótulos, sin verificar")
     undecided = sum(i["state"] not in (review_mod.ACCEPTED, review_mod.EXCLUDED) for i in items)
-    add("HUMAN-REVIEW", not undecided, "todos los textos tienen decisión de una persona (según el archivo de decisiones)"
-        if not undecided else f"{undecided} textos pendientes de decisión en review.html", "PENDING")
+    unseen = sum(p["state"] != review_mod.ACCEPTED for p in decided_pages)
+    complete = not undecided and not unseen and approval == review_mod.APPROVAL[0]
+    add("HUMAN-REVIEW", complete, "textos, páginas y versión completa aceptados (según el archivo de decisiones)" if complete
+        else f"{undecided} textos y {unseen} páginas pendientes de decisión; aprobación de la versión: {approval or 'no registrada'}"
+             " (review.html)", "PENDING")
     if measured is None:
         add("FIT-MEASURED", False, "no hay navegador local para medir la maquetación: revise cada página", "NOT_TESTED")
     else:
@@ -649,7 +717,6 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
                             "editorial": review_mod.EDITORIAL[1], "approved": False}
         return
     review_mod.exclude(plan, facts, items)
-    review_mod.tag(plan, items)
     # Lo que el informe presentaría como confirmado no puede apoyarse en datos comprobadamente incompatibles. Una hipótesis
     # o una recomendación se imprimen identificadas como tales; un texto que declara el límite también se permite.
     seen = len(fig.emitted)
@@ -710,8 +777,12 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     if plan["transcription_confirmed"]:
         notices.append("La transcripción desde los archivos originales fue confirmada por el usuario.")
     boxes, fitted = {}, {}
-    marks = review_mod.marks(items)
-    approved = review_mod.editorial_state(items, True)["approved"]
+    # El documento se compone primero en estado **neutro** (todo lo interpretativo sin aceptar): así el diseño y las huellas no
+    # dependen de las decisiones, y aplicar una aprobación no cambia lo que se aprobó.
+    neutral = [dict(i, state=review_mod.PENDING) for i in items if i["state"] != review_mod.EXCLUDED]
+    tagged = set(review_mod.tag(plan, neutral))
+    marks = review_mod.marks(neutral)
+    approved = False
 
     index_level = 0
 
@@ -787,36 +858,85 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
             again()
     errors = renderer.problems
     result["findings"] += errors
-    checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings, items)
+
+    def assess(document, layout, decided_pages, decided_approval):
+        """Comprobaciones del documento y de la selección de fotos."""
+        found = review(document, ctx, plan, facts, placements, total, statuses, layout, findings, items, decided_pages,
+                       decided_approval)
+        if errors:
+            found.append({"id": "PLAN-RENDER", "result": "FAIL", "detail": "; ".join(e["message"] for e in errors)})
+        if selection is not None:
+            placed = sum(i["placed"] for i in selection["assigned"].values())
+            found.append({"id": "ART-SELECTION", "result": "WARN" if selection["warnings"] else "PASS",
+                          "detail": f"{placed} fotografías colocadas, {len(selection['needs'])} hueco(s) sin candidata adecuada"
+                                    + (f", {len(selection['warnings'])} foto(s) fijada(s) que no pasarían la selección"
+                                       if selection["warnings"] else "")
+                                    + "; la pertinencia es la declarada en el catálogo y la juzga una persona"})
+        if selection is not None:
+            _selection(selection, placements, photos)
+        wanted = art_direction.coverage(brief.get("photography"), _sections(document), photos, selection, renderer.needed,
+                                        placements)
+        result["photo_coverage"] = wanted
+        if art_direction.coverage_check(wanted):
+            found.append(art_direction.coverage_check(wanted))
+        lost = unseen_calculations(document, plan, facts)
+        found.append({"id": "METHOD-NOTE", "result": "FAIL" if lost else "PASS",
+                      "detail": (f"cálculos usados cuyo resultado y cautelas no aparecen en el documento: {', '.join(lost)}"
+                                 if lost else "cada cálculo estadístico usado aparece en una frase o en su nota de cálculo")})
+        alerts = [i for i in evidence["compatibility"] if i["level"] == "alta"]
+        objections = evidence["summary"]["with_objections"]
+        found.append({"id": "EVIDENCE-MAP", "result": "WARN" if alerts or objections else "PASS",
+                      "detail": f"{objections} texto(s) con objeciones en los propios datos y {len(alerts)} aviso(s) alto(s) de "
+                                "compatibilidad; ver evidence-map.md (auxiliar: no certifica nada)"})
+        found.append({"id": "EDITORIAL-STYLE", "result": "WARN" if style_notes else "PASS",
+                      "detail": "; ".join(f"{n['where']}: {n['message']}" for n in style_notes[:4]) or
+                                "sin avisos de redacción de estas reglas léxicas"})
+        return found
+
     if selection is not None:
         result["photo_selection"] = _selection(selection, placements, photos)
-    if approved and (errors or any(c["result"] == "FAIL" for c in checks) or measured is None or measured["tight"]):
-        approved = False                    # sin validación técnica no hay versión aprobada
-        renderer, doc, placements, total = render()
-        checks = review(doc, ctx, plan, facts, placements, total, statuses, measured, findings, items)
+    # nivel 2 y 3: huellas sobre el documento neutro, antes de aplicar el estado de revisión
+    pages_review = review_mod.page_reviews(doc)
+    neutral_checks = assess(doc, measured, pages_review, review_mod.APPROVAL[2])
+    warnings = [f"{f['code']}: {f['message']}" for f in result["findings"]
+                if f["severity"] == "WARNING" and not f["code"].startswith("REVIEW")] \
+        + [f"{c['id']}: {c['detail']}" for c in neutral_checks if c["result"] == "WARN"]
+    version = review_mod.version_digest(intake, doc, pages_review, items, warnings)
+    result["findings"] += review_mod.apply_pages(pages_review, ctx.get("approvals"))
+    approval = review_mod.approval_state(ctx.get("approvals"), version)
+
+    fits = measured is not None and not measured["tight"] and not errors
+    sound = fits and not any(c["result"] == "FAIL" for c in neutral_checks)
+    accepted = {i["key"] for i in items if i["state"] == review_mod.ACCEPTED}
+    approved = review_mod.editorial_state(items, sound, pages_review, approval)["approved"]
+    marks = review_mod.marks(items)
+    review_mod.untag(plan, tagged & accepted)
+
+    def final():
+        """La versión que se entrega: mismo diseño que el neutro, con las marcas y el estado reales."""
+        renderer = composer(measure is not None and measured is not None)
+        renderer.default_box = None if measured is not None else (150.0, 80.0)
+        document = renderer.compose(notices)[0]
+        return renderer, document, (measure(document) if measure else None) or (None if measured is None else dict(measured))
+
+    layout = measured
+    if approved or marks != review_mod.marks(neutral) or tagged & accepted:
+        del fig.emitted[emitted:]
+        renderer, doc, layout = final()
+    checks = assess(doc, layout, pages_review, approval)
+    if approved and any(c["result"] == "FAIL" for c in checks):     # sin validación técnica no hay versión aprobada
+        approved = False
+        del fig.emitted[emitted:]
+        renderer, doc, layout = final()
+        checks = assess(doc, layout, pages_review, approval)
     if errors:
-        checks.append({"id": "PLAN-RENDER", "result": "FAIL", "detail": "; ".join(e["message"] for e in errors)})
         result["plan_errors"] = [e["message"] for e in errors]
-    if selection is not None:
-        placed = sum(i["placed"] for i in selection["assigned"].values())
-        checks.append({"id": "ART-SELECTION", "result": "WARN" if selection["warnings"] else "PASS",
-                       "detail": f"{placed} fotografías colocadas, {len(selection['needs'])} hueco(s) sin candidata adecuada"
-                                 + (f", {len(selection['warnings'])} foto(s) fijada(s) que no pasarían la selección"
-                                    if selection["warnings"] else "")
-                                 + "; la pertinencia es la declarada en el catálogo y la juzga una persona"})
-    alerts = [i for i in evidence["compatibility"] if i["level"] == "alta"]
-    objections = evidence["summary"]["with_objections"]
-    checks.append({"id": "EVIDENCE-MAP", "result": "WARN" if alerts or objections else "PASS",
-                   "detail": f"{objections} texto(s) con objeciones en los propios datos y {len(alerts)} aviso(s) alto(s) de "
-                             "compatibilidad; ver evidence-map.md (auxiliar: no certifica nada)"})
-    checks.append({"id": "EDITORIAL-STYLE", "result": "WARN" if style_notes else "PASS",
-                   "detail": "; ".join(f"{n['where']}: {n['message']}" for n in style_notes[:4]) or
-                             "sin avisos de redacción de estas reglas léxicas"})
     failed = [c for c in checks if c["result"] == "FAIL"]
     result["expected"] = expectations(ctx, plan, facts, approved)
     result["assertions"] = assertions(plan, facts)
     result.update(html=doc, total_pages=total, checks=checks,
                   photos={"placed": placements, "needed": renderer.needed, "adjusted_for_fit": {}},
+                  photo_resolution=photo_resolution(renderer, photos),
                   logo="profile" if identity is not None and identity.logo is not None else "wordmark",
                   summary_page="propia" if split else ("en el índice" if plan["summary"] else None),
                   pages=[{k: p.get(k) for k in ("number", "composition", "role", "indicators", "traces", "sources")}
@@ -824,10 +944,11 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
                          | {"exhibits": [e["chart"] for e in p["exhibits"]], "photo": p.get("photo_id")} for p in plan["pages"]],
                   pending_review=[{"id": c["id"], "type": c["type"], "text": c["text"]} for c in extra["claims"]
                                   if c["type"] in ("interpretation", "recommendation")])
-    result["status"] = ("ready_for_review" if not failed and measured is not None and not measured["tight"]
+    result["status"] = ("ready_for_review" if not failed and layout is not None and not layout["tight"]
                         else "needs_information")
-    state = review_mod.editorial_state(items, result["status"] == "ready_for_review")
+    state = review_mod.editorial_state(items, result["status"] == "ready_for_review", pages_review, approval)
     result["review"] = state
+    result["approval_version"] = version
     physical = {n: p["number"] for n, p in enumerate(plan["pages"], 1)}
     if brief["cover"]:
         physical.update(cover=1, title=1)
@@ -836,7 +957,9 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     result["coverage"] = plan["coverage"]
     result["review_sheet"] = review_mod.sheet(ctx["meta"], items, evaluated, state, intake, physical,
                                               list(brief.get("user_questions") or []), ctx.get("approvals"),
-                                              ctx.get("review_notes"), evidence_map.notes_by_key(evidence))
+                                              ctx.get("review_notes"), evidence_map.notes_by_key(evidence),
+                                              pages_review, version, warnings,
+                                              [e["assumption"] for e in evaluated if e.get("assumption")])
 
 
 def sheet(ctx: dict, photos_path) -> None:
@@ -852,6 +975,8 @@ def sheet(ctx: dict, photos_path) -> None:
     catalogue["hallazgos"] = findings_mod.discover(ctx["intake"], ctx["table"], ctx["brief"], ctx["fig"], indicators,
                                                    facts_mod.entity_ids(ctx["intake"]))
     catalogue["compatibilidad"] = evidence_map.compatibility(ctx["intake"], ctx["table"], ctx.get("texts") or ())
+    catalogue["analisis_estadistico"] = claims_stats.catalogue(ctx["intake"], ctx["table"], ctx["fig"], indicators,
+                                                              facts_mod.entity_ids(ctx["intake"]))
     del ctx["fig"].emitted[seen:]
     catalogue["cocientes_posibles"] = claims.ratio_candidates(ctx["table"], facts_mod.indicator_ids(ctx["intake"], ctx["table"]))
     if photos_path:

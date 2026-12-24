@@ -404,6 +404,17 @@ class Differential(unittest.TestCase):
                     fh.write(doc)
                 self.assertIn(code, {f["code"] for f in self.diff(code)["findings"] if f["class"] != "mejora"})
 
+    def test_rows_of_a_grid_are_not_misaligned_columns(self):
+        model = lambda *cards: [{"n": 8, "kind": "question", "cls": "page plan", "layout": "cards", "els": [], "hosts": [],
+                                 "charts": [], "photos": [], "shots": [], "panels": [], "gap": 0, "align": [],
+                                 "blocks": {"run": [], "headline": [], "foot": [], "cbody": [], "ex": [], "col": [],
+                                            "st": [list(c) for c in cards]}}]
+        grid = model((10, 10, 50, 20), (70, 10, 50, 20), (10, 40, 50, 20), (70, 40, 50, 20))
+        crooked = model((10, 10, 50, 20), (70, 16, 50, 20))
+        state = lambda m: {c["id"]: c for c in quality.layout_checks(m)}["QE-COLUMNS"]["result"]
+        self.assertEqual(state(grid), "PASS")
+        self.assertEqual(state(crooked), "WARN")
+
     def test_a_removed_chart_does_not_fake_a_smaller_type(self):
         text = {"role": "chart", "text": "Margen", "lead": 0, "fg": None, "bg": None, "r": []}
         side = lambda *pts: {"model": {"els": [dict(text, pt=p) for p in pts], "blocks": {}, "charts": [], "photos": [], "gap": 0}}

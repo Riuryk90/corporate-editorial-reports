@@ -19,6 +19,8 @@ import re
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))      # con `-I` la carpeta del guion no entra sola
+
 import chart_check
 import integrity
 import layout_probe
@@ -190,18 +192,21 @@ def static_checks(pages: list) -> list:
         add("QE-DECIMALS", "tablas", not mixed, "mismos decimales en cada columna y unidad", "; ".join(mixed[:6]))
     else:
         na("QE-DECIMALS", "tablas", "no hay tablas")
-    dots = [n for n, page in enumerate(pages, 1) if any(s.tag == "svg" and s.has_class("chart") and _tags(s, "circle")
-                                                        for s in page.walk())]
-    silent = [f"p.{n}" for n in dots if "escala acotada" not in _text(pages[n - 1])]
+    def bounded(s):                                   # posiciones y líneas cuyo eje no parte de cero
+        return (s.tag == "svg" and s.has_class("chart") and s.attrs.get("data-chart") != "sparks"
+                and s.attrs.get("data-zero") != "1" and _tags(s, "circle"))
+
+    dots = [n for n, page in enumerate(pages, 1) if any(bounded(s) for s in page.walk())]
+    silent = [f"p.{n}" for n in dots if "escala acotada" not in _text(pages[n - 1]).casefold()]
     if dots:
-        add("QE-SCALE-NOTE", "graficos", not silent, "cada gráfico de posiciones avisa de que su escala es acotada",
+        add("QE-SCALE-NOTE", "graficos", not silent, "cada gráfico de posiciones o de líneas sin base cero avisa de que su escala es acotada",
             f"sin aviso de escala en {', '.join(silent)}", "FAIL")
     else:
         na("QE-SCALE-NOTE", "graficos", "no hay gráficos de posiciones")
 
     drawn = [(n, page, chart_check.charts_of(page)) for n, page in enumerate(pages, 1)]
     drawn = [(n, page, charts) for n, page, charts in drawn if charts]
-    marked = [(n, c) for n, _p, charts in drawn for c in charts if c["marks"]]
+    marked = [(n, c) for n, _p, charts in drawn for c in charts if c["marks"] or c["type"] in ("series", "sparks")]
     if not drawn:
         for ident in ("QE-GEOMETRY", "QE-LEGEND", "QE-CHART-PARITY"):
             na(ident, "graficos", "no hay gráficos")
@@ -256,7 +261,8 @@ def layout_checks(model) -> list:
               ("QE-MEASURE", "tipografia"), ("QE-BREAKS", "tipografia"), ("QE-MARGINS", "composicion"),
               ("QE-COLUMNS", "composicion"))
     if model is None:
-        return [{"id": i, "dimension": d, "result": "NOT_TESTED", "detail": "no hay navegador local para medir"}
+        return [{"id": i, "dimension": d, "result": "NOT_TESTED",
+                 "detail": "no se pudo medir la maquetación (sin navegador local o sin respuesta del navegador)"}
                 for i, d in wanted]
     found = {ident: [] for ident, _d in wanted}
     sizes, lefts = {}, []
@@ -301,8 +307,12 @@ def layout_checks(model) -> list:
         if blocks["headline"] and "has-side-left" not in classes:
             lefts.append((blocks["headline"][0][0], number))
         for name in ("st", "ex", "col"):
-            row = sorted(blocks[name])
-            beside = [(a, b) for a, b in zip(row, row[1:]) if b[0] >= a[0] + a[2] - 0.5]     # uno al lado del otro
+            beside = []                              # cada bloque con su vecino de la derecha en la misma franja
+            for a in blocks[name]:
+                right = [b for b in blocks[name] if b[0] >= a[0] + a[2] - 0.5 and b[1] < a[1] + a[3] - 0.5
+                         and a[1] < b[1] + b[3] - 0.5]       # en una rejilla, la fila de abajo no es «al lado»
+                if right:
+                    beside.append((a, min(right, key=lambda b: b[0])))
             gutters = [b[0] - (a[0] + a[2]) for a, b in beside]
             if any(abs(a[1] - b[1]) > 0.6 for a, b in beside):
                 found["QE-COLUMNS"].append(f"p.{number}: columnas «{name}» que no empiezan a la misma altura")
@@ -327,7 +337,8 @@ def browser_checks(model, pages: list) -> list:
     wanted = (("QE-OVERLAP-CHART", "graficos"), ("QE-OVERLAP-TEXT", "composicion"), ("QE-BOUNDS", "composicion"),
               ("QE-MIN-TYPE", "tipografia"), ("QE-CONTRAST", "color"), ("QE-VOID", "espacio"), ("QE-ALIGN", "tablas"))
     if model is None:
-        return [{"id": i, "dimension": d, "result": "NOT_TESTED", "detail": "no hay navegador local para medir"}
+        return [{"id": i, "dimension": d, "result": "NOT_TESTED",
+                 "detail": "no se pudo medir la maquetación (sin navegador local o sin respuesta del navegador)"}
                 for i, d in wanted]
     measured = [summarize(page) for page in model]
     per = list(enumerate(measured, 1))
@@ -348,7 +359,7 @@ def browser_checks(model, pages: list) -> list:
         make("QE-MIN-TYPE", "tipografia", [f"p.{n}: {m['m']} pt" for n, m in per if m["m"] is not None and m["m"] < MIN_PT],
              f"ningún texto por debajo de {MIN_PT} pt"),
         make("QE-CONTRAST", "color", [f"p.{n}: «{m['lx'][0]}»:1 ({m['lc']})" for n, m in per if m["lc"]],
-             "texto sobre fondo liso con contraste suficiente"
+             "texto sobre fondo liso con contraste suficiente (calculado de los colores declarados, no medido en imagen)"
              + (f"; {hidden} texto(s) sobre foto o degradado sin medir" if hidden else "")),
         make("QE-VOID", "espacio", [f"p.{n}: franja vacía de {m['g']} mm" for n, m in per
                                     if _kind(pages[n - 1]) in ("question", "summary") and m["g"] > GAP_MM],

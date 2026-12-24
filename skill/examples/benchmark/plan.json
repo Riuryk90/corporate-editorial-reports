@@ -1,0 +1,895 @@
+{
+ "version": "0.2",
+ "title": "Avance comercial y posición competitiva",
+ "cover": {
+  "style": "type"
+ },
+ "back": {
+  "style": "light"
+ },
+ "summary": {
+  "headline": "Más eficiente y más rápido, pero todavía tercero en escala",
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A2}."
+   },
+   {
+    "kind": "weakness",
+    "text": "La escala no cambia de puesto: sigue {I10.rank} en colocaciones y {I11.rank} en depósitos, lejos de {E1.name}.",
+    "evidence": [
+     "I10.rank",
+     "I11.rank",
+     "I10.gap",
+     "I11.gap"
+    ],
+    "basis": [
+     "A19",
+     "A30"
+    ]
+   },
+   {
+    "kind": "recommendation",
+    "text": "Priorizar el crecimiento en volumen sin ceder la calidad de cartera ni la rapidez de aprobación ya alcanzadas.",
+    "evidence": [
+     "I10.gap",
+     "I08.new",
+     "I06.new"
+    ],
+    "basis": [
+     "A19",
+     "A15",
+     "A29"
+    ]
+   },
+   {
+    "kind": "implication",
+    "text": "La agenda pasa de corregir indicadores a ganar tamaño sin deteriorar lo ya conseguido.",
+    "basis": [
+     "A1",
+     "A19",
+     "A30"
+    ],
+    "evidence": [
+     "I10.rank",
+     "I11.rank"
+    ]
+   }
+  ],
+  "layout": "own_page",
+  "figures": [
+   {
+    "fact": "I04.new",
+    "label": "ingresos operativos en 2026"
+   },
+   {
+    "fact": "I07.new",
+    "label": "ROE en 2026"
+   },
+   {
+    "fact": "I05.new",
+    "label": "índice de eficiencia (menor es mejor)"
+   },
+   {
+    "fact": "I06.new",
+    "label": "para aprobar un crédito de consumo"
+   }
+  ],
+  "basis": [
+   "A1",
+   "A25",
+   "A29",
+   "A19"
+  ]
+ },
+ "pages": [
+  {
+   "role": "overview",
+   "topic": "Posición",
+   "composition": "auto",
+   "question": "¿Dónde quedó el banco frente a sus comparables?",
+   "headline": "Sube posiciones en calidad de gestión; el volumen no se mueve",
+   "figures": [
+    {
+     "fact": "count.lead",
+     "label": "indicadores que encabeza en {new}",
+     "context": [
+      "count.lead_old"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "reading",
+     "text": "El avance de puestos se concentra en eficiencia, rapidez, rentabilidad, riesgo, capital y uso digital; en volumen el banco mantiene su lugar.",
+     "evidence": [
+      "I05.rank",
+      "I06.rank",
+      "I07.rank",
+      "I08.rank",
+      "I09.rank",
+      "I13.rank",
+      "I10.rank",
+      "I12.rank"
+     ],
+     "basis": [
+      "A1",
+      "A4"
+     ]
+    },
+    {
+     "kind": "fact",
+     "text": "{A3}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A2}."
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "positions",
+     "indicators": [
+      "I07",
+      "I06",
+      "I05",
+      "I08",
+      "I09",
+      "I13",
+      "I01",
+      "I02",
+      "I04",
+      "I10",
+      "I11",
+      "I12",
+      "I03"
+     ],
+     "title": "Puesto del banco en cada indicador, entre las entidades comparadas"
+    }
+   ],
+   "basis": [
+    "A4",
+    "A19",
+    "A30"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Ingresos",
+   "composition": "auto",
+   "question": "¿De dónde sale el crecimiento de los ingresos?",
+   "headline": "El crecimiento de los ingresos descansa en el margen de intereses",
+   "figures": [
+    {
+     "fact": "I04.new",
+     "label": "ingresos operativos en {new}",
+     "context": [
+      "I04.pct"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A6}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A7}."
+    },
+    {
+     "kind": "reading",
+     "text": "La mezcla casi no cambia: el margen de intereses pasa de {I01.share_old} a {I01.share_new} del total.",
+     "evidence": [
+      "I01.share_old",
+      "I01.share_new"
+     ],
+     "basis": [
+      "A6"
+     ]
+    },
+    {
+     "kind": "implication",
+     "text": "Los ingresos dependen sobre todo de una sola línea: conviene saber cuánto de su aumento viene de más volumen y cuánto de precio.",
+     "basis": [
+      "A5",
+      "A6"
+     ],
+     "evidence": [
+      "I01.share_new"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "bridge",
+     "indicators": [
+      "I04"
+     ]
+    },
+    {
+     "chart": "share",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Peso de cada línea en los ingresos operativos"
+    }
+   ],
+   "basis": [
+    "A5",
+    "A6"
+   ]
+  },
+  {
+   "role": "contrast",
+   "topic": "Comisiones",
+   "composition": "auto",
+   "question": "¿Se acorta la distancia en comisiones?",
+   "headline": "Comisiones: la distancia con el segundo se acorta",
+   "figures": [
+    {
+     "fact": "I02.new",
+     "label": "comisiones netas en {new}",
+     "context": [
+      "I02.delta"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A22}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A23}."
+    },
+    {
+     "kind": "research",
+     "text": "Desglosar las comisiones por producto permitiría saber qué parte del aumento es recurrente.",
+     "evidence": [
+      "I02.delta"
+     ],
+     "basis": [
+      "A24"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "slope",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Comisiones netas, {old} y {new}"
+    }
+   ],
+   "basis": [
+    "A22",
+    "A23",
+    "A24"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Eficiencia",
+   "composition": "auto",
+   "question": "¿Cuánto ganó en disciplina de costes?",
+   "headline": "Gana eficiencia, aunque el líder sigue por delante",
+   "figures": [
+    {
+     "fact": "I05.new",
+     "label": "índice de eficiencia en {new}",
+     "context": [
+      "I05.old"
+     ]
+    },
+    {
+     "fact": "I05.gap",
+     "label": "distancia con {I05.other}"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A10}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A11}.",
+     "evidence": []
+    },
+    {
+     "kind": "reading",
+     "text": "El índice mejora respecto del año anterior; queda por cerrar la distancia con el primero.",
+     "basis": [
+      "A25",
+      "A11"
+     ],
+     "evidence": [
+      "I05.gap",
+      "I05.rank"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I05"
+     ],
+     "title": "Índice de eficiencia: menor es mejor"
+    }
+   ],
+   "basis": [
+    "A10",
+    "A11",
+    "A25"
+   ]
+  },
+  {
+   "role": "detail",
+   "topic": "Agilidad",
+   "composition": "auto",
+   "question": "¿Qué tan rápido responde a un cliente?",
+   "headline": "De tercero a primero en rapidez de respuesta al cliente",
+   "figures": [
+    {
+     "fact": "I06.new",
+     "label": "para aprobar un crédito de consumo en {new}",
+     "context": [
+      "I06.old",
+      "I06.pct"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A12}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A13}."
+    },
+    {
+     "kind": "hypothesis",
+     "text": "La mayor rapidez podría estar relacionada con el uso de canales digitales, que pasa de {I13.old} a {I13.new}; habría que comprobarlo con datos por canal.",
+     "evidence": [
+      "I13.old",
+      "I13.new",
+      "I06.delta"
+     ],
+     "basis": [
+      "A29",
+      "A28"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I06"
+     ],
+     "title": "Horas hasta la aprobación, {new}"
+    }
+   ],
+   "basis": [
+    "A12",
+    "A13",
+    "A29"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Rentabilidad",
+   "composition": "auto",
+   "question": "¿Alcanza para liderar en rentabilidad?",
+   "headline": "Encabeza el ROE, pero por un margen mínimo",
+   "figures": [
+    {
+     "fact": "I07.new",
+     "label": "ROE en {new}",
+     "context": [
+      "I07.old"
+     ]
+    },
+    {
+     "fact": "I07.delta",
+     "label": "cambio en un período"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A27}."
+    },
+    {
+     "kind": "implication",
+     "text": "Con {I07.gap_abs} de ventaja sobre {I07.other}, el primer puesto no está asegurado: un cambio pequeño de cualquiera de los dos lo invertiría.",
+     "basis": [
+      "A26"
+     ],
+     "evidence": [
+      "I07.gap_abs",
+      "I07.rank"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Explicar el ROE exige utilidad neta y patrimonio, que no vienen en los archivos.",
+     "evidence": [
+      "I07.new"
+     ],
+     "basis": [
+      "A27"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I07"
+     ],
+     "title": "ROE, {old} y {new}"
+    }
+   ],
+   "basis": [
+    "A26",
+    "A27"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Riesgo y capital",
+   "composition": "auto",
+   "question": "¿El avance se logra asumiendo más riesgo?",
+   "headline": "Menos mora y más capital, aunque el líder va por delante en ambos",
+   "figures": [
+    {
+     "fact": "I08.new",
+     "label": "morosidad de 90 días o más",
+     "context": [
+      "I08.delta",
+      "I08.rank"
+     ]
+    },
+    {
+     "fact": "I09.new",
+     "label": "capital CET1",
+     "context": [
+      "I09.delta",
+      "I09.rank"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A17}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A18}.",
+     "evidence": []
+    },
+    {
+     "kind": "reading",
+     "text": "El avance de puestos no se obtuvo a costa de la cartera ni del capital: ambos indicadores mejoran a la vez.",
+     "basis": [
+      "A15",
+      "A16",
+      "A4"
+     ],
+     "evidence": [
+      "I08.delta",
+      "I09.delta"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "table",
+     "indicators": [
+      "I08",
+      "I09"
+     ],
+     "title": "Morosidad y capital CET1 en {new}"
+    }
+   ],
+   "basis": [
+    "A15",
+    "A16",
+    "A17",
+    "A18"
+   ]
+  },
+  {
+   "role": "contrast",
+   "topic": "Escala",
+   "composition": "auto",
+   "question": "¿Cambia el peso del banco en colocaciones y depósitos?",
+   "headline": "La escala sigue siendo la brecha por cerrar",
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A32}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A31}."
+    },
+    {
+     "kind": "recommendation",
+     "text": "Fijar el segundo puesto en volumen como referencia a seguir, y medirlo junto con la mora.",
+     "evidence": [
+      "I10.rank",
+      "I11.rank",
+      "I08.new"
+     ],
+     "basis": [
+      "A19",
+      "A30",
+      "A15"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I10"
+     ],
+     "title": "Colocaciones totales"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I11"
+     ],
+     "title": "Depósitos totales"
+    }
+   ],
+   "basis": [
+    "A19",
+    "A30",
+    "A31"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Clientes",
+   "composition": "auto",
+   "question": "¿Está creciendo la base de clientes que usa lo digital?",
+   "headline": "Más uso digital, aunque otro banco avanza más rápido",
+   "figures": [
+    {
+     "fact": "I12.new",
+     "label": "clientes activos en {new}",
+     "context": [
+      "I12.delta",
+      "I12.pct"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A21}.",
+     "evidence": []
+    },
+    {
+     "kind": "hypothesis",
+     "text": "Si se comprobara que el uso digital acorta los tiempos de respuesta, podría ser una vía para sostener la ventaja; habría que medirlo por canal.",
+     "basis": [
+      "A28",
+      "A29"
+     ],
+     "evidence": [
+      "I13.delta",
+      "I06.delta"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "slope",
+     "indicators": [
+      "I13"
+     ],
+     "title": "Clientes que usan canales digitales"
+    }
+   ],
+   "basis": [
+    "A28",
+    "A21"
+   ]
+  },
+  {
+   "role": "conclusions",
+   "topic": "Decisiones",
+   "composition": "auto",
+   "question": "¿Qué conviene decidir ahora?",
+   "headline": "Defender la rapidez y la rentabilidad, y crecer con límites de riesgo",
+   "statements": [
+    {
+     "kind": "recommendation",
+     "text": "Sostener la ventaja de rapidez con un seguimiento mensual del tiempo de aprobación frente a {E1.name}.",
+     "evidence": [
+      "I06.new",
+      "I06.E1.new"
+     ],
+     "basis": [
+      "A29",
+      "A12"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Acompañar el crecimiento de colocaciones con límites explícitos de mora y de capital CET1.",
+     "evidence": [
+      "I10.delta",
+      "I08.new",
+      "I09.new"
+     ],
+     "basis": [
+      "A19",
+      "A15"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Pedir utilidad neta, patrimonio y gastos para explicar el ROE y la eficiencia, hoy solo observados.",
+     "evidence": [
+      "I07.new",
+      "I05.new"
+     ],
+     "basis": [
+      "A27",
+      "A25"
+     ]
+    },
+    {
+     "kind": "weakness",
+     "text": "Otros ingresos operativos retrocede {I03.pct_abs}: conviene identificar qué partidas lo componen.",
+     "evidence": [
+      "I03.pct_abs"
+     ],
+     "basis": [
+      "A7"
+     ]
+    }
+   ],
+   "basis": [
+    "A12",
+    "A26",
+    "A19",
+    "A15"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "A1",
+   "op": "count",
+   "what": "improved",
+   "expect": 12
+  },
+  {
+   "id": "A2",
+   "op": "count",
+   "what": "lead",
+   "expect": 2
+  },
+  {
+   "id": "A3",
+   "op": "count",
+   "what": "rank_down",
+   "expect": 0
+  },
+  {
+   "id": "A4",
+   "op": "count",
+   "what": "rank_up"
+  },
+  {
+   "id": "A5",
+   "op": "largest_change",
+   "scope": "I04",
+   "metric": "abs",
+   "direction": "up",
+   "expect": [
+    "I01"
+   ]
+  },
+  {
+   "id": "A6",
+   "op": "share",
+   "total": "I04",
+   "part": "I01",
+   "of": "change",
+   "expect": "most"
+  },
+  {
+   "id": "A7",
+   "op": "change",
+   "indicator": "I03",
+   "expect": "down"
+  },
+  {
+   "id": "A8",
+   "op": "compare_level",
+   "indicator": "I02",
+   "reference": "E3",
+   "expect": "less"
+  },
+  {
+   "id": "A9",
+   "op": "compare_level",
+   "indicator": "I02",
+   "reference": "E3",
+   "period": "2025",
+   "expect": "less"
+  },
+  {
+   "id": "A10",
+   "op": "extreme",
+   "indicator": "I05",
+   "of": "change",
+   "end": "best",
+   "expect": [
+    "E0"
+   ]
+  },
+  {
+   "id": "A11",
+   "op": "rank",
+   "indicator": "I05",
+   "expect": 2
+  },
+  {
+   "id": "A12",
+   "op": "extreme",
+   "indicator": "I06",
+   "end": "best",
+   "expect": [
+    "E0"
+   ]
+  },
+  {
+   "id": "A13",
+   "op": "rank",
+   "indicator": "I06",
+   "period": "2025",
+   "expect": 3
+  },
+  {
+   "id": "A14",
+   "op": "compare_level",
+   "indicator": "I07",
+   "reference": "E1",
+   "expect": "greater"
+  },
+  {
+   "id": "A15",
+   "op": "change",
+   "indicator": "I08",
+   "expect": "down"
+  },
+  {
+   "id": "A16",
+   "op": "change",
+   "indicator": "I09",
+   "expect": "up"
+  },
+  {
+   "id": "A17",
+   "op": "compare_level",
+   "indicator": "I08",
+   "reference": "E1",
+   "expect": "greater"
+  },
+  {
+   "id": "A18",
+   "op": "compare_level",
+   "indicator": "I09",
+   "reference": "E1",
+   "expect": "less"
+  },
+  {
+   "id": "A19",
+   "op": "rank",
+   "indicator": "I10",
+   "expect": 3
+  },
+  {
+   "id": "A20",
+   "op": "compare_level",
+   "indicator": "I10",
+   "reference": "E3",
+   "expect": "less"
+  },
+  {
+   "id": "A21",
+   "op": "extreme",
+   "indicator": "I13",
+   "of": "change",
+   "end": "highest",
+   "expect": [
+    "E2"
+   ]
+  },
+  {
+   "id": "A22",
+   "op": "gap",
+   "indicator": "I02",
+   "reference": "E3"
+  },
+  {
+   "id": "A23",
+   "op": "gap",
+   "indicator": "I02",
+   "reference": "E3",
+   "period": "old"
+  },
+  {
+   "id": "A24",
+   "op": "change",
+   "indicator": "I02",
+   "expect": "up"
+  },
+  {
+   "id": "A25",
+   "op": "change",
+   "indicator": "I05",
+   "expect": "down"
+  },
+  {
+   "id": "A26",
+   "op": "gap",
+   "indicator": "I07",
+   "reference": "E1"
+  },
+  {
+   "id": "A27",
+   "op": "change",
+   "indicator": "I07",
+   "expect": "up"
+  },
+  {
+   "id": "A28",
+   "op": "change",
+   "indicator": "I13",
+   "expect": "up"
+  },
+  {
+   "id": "A29",
+   "op": "change",
+   "indicator": "I06",
+   "expect": "down"
+  },
+  {
+   "id": "A30",
+   "op": "rank",
+   "indicator": "I11",
+   "expect": 3
+  },
+  {
+   "id": "A31",
+   "op": "gap",
+   "indicator": "I10",
+   "reference": "E3"
+  },
+  {
+   "id": "A32",
+   "op": "gap",
+   "indicator": "I10",
+   "reference": "E3",
+   "period": "old"
+  }
+ ]
+}

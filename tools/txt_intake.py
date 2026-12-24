@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Lectura de datos en TXT para un informe comparativo de dos períodos (**[EXPERIMENTAL]**, CER-MACRO-04).
+"""Lectura de datos en TXT para un informe comparativo (**[EXPERIMENTAL]**, CER-MACRO-04; series: CER-FINAL-VALIDATION).
+
+Con más de dos períodos de la misma clase, la comparación principal usa un par (ver `comparison_pair`) y la serie completa se
+conserva aparte para analizarla: el motor de comparación no cambia.
 
 Convierte archivos de texto en observaciones (entidad, indicador, unidad, período, valor, archivo y línea) y en un
 `report-input` v0.2 que se valida y recalcula con las etapas existentes. Solo biblioteca estándar; no usa red.
@@ -28,6 +31,8 @@ import json
 import re
 import unicodedata
 from decimal import Decimal, InvalidOperation
+
+import series
 
 INTAKE_VERSION = "0.1"
 MAX_FILES, MAX_BYTES, MAX_OBSERVATIONS = 20, 1024 * 1024, 2000
@@ -153,7 +158,34 @@ def _header(cells):
     return cols if "indicator" in kinds and len(cells) >= 2 else None
 
 
-def parse(files) -> dict:
+MAX_SERIES = 120                                # diez años de datos mensuales
+
+
+def comparison_pair(periods: list, wanted=None) -> tuple:
+    """((anterior, actual), motivo). Con más de dos períodos: el par declarado en `wanted`; si no, el último frente al mismo
+    período del año anterior (así no se mezcla estacionalidad) y, si no existe, frente al inmediatamente anterior."""
+    ordered = sorted(periods, key=lambda p: (p[0], p[1]))
+    if wanted:
+        chosen = []
+        for text in wanted:
+            found = parse_period(text)
+            match = [p for p in ordered if found and p[2] == found[2]]
+            if not match:
+                return None, f"el período «{text}» no está en los datos"
+            chosen.append(match[0])
+        if len(chosen) != 2 or chosen[0][2] == chosen[1][2]:
+            return None, "indique exactamente dos períodos distintos"
+        return tuple(sorted(chosen, key=lambda p: (p[0], p[1]))), "períodos indicados en la solicitud"
+    last = ordered[-1]
+    kind, (year, part), _label = last
+    if kind != "year":
+        same = [p for p in ordered if p[1] == (year - 1, part)]
+        if same:
+            return (same[0], last), "mismo período del año anterior, para no mezclar estacionalidad"
+    return (ordered[-2], last), "los dos períodos más recientes"
+
+
+def parse(files, compare=None) -> dict:
     """`files`: lista de (nombre, bytes). Devuelve observaciones, fuentes, períodos y hallazgos."""
     findings, rejected, observations, sources, focus = [], [], [], [], None
     compositions = []
@@ -304,7 +336,7 @@ def parse(files) -> dict:
         if len(observations) > MAX_OBSERVATIONS:
             note("TXT-TOO-MANY", "ERROR", f"Más de {MAX_OBSERVATIONS} observaciones.")
             observations = observations[:MAX_OBSERVATIONS]
-    result = _validate(observations, sources, rejected, findings, focus)
+    result = _validate(observations, sources, rejected, findings, focus, compare)
     unique = {(plain(c["total"]), tuple(sorted((plain(x), s) for x, s in zip(c["parts"], c.get("signs") or [1] * len(c["parts"]))))):
               c for c in compositions}
     result["compositions"] = list(unique.values())   # la misma composición repetida en varios archivos cuenta una vez
@@ -342,15 +374,16 @@ def verify_anchors(intake: dict, originals) -> list:
     findings, used, checked = [], set(), 0
     # Un archivo sin ninguna columna «Archivo/Línea» es un dato directo (p. ej. un CSV), no una transcripción; pero todo
     # original entregado debe estar citado, así que una transcripción sin anclas no pasa inadvertida.
-    anchored = {o["file"] for o in intake["observations"] if "anchor" in o}
-    direct = sorted({o["file"] for o in intake["observations"]} - anchored) if anchored else []
+    everything = all_observations(intake)
+    anchored = {o["file"] for o in everything if "anchor" in o}
+    direct = sorted({o["file"] for o in everything} - anchored) if anchored else []
     for name in direct:
         findings.append({"code": "ANCHOR-DIRECT", "severity": "WARNING",
                          "message": f"{name}: se tomó como dato directo, sin comprobarlo contra los originales."})
-    for name in sorted(set(texts) - {o["anchor"][0] for o in intake["observations"] if "anchor" in o}):
+    for name in sorted(set(texts) - {o["anchor"][0] for o in everything if "anchor" in o}):
         findings.append({"code": "ANCHOR-ORIGINAL-UNUSED", "severity": "ERROR",
                          "message": f"{name}: ninguna cifra transcrita cita este original."})
-    for o in intake["observations"]:
+    for o in everything:
         if o["file"] in direct:
             continue
         if "anchor" not in o:
@@ -369,7 +402,7 @@ def verify_anchors(intake: dict, originals) -> list:
     if checked:
         findings.append({"code": "ANCHOR-OK", "severity": "INFO",
                          "message": f"{checked} cifras transcritas encontradas en su línea de origen."})
-    named = {v for o in intake["observations"] for v in _figures_in(o["indicator"])}      # «mora a 90 días» no es un dato
+    named = {v for o in everything for v in _figures_in(o["indicator"])}      # «mora a 90 días» no es un dato
     unused = sum(1 for name, lines in texts.items() for i, text in enumerate(lines, 1) for values in _readings(text)
                  if values and not any((name, i, v) in used or v in named or (1900 <= v <= 2100 and v == int(v)) for v in values))
     if unused:
@@ -378,7 +411,7 @@ def verify_anchors(intake: dict, originals) -> list:
     return findings
 
 
-def _validate(observations, sources, rejected, findings, focus) -> dict:
+def _validate(observations, sources, rejected, findings, focus, compare=None) -> dict:
     def note(code, severity, message):
         findings.append({"code": code, "severity": severity, "message": message})
 
@@ -392,8 +425,8 @@ def _validate(observations, sources, rejected, findings, focus) -> dict:
              "): no son comparables.")
     elif len(periods) == 1:
         note("PER-ONE", "ERROR", f"Solo hay un período ({periods[0][2]}): se necesitan dos para comparar.")
-    elif len(periods) > 2:
-        note("PER-TOO-MANY", "ERROR", "Hay más de dos períodos (" + ", ".join(p[2] for p in periods) + "): indique cuáles comparar.")
+    elif len(periods) > MAX_SERIES:
+        note("PER-TOO-MANY", "ERROR", f"Hay {len(periods)} períodos y se admiten como mucho {MAX_SERIES}.")
     unique, conflicts = {}, set()
     for o in observations:
         key = (plain(o["entity"]), plain(o["indicator"]), o["period"][2])
@@ -407,6 +440,21 @@ def _validate(observations, sources, rejected, findings, focus) -> dict:
         note("DATA-CONFLICT", "ERROR", f"«{a['indicator']}» {a['period'][2]} tiene valores distintos en los archivos: no se usa "
              "hasta que se aclare cuál vale.")
     kept = [o for k, o in unique.items() if k not in conflicts]
+    everything, series_periods, others = periods, [], []
+    if 2 < len(periods) <= MAX_SERIES and len({p[0] for p in periods}) == 1:
+        pair, why = comparison_pair(periods, compare)
+        if pair is None:
+            note("PER-COMPARE", "ERROR", f"No se puede fijar la comparación: {why}.")
+            pair, why = comparison_pair(periods)
+        series_periods, periods = periods, list(pair)
+        note("PER-SERIES", "INFO", f"Serie de {len(everything)} períodos ({everything[0][2]} a {everything[-1][2]}). Comparación "
+             f"principal: {pair[1][2]} frente a {pair[0][2]} ({why}). La serie completa se analiza aparte.")
+        gaps = series.chronology(everything)["missing"]
+        if gaps:
+            note("PER-GAPS", "WARNING", "Faltan períodos en la serie (" + ", ".join(gaps[:12]) +
+                 ("…" if len(gaps) > 12 else "") + "): no se interpolan.")
+    elif compare and len(periods) == 2 and comparison_pair(periods, compare)[0] is None:
+        note("PER-COMPARE", "WARNING", "Los períodos pedidos no coinciden con los de los datos: se comparan los dos disponibles.")
     units = {}
     for o in kept:
         units.setdefault((plain(o["entity"]), plain(o["indicator"])), set()).add(o["unit"])
@@ -438,10 +486,35 @@ def _validate(observations, sources, rejected, findings, focus) -> dict:
             focus = match[0]
         elif names != [OWN]:
             note("ENT-FOCUS-UNKNOWN", "WARNING", f"La entidad foco «{focus}» no aparece en los datos.")
-    return {"version": INTAKE_VERSION, "observations": kept, "sources": sources, "periods": periods, "entities": names,
+    extra = {}
+    if series_periods:
+        labels = {p[2] for p in periods}
+        others = [o for o in kept if o["period"][2] not in labels]
+        kept = [o for o in kept if o["period"][2] in labels]
+        extra = {"series_periods": series_periods, "series_observations": others}
+    return {**extra, "version": INTAKE_VERSION, "observations": kept, "sources": sources, "periods": periods, "entities": names,
             "focus": focus, "findings": findings, "rejected": rejected,
             "benchmark": "competitive" if len(names) > 1 else "temporal",
             "ok": not any(f["severity"] == "ERROR" for f in findings)}
+
+
+def all_observations(intake: dict) -> list:
+    """Las del par comparado y, detrás, las del resto de la serie."""
+    return intake["observations"] + intake.get("series_observations", [])
+
+
+def series_points(intake: dict) -> dict:
+    """{(entidad, indicador): [{period, value, unit, id}]} de toda la serie. Un indicador que cambia de unidad no forma
+    serie."""
+    ids = intake.get("ids") or {}
+    out, units = {}, {}
+    for o in all_observations(intake):
+        key = (o["entity"], o["indicator"])
+        units.setdefault(key, set()).add(o["unit"])
+        out.setdefault(key, []).append({"period": o["period"], "value": o["value"], "unit": o["unit"],
+                                        "id": ids.get((*key, o["period"][2]))})
+    return {key: sorted(points, key=lambda p: (p["period"][0], p["period"][1])) for key, points in out.items()
+            if len(units[key]) == 1}
 
 
 def to_report_input(intake: dict, meta: dict, extra: dict | None = None) -> tuple:
@@ -450,6 +523,8 @@ def to_report_input(intake: dict, meta: dict, extra: dict | None = None) -> tupl
     if len(intake["periods"]) != 2:
         raise ValueError("se necesitan exactamente dos períodos comparables")
     old, new = intake["periods"]
+    span = intake.get("series_periods") or intake["periods"]
+    first, final = span[0], span[-1]
     numbers, data, index, pairs = {}, [], {}, {}
 
     def number(value: Decimal) -> str:
@@ -457,7 +532,7 @@ def to_report_input(intake: dict, meta: dict, extra: dict | None = None) -> tupl
         numbers[f'"{key}"'] = format(value, "f")
         return key
 
-    for i, o in enumerate(intake["observations"], 1):
+    for i, o in enumerate(all_observations(intake), 1):
         did = f"D-{i:04d}"
         who = "" if o["entity"] == OWN else f" · {o['entity']}"
         data.append({"id": did, "source_id": o["source"], "label": f"{o['indicator']}{who} · {o['period'][2]}"[:200],
@@ -517,7 +592,8 @@ def to_report_input(intake: dict, meta: dict, extra: dict | None = None) -> tupl
         "schema_version": "0.2",
         "report": {"id": "benchmark-comparativo", "title": meta["title"], "organization": meta["organization"],
                    "audience": meta["audience"], "purpose": meta["purpose"],
-                   "period": {"start": year(old, False), "end": year(new, True), "label": f"{old[2]} y {new[2]}"},
+                   "period": {"start": year(first, False), "end": year(final, True),
+                              "label": f"{first[2]} a {final[2]}" if intake.get("series_periods") else f"{old[2]} y {new[2]}"},
                    "confidentiality": meta.get("confidentiality", "confidential"), "synthetic": bool(meta.get("synthetic"))},
         "request": {"instructions": meta.get("instructions") or meta["purpose"]},
         "locale": {"language": "es"},

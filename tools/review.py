@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Control semántico y revisión editorial (**[EXPERIMENTAL]**, CER-MACRO-08).
+"""Control semántico y revisión editorial (**[EXPERIMENTAL]**, CER-MACRO-08; aprobación de tres niveles, CER-RELEASE-CLOSURE-01).
 
 Todo texto que escribe el redactor entra en un inventario y pertenece a un canal:
 
@@ -8,14 +8,26 @@ Todo texto que escribe el redactor entra en un inventario y pertenece a un canal
 - **label**: título, rótulos, temas y preguntas libres.
 
 El canal depende de cómo está construido el texto, no de sus palabras ni de la clase que el redactor le ponga. Lo que no es
-factual queda sin verificar hasta que una persona lo decide en la hoja de revisión. La decisión se liga a la huella del texto y
-de su evidencia: si cambian, deja de valer. El archivo de decisiones es un registro, **no una firma**: el motor no puede saber
-quién lo escribió.
+factual queda sin verificar hasta que una persona lo decide en la hoja de revisión.
+
+La aprobación tiene tres niveles y los tres hacen falta:
+
+1. **texto**: cada decisión se liga a la huella del texto, su evidencia completa y el método, los supuestos y los límites del
+   cálculo que lo sostiene;
+2. **página**: cada página se liga a la huella de lo que se ve en ella (gráficos, tablas, fotografías, textos y composición),
+   calculada sobre un dibujo neutro que no depende de lo ya aceptado;
+3. **versión**: la aprobación integral se liga a la huella del documento completo (datos, fuentes, páginas en su orden, estilo,
+   textos y avisos).
+
+Si algo cambia, caduca la aprobación integral y solo vuelve a pedirse lo afectado. El archivo de decisiones es un registro,
+**no una firma**: las huellas detectan cambios dentro de este modelo; no prueban quién decidió ni impiden una manipulación
+deliberada de archivos y código.
 """
 
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import re
 
@@ -23,8 +35,11 @@ import claims
 import narrative
 from txt_intake import plain
 
-REVIEW_VERSION = "1"
+REVIEW_VERSION = "2"
+LEGACY_VERSION = "1"            # decisiones de texto sin sellar método ni toda la evidencia; sin páginas ni aprobación integral
 DECISIONS = ("accept", "correct", "exclude")
+PAGE_DECISIONS = ("accept", "correct")
+APPROVAL = ("vigente", "caducada", "no registrada")
 PENDING, ACCEPTED, CORRECT, EXCLUDED, STALE = "pendiente", "aceptada", "corregir", "excluida", "invalidada"
 EDITORIAL = ("pendiente de revisión editorial", "correcciones requeridas", "aprobado por el propietario")
 CHANNELS = {"factual": "Factual · calculada por el motor", "interpretive": "Interpretación · sin verificar",
@@ -95,9 +110,25 @@ def _entries(plan: dict, facts: dict, authored_title):
                f"«{c['question']}» — {answer}" + (f": {c['why']}" if c["why"] else ""), [], False)
 
 
-def data_digest(intake: dict) -> str:
+def _sha(value) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _data_digest_v1(intake: dict) -> str:
     rows = sorted([o["entity"], o["indicator"], o["unit"], str(o["period"][2]), str(o["value"])] for o in intake["observations"])
     return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def data_digest(intake: dict) -> str:
+    """Huella de todos los datos: cifras, unidad, período, «mejor», fuente declarada y composiciones."""
+    sources = {s["id"]: s["title"] or s["file"] for s in intake["sources"]}
+    rows = sorted([o["entity"], o["indicator"], o["unit"], str(o["period"][2]), str(o["value"]), str(o.get("polarity") or ""),
+                   str(sources.get(o["source"], ""))] for o in intake["observations"])
+    return _sha([rows, intake.get("compositions") or []])
+
+
+PROJECTIONS = ("proyección", "escenario")          # nunca se presentan como hechos
 
 
 def inventory(plan: dict, facts: dict, evaluated: list, intake: dict, authored_title=None) -> list:
@@ -106,7 +137,7 @@ def inventory(plan: dict, facts: dict, evaluated: list, intake: dict, authored_t
     by_claim = {c["id"]: c for c in evaluated}
     sources = {s["id"]: s["title"] or s["file"] for s in intake["sources"]}
     others = [e for e in intake["entities"] if e != intake.get("focus")]
-    everything = data_digest(intake)
+    everything, everything_v1 = data_digest(intake), _data_digest_v1(intake)
 
     def row(ident):
         o = intake["by_id"].get(ident)
@@ -121,45 +152,140 @@ def inventory(plan: dict, facts: dict, evaluated: list, intake: dict, authored_t
         used = list(dict.fromkeys(cited + list(premises or [])))
         channel = ("factual" if claims.only_claims(text, verified) else
                    "label" if field in ("title", "label") else "interpretive")
-        operations = [{k: by_claim[r][k] for k in ("id", "op", "operation", "status", "text", "result", "indicator", "entity",
-                                                   "period", "unit", "comparators", "polarity", "scope")}
+        operations = [{**{k: by_claim[r][k] for k in ("id", "op", "operation", "status", "text", "result", "indicator",
+                                                      "entity", "period", "unit", "comparators", "polarity", "scope")},
+                       **{k: by_claim[r][k] for k in ("stat", "caveats") if by_claim[r].get(k)}}
                       for r in used if r in by_claim]
         references = [{"ref": r, "label": facts[r]["label"], "value": facts[r]["text"]} for r in used if r not in by_claim]
         ids = [d for r in used for d in facts[r]["data"]]
         data = [x for x in (row(i) for i in dict.fromkeys(ids)) if x]
         shown = narrative.resolve(text, facts)
-        sealed = [key, channel, kind, shown, [[o["text"], str(o["result"])] for o in operations], data,
-                  [[r["label"], r["value"]] for r in references], everything if channel != "factual" else None]
+        cited_values = [[r["label"], r["value"]] for r in references]
+        # la huella sella todo lo que sostiene el texto: cada operación con su método, supuestos, límites y observaciones
+        sealed = ["v2", key, channel, kind, shown, [{k: v for k, v in o.items() if k != "id"} for o in operations], data,
+                  cited_values, everything if channel != "factual" else None]
+        legacy = [key, channel, kind, shown, [[o["text"], str(o["result"])] for o in operations], data, cited_values,
+                  everything_v1 if channel != "factual" else None]
+        # ¿el formato 1 sellaba todo lo que importa aquí? No si hay supuestos, límites o nota de cálculo, ni si recortaba datos.
+        covered = (all(not (o.get("stat") or {}).get(k) for o in operations for k in ("assumptions", "limits", "note"))
+                   and all(len(facts[r]["data"]) <= (80 if r in by_claim else 40) for r in used))
+        notes = [] if channel == "factual" else signals(shown, others)
+        projection = any(o["operation"] in PROJECTIONS for o in operations)
+        if projection:
+            notes = notes + ["proyección condicionada, no un hecho: compruebe que el supuesto es razonable"]
         items.append({"key": key, "content_page": number, "where": where, "channel": channel, "kind": kind, "text": shown,
+                      **({"projection": True} if projection else {}),
                       "verdict": "verificada por cálculo" if channel == "factual" else "sin verificar",
                       "operations": operations, "references": references, "data": data,
                       "sources": sorted({d["source"] for d in data}),
-                      "signals": [] if channel == "factual" else signals(shown, others), "excludable": excludable,
-                      "digest": hashlib.sha256(json.dumps(sealed, ensure_ascii=False, default=str).encode("utf-8")).hexdigest(),
-                      "state": PENDING, "comment": ""})
+                      "signals": notes, "excludable": excludable,
+                      "digest": _sha(sealed),
+                      "digest_v1": hashlib.sha256(json.dumps(legacy, ensure_ascii=False, default=str).encode("utf-8")).hexdigest(),
+                      "covered_v1": covered, "state": PENDING, "comment": ""})
     return items
 
 
+# ------------------------------------------------------------------------------------------------ páginas
+_SECTION = re.compile(r'<section class="page[^"]*" data-kind="([\w-]+)"(?: data-question="(\d+)")?[^>]*>.*?</section>', re.S)
+_FOLIO = re.compile(r"(<span>)\d+ / \d+(</span></div>)")          # el folio depende del total: no es contenido de la página
+_PARTS = {"gráficos": re.compile(r"<svg\b[^>]*class=\"chart.*?</svg>", re.S),
+          "tablas": re.compile(r"<table\b.*?</table>", re.S),
+          "fotografías": re.compile(r"<figure class=\"ph\b.*?</figure>", re.S)}
+_LABELS = {"cover": "Portada", "index": "Índice", "summary": "Resumen ejecutivo", "back": "Contraportada"}
+
+
+def _plain_text(fragment: str) -> str:
+    return " ".join(re.sub(r"<[^>]+>", " ", fragment).split())
+
+
+def page_reviews(doc: str) -> list:
+    """Una entrada por página del documento **neutro** (sin estado de aprobación): huella, partes y qué contiene."""
+    pages = []
+    for number, match in enumerate(_SECTION.finditer(doc), 1):
+        kind, question, section = match[1], match[2], _FOLIO.sub(r"\1\2", match[0])
+        key = f"page.c{question}" if kind == "question" else f"page.{kind}"
+        rest, parts = section, {}
+        for name, pattern in _PARTS.items():
+            parts[name] = _sha(pattern.findall(section))
+            rest = pattern.sub(" ", rest)
+        parts["textos"] = _sha(_plain_text(rest))
+        headline = re.search(r"<h[12][^>]*>(.*?)</h[12]>", section, re.S)
+        charts = re.findall(r'data-chart="([\w-]+)"', section)
+        photos = re.findall(r'data-photo="([^"]+)"', section)
+        contents = ([f"{len(charts)} gráfico(s): {', '.join(charts)}"] if charts else []) \
+            + ([f"{section.count('<table')} tabla(s)"] if "<table" in section else []) \
+            + ([f"fotografía: {', '.join(photos)}"] if photos else [])
+        pages.append({"key": key, "number": number,
+                      "label": f"Página de contenido {question}" if kind == "question" else _LABELS.get(kind, kind),
+                      "headline": html.unescape(_plain_text(headline[1])) if headline else "", "contains": contents,
+                      "digest": _sha(section), "parts": parts, "state": PENDING, "comment": "", "changed": []})
+    return pages
+
+
+def version_digest(intake: dict, doc: str, pages: list, items: list, warnings: list) -> str:
+    """Huella de la versión completa que se aprueba: no incluye fechas, rutas, decisiones ni marcas de aprobación."""
+    style = re.search(r"<title>.*?</title>\s*<style>.*?</style>", doc, re.S)
+    return _sha(["cer-approval", REVIEW_VERSION, data_digest(intake), style[0] if style else "",
+                 [[p["key"], p["digest"]] for p in pages], len(pages),
+                 [[i["key"], i["digest"]] for i in items if i["state"] != EXCLUDED], sorted(warnings)])
+
+
 # ------------------------------------------------------------------------------------------------ decisiones
+_BAD_FILE = {"code": "REVIEW-FILE", "severity": "ERROR", "message": "el archivo de decisiones no es el que exporta la hoja "
+             "de revisión (versión 2, o 1 de versiones anteriores, con `decision` accept, correct o exclude)"}
+
+
+def _well_formed(document) -> bool:
+    if not isinstance(document, dict) or document.get("review_version") not in (REVIEW_VERSION, LEGACY_VERSION):
+        return False
+    decisions, pages, approval = document.get("decisions"), document.get("pages"), document.get("approval")
+    if not isinstance(decisions, dict) or any(not isinstance(d, dict) or d.get("decision") not in DECISIONS
+                                              for d in decisions.values()):
+        return False
+    if pages is not None and (not isinstance(pages, dict) or any(
+            not isinstance(d, dict) or d.get("decision") not in PAGE_DECISIONS for d in pages.values())):
+        return False
+    declared = document.get("declarations")
+    if declared is not None and (not isinstance(declared, dict) or any(not isinstance(d, dict) for d in declared.values())):
+        return False
+    return approval is None or (isinstance(approval, dict) and approval.get("decision") == "approve"
+                                and isinstance(approval.get("version_digest"), str))
+
+
+def declarations(document) -> dict:
+    """{afirmación: supuesto declarado y confirmado por una persona}. Solo del formato 2; una declaración incompleta o sin
+    confirmar no cuenta. Declarar un supuesto no lo demuestra: solo deja constancia de quién responde por él."""
+    if document is None or not _well_formed(document) or document["review_version"] != REVIEW_VERSION:
+        return {}
+    out = {}
+    for claim, d in (document.get("declarations") or {}).items():
+        fields = {k: str(d.get(k) or "").strip()[:300] for k in ("population", "trial", "source")}
+        if d.get("confirmed") is True and all(fields.values()):
+            out[claim] = {**fields, "digest": str(d.get("digest") or "")}
+    return out
+
+
 def apply(items: list, document) -> list:
-    """Aplica un archivo de decisiones al inventario. Devuelve hallazgos; nunca acepta nada por omisión."""
+    """Aplica las decisiones de texto. Devuelve hallazgos; nunca acepta nada por omisión."""
     if document is None:
         return []
-    decisions = document.get("decisions") if isinstance(document, dict) else None
-    if not isinstance(document, dict) or document.get("review_version") != REVIEW_VERSION or not isinstance(decisions, dict) \
-            or any(not isinstance(d, dict) or d.get("decision") not in DECISIONS for d in decisions.values()):
-        return [{"code": "REVIEW-FILE", "severity": "ERROR", "message": "el archivo de decisiones no es el que exporta la hoja "
-                 "de revisión (versión 1, con `decision` accept, correct o exclude)"}]
-    findings, keys = [], {i["key"] for i in items}
+    if not _well_formed(document):
+        return [_BAD_FILE]
+    decisions, legacy = document["decisions"], document["review_version"] == LEGACY_VERSION
+    findings, keys, unsure = [], {i["key"] for i in items}, []
     for item in items:
         decision = decisions.get(item["key"])
         if decision is None:
             continue
         item["comment"] = str(decision.get("comment") or "")[:600]
-        if decision.get("digest") != item["digest"]:
+        if decision.get("digest") != item["digest_v1" if legacy else "digest"]:
             item["state"] = STALE
         elif decision["decision"] == "accept":
-            item["state"] = ACCEPTED
+            if legacy and not item["covered_v1"]:          # el formato 1 no sellaba método, supuestos ni toda la evidencia
+                item["prior"] = "accept"
+                unsure.append(item["key"])
+            else:
+                item["state"] = ACCEPTED
         elif decision["decision"] == "exclude" and item["excludable"]:
             item["state"] = EXCLUDED
         else:
@@ -167,8 +293,46 @@ def apply(items: list, document) -> list:
     stale = [i["key"] for i in items if i["state"] == STALE] + sorted(set(decisions) - keys)
     if stale:
         findings.append({"code": "REVIEW-STALE", "severity": "WARNING", "message": "decisiones que ya no valen porque cambió el "
-                         f"texto, la evidencia o la ubicación: {', '.join(stale[:12])}"})
+                         f"texto, la evidencia, el método o la ubicación: {', '.join(stale[:12])}"
+                         + (f" y {len(stale) - 12} más" if len(stale) > 12 else "")})
+    if legacy:
+        kept = sum(i["state"] in (ACCEPTED, EXCLUDED, CORRECT) for i in items)
+        findings.append({"code": "REVIEW-LEGACY", "severity": "WARNING", "message": f"archivo en formato 1: {kept} decisiones de "
+                         f"texto siguen valiendo; {len(unsure)} aceptaciones requieren confirmación porque aquel formato no "
+                         "sellaba método, supuestos ni toda la evidencia; no registraba revisión de páginas ni aprobación "
+                         "integral"})
     return findings
+
+
+def apply_pages(pages: list, document) -> list:
+    """Aplica las decisiones de página (solo formato 2) y señala qué parte cambió en las que ya no valen."""
+    if document is None or not _well_formed(document):
+        return []
+    decisions = document.get("pages") or {}
+    for page in pages:
+        decision = decisions.get(page["key"])
+        if decision is None:
+            continue
+        page["comment"] = str(decision.get("comment") or "")[:600]
+        if decision.get("digest") == page["digest"]:
+            page["state"] = ACCEPTED if decision["decision"] == "accept" else CORRECT
+        else:
+            before = decision.get("parts") if isinstance(decision.get("parts"), dict) else {}
+            page["state"] = STALE
+            page["changed"] = [name for name, digest in page["parts"].items() if before.get(name) != digest] or ["composición"]
+    stale = [p for p in pages if p["state"] == STALE]
+    return [{"code": "REVIEW-PAGES", "severity": "WARNING", "message": "páginas que deben volver a revisarse porque cambiaron: "
+             + "; ".join(f"{p['label']} ({', '.join(p['changed'])})" for p in stale[:12])}] if stale else []
+
+
+def approval_state(document, version: str) -> str:
+    """«vigente» solo si la persona aprobó exactamente esta versión; un formato anterior nunca la registró."""
+    if document is None or not _well_formed(document) or document["review_version"] != REVIEW_VERSION:
+        return APPROVAL[2]
+    approval = document.get("approval")
+    if approval is None:
+        return APPROVAL[2]
+    return APPROVAL[0] if approval["version_digest"] == version else APPROVAL[1]
 
 
 def exclude(plan: dict, facts: dict, items: list) -> None:
@@ -191,17 +355,22 @@ def exclude(plan: dict, facts: dict, items: list) -> None:
                 block[field] = ""
 
 
-def editorial_state(items: list, technical_ok: bool) -> dict:
-    count = {s: sum(i["state"] == s for i in items) for s in (PENDING, ACCEPTED, CORRECT, EXCLUDED, STALE)}
-    if count[CORRECT]:
+def editorial_state(items: list, technical_ok: bool, pages: list | None = None, approval: str = APPROVAL[2]) -> dict:
+    """Aprobado solo si los tres niveles están completos sobre esta versión y la validación técnica se superó."""
+    states = (PENDING, ACCEPTED, CORRECT, EXCLUDED, STALE)
+    count = {s: sum(i["state"] == s for i in items) for s in states}
+    seen = {s: sum(p["state"] == s for p in pages or []) for s in states}
+    if count[CORRECT] or seen[CORRECT]:
         editorial = EDITORIAL[1]
-    elif count[PENDING] or count[STALE] or not technical_ok or not items:
+    elif (count[PENDING] or count[STALE] or not pages or seen[PENDING] or seen[STALE] or approval != APPROVAL[0]
+          or not technical_ok or not items):
         editorial = EDITORIAL[0]
     else:
         editorial = EDITORIAL[2]
     return {"draft": "borrador generado",
             "technical": "validación técnica superada" if technical_ok else "validación técnica no superada",
             "editorial": editorial, "approved": editorial == EDITORIAL[2], "counts": count, "items": len(items),
+            "pages": {"total": len(pages or []), **seen}, "approval": approval,
             "channels": {c: sum(i["channel"] == c for i in items) for c in CHANNELS}}
 
 
@@ -228,18 +397,31 @@ def tag(plan: dict, items: list) -> list:
             holder[field] += "\u00a0◇"
             out.append(key)
 
-    mark(plan.get("cover") or {}, "kicker", "cover.kicker")
+    for holder, field, key in _markable(plan):
+        mark(holder, field, key)
+    return out
+
+
+def _markable(plan: dict):
+    """(contenedor, campo, clave) de cada texto del plan que puede llevar el signo ◇."""
+    yield plan.get("cover") or {}, "kicker", "cover.kicker"
     blocks = [("summary", plan["summary"])] if plan["summary"] else []
     blocks += [(f"p{n}", page) for n, page in enumerate(plan["pages"], 1)]
     for key, block in blocks:
         if key != "summary":
             for field in ("topic", "lead", "note"):
-                mark(block, field, f"{key}.{field}")
+                yield block, field, f"{key}.{field}"
         for n, figure in enumerate(block["figures"], 1):
-            mark(figure, "label", f"{key}.figure{n}.label")
+            yield figure, "label", f"{key}.figure{n}.label"
         for n, exhibit in enumerate(block.get("exhibits", []), 1):
-            mark(exhibit, "title", f"{key}.exhibit{n}.title")
-    return out
+            yield exhibit, "title", f"{key}.exhibit{n}.title"
+
+
+def untag(plan: dict, keys: set) -> None:
+    """Quita el signo que puso `tag` a los textos que una persona sí aceptó (el plan se compone primero en estado neutro)."""
+    for holder, field, key in _markable(plan):
+        if key in keys and str(holder.get(field) or "").endswith("\u00a0◇"):
+            holder[field] = holder[field][:-2]
 
 
 # ------------------------------------------------------------------------------------------------ hoja de revisión
@@ -254,6 +436,7 @@ main{max-width:980px;margin:0 auto;padding:16px 24px 60px}
 h2{font-size:15px;margin:26px 0 8px;border-bottom:2px solid #0e2338;padding-bottom:4px}
 article{background:#fff;border:1px solid #d9d5cc;border-left:5px solid #9aa5b1;border-radius:4px;padding:12px 16px;margin:10px 0}
 article.factual{border-left-color:#2f6f4f}article.interpretive{border-left-color:#b4762a}article.label{border-left-color:#7a6fa8}
+article.page{border-left-color:#0e2338}
 .meta{font-size:12px;color:#5a6673;display:flex;flex-wrap:wrap;gap:4px 14px}
 .text{font-size:17px;margin:8px 0;font-family:Georgia,serif}
 .warn{color:#8a4b00;font-size:13px;margin:4px 0}
@@ -263,6 +446,7 @@ fieldset{border:0;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:14px;
 textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13px;margin-top:6px}
 .state{font-weight:700}
 .diff{color:#0e2338;font-weight:700;font-size:13px;margin:4px 0}.was{color:#5a6673;font-size:13px;margin:3px 0}
+article input[type=text]{display:block;width:100%;box-sizing:border-box;margin:.3rem 0;padding:.35rem;font:inherit}
 """
 
 def differences(items: list, previous, notes) -> list:
@@ -286,11 +470,14 @@ def differences(items: list, previous, notes) -> list:
 _SCRIPT = """
 'use strict';
 const data = JSON.parse(document.getElementById('data').textContent);
-const chosen = {};
+const chosen = {}, pages = {};
+let approved = data.approval === 'vigente';
 const verbs = {accept: 'aceptada', correct: 'pidió corrección', exclude: 'excluida', '': 'sin decisión'};
 data.items.forEach(i => { const d = {aceptada: 'accept', corregir: 'correct', excluida: 'exclude'}[i.state];
   // un comentario sobre un texto que ya cambió no se vuelve a exportar como si fuera del nuevo: se muestra aparte
   chosen[i.key] = {decision: d || null, comment: i.state === 'invalidada' ? '' : i.comment || ''}; });
+data.page_reviews.forEach(g => { pages[g.key] = {decision: {aceptada: 'accept', corregir: 'correct'}[g.state] || null,
+  comment: g.state === 'invalidada' ? '' : g.comment || ''}; });
 const el = (tag, attrs, ...kids) => { const n = document.createElement(tag);
   Object.entries(attrs || {}).forEach(([k, v]) => { if (k === 'class') n.className = v; else n.setAttribute(k, v); });
   kids.forEach(k => n.append(k instanceof Node ? k : document.createTextNode(k))); return n; };
@@ -309,7 +496,18 @@ function card(i) {
   if (was.note) box.append(el('p', {class: 'was'}, 'Qué se hizo (nota del redactor): ' + was.note));
   if (i.evidence) box.append(el('p', {class: 'was'}, 'Para revisar con la evidencia: ' + i.evidence));
   if (i.signals.length) box.append(el('p', {class: 'warn'}, 'Conviene comprobar: ' + i.signals.join(' · ')));
-  if (i.state === 'invalidada') box.append(el('p', {class: 'warn'}, 'La decisión anterior dejó de valer: cambió el texto o su evidencia.'));
+  if (i.state === 'invalidada') box.append(el('p', {class: 'warn'}, 'La decisión anterior dejó de valer: cambió el texto, su evidencia o el método.'));
+  if (i.prior) box.append(el('p', {class: 'warn'}, 'Usted la aceptó en un formato anterior, que no sellaba método, supuestos ni toda la evidencia: confírmela.'));
+  i.operations.filter(o => o.stat).forEach(o => {                  // cómo se calculó, sin jerga innecesaria
+    const s = o.stat, how = el('details', {class: 'stat'}, el('summary', {}, 'Cómo se calculó ' + o.id + ' (método y límites)'));
+    how.append(el('p', {}, 'Método: ' + s.method + '. Observaciones usadas: ' + [].concat(s.n).join(' y ') + '.'));
+    if (s.note) how.append(el('p', {}, 'Nota de cálculo que se imprime: ' + s.note));
+    if ((s.periods || []).length && (s.observations || []).length === s.periods.length)
+      how.append(table(['Período o entidad', 'Valor'], s.periods.map((p, k) => [p, String(s.observations[k]).replace('.', ',')])));
+    else if ((s.observations || []).length) how.append(el('p', {}, 'Valores: ' + s.observations.map(v => String(v).replaceAll('.', ',')).join(' · ')));
+    if ((s.assumptions || []).length) how.append(el('p', {}, 'Se supone: ' + s.assumptions.join('; ') + '.'));
+    if ((s.limits || []).length) how.append(el('p', {class: 'warn'}, 'Límites: ' + s.limits.join('; ') + '.'));
+    box.append(how); });
   const more = el('details', {}, el('summary', {}, 'Evidencia, operaciones y fuente'));
   if (i.operations.length) more.append(table(['Afirmación', 'Operación', 'Resultado', 'Estado', 'Período', 'Unidad', 'Polaridad', 'Comparadores'],
     i.operations.map(o => [o.id + ': ' + (o.text || '(sin sustento)'), o.operation, JSON.stringify(o.result), o.status, o.period, o.unit,
@@ -334,18 +532,105 @@ function card(i) {
   return box;
 }
 
+// ---- supuestos que el motor no puede comprobar: sin declaración no hay intervalos ni valores p --------------------
+const declared = {};
+data.assumptions.forEach(a => { declared[a.claim] = a.declared ? Object.assign({confirmed: true}, a.declared)
+  : {population: '', trial: '', source: '', confirmed: false}; });
+const FIELDS = [['population', 'Población o proceso al que se refiere'], ['trial', 'Qué es una observación o un caso'],
+  ['source', 'De dónde sale que son independientes']];
+const complete = d => d.confirmed && FIELDS.every(([k]) => d[k].trim());
+
+function assumptions() {
+  const main = document.getElementById('assumptions');
+  main.textContent = '';
+  if (!data.assumptions.length) return;
+  main.append(el('h2', {}, 'Supuestos que solo una persona puede declarar'), el('p', {}, 'El motor no puede comprobar que '
+    + 'las observaciones sean independientes: sin su declaración no informa intervalos ni valores p. Declare solo lo que '
+    + 'sepa; declararlo no lo demuestra. Si declara algo aquí, exporte, reconstruya el informe y revise el texto nuevo.'));
+  data.assumptions.forEach(a => {
+    const d = declared[a.claim], box = el('article', {class: 'page', 'data-assumption': a.claim},
+      el('p', {class: 'text'}, a.claim + ': ' + a.about));
+    FIELDS.forEach(([k, label]) => {
+      const field = el('input', {type: 'text', maxlength: '300', 'aria-label': label, placeholder: label});
+      field.value = d[k];
+      field.addEventListener('input', () => { d[k] = field.value; });
+      box.append(field); });
+    const ok = el('input', {type: 'checkbox'});
+    ok.checked = d.confirmed;
+    ok.addEventListener('change', () => { d.confirmed = ok.checked; });
+    box.append(el('label', {}, ok, ' Lo declaro como supuesto de este informe'));
+    main.append(box); });
+}
+
 // Pide atención: decisión caducada, o texto sin verificar con un aviso o una objeción de la evidencia. Solo ordena la
 // revisión: no decide nada ni cambia qué significa cada decisión.
-const urgent = i => i.state === 'invalidada' || (i.channel !== 'factual' && (i.signals.length > 0 || !!i.evidence));
+const urgent = i => i.state === 'invalidada' || !!i.projection
+  || (i.channel !== 'factual' && (i.signals.length > 0 || !!i.evidence));
 const section = i => i.where.split(' · ')[0];
 const open_ = list => list.filter(i => !chosen[i.key].decision).length;
+
+// ---- nivel 2: cada página tal como se ve; nivel 3: la versión completa ----------------------------------------------
+const pagesLeft = () => data.page_reviews.filter(g => !pages[g.key].decision).length;
+const everythingDecided = () => !open_(data.items) && !pagesLeft()
+  && data.items.every(i => chosen[i.key].decision !== 'correct' && chosen[i.key].decision !== 'exclude' || i.state === 'excluida')
+  && data.page_reviews.every(g => pages[g.key].decision === 'accept');
+
+function pageCard(g) {
+  const head = el('div', {class: 'meta'}, el('span', {}, 'Página impresa ' + g.number), el('span', {}, g.label),
+    el('span', {class: 'state'}, 'Revisión: ' + g.state));
+  const box = el('article', {class: 'page', 'data-page': g.key}, head, el('p', {class: 'text'}, g.headline || g.label));
+  if (g.contains.length) box.append(el('p', {class: 'was'}, 'Contiene: ' + g.contains.join(' · ')));
+  if (g.state === 'invalidada') box.append(el('p', {class: 'warn'}, 'Cambió desde que la revisó: ' + g.changed.join(', ') + '.'));
+  box.append(el('p', {}, el('a', {href: 'report.pdf#page=' + g.number, target: '_blank', rel: 'noopener'}, 'Ver en report.pdf'),
+    ' · ', el('a', {href: 'report.html', target: '_blank', rel: 'noopener'}, 'Ver en report.html')));
+  const set = el('fieldset', {});
+  [['accept', 'Acepto la página tal como se ve'], ['correct', 'Pedir corrección']].forEach(([v, label]) => {
+    const input = el('input', {type: 'radio', name: g.key, value: v});
+    input.checked = pages[g.key].decision === v;
+    input.addEventListener('change', () => { pages[g.key].decision = v; approved = false; summary(); });
+    set.append(el('label', {}, input, ' ' + label)); });
+  box.append(set);
+  const note = el('textarea', {rows: '2', placeholder: 'Comentario sobre la página', 'aria-label': 'Comentario de página'});
+  note.value = pages[g.key].comment;
+  note.addEventListener('input', () => { pages[g.key].comment = note.value; });
+  box.append(note);
+  return box;
+}
+
+function closing() {
+  const main = document.getElementById('closing');
+  main.textContent = '';
+  main.append(el('h2', {}, 'Páginas y componentes visuales'));
+  main.append(el('p', {}, 'Revise cada página en el PDF: gráficos, tablas, fotografías, notas y composición. La aceptación '
+    + 'de un texto no acepta el dibujo que lo acompaña.'));
+  data.page_reviews.forEach(g => main.append(pageCard(g)));
+  main.append(el('h2', {}, 'Aprobación de esta versión'));
+  if (data.approval === 'caducada') main.append(el('p', {class: 'warn'}, 'Su aprobación anterior caducó: el documento cambió. '
+    + 'Revise solo lo que aparece como invalidado o sin decidir y apruebe de nuevo.'));
+  if (data.warnings.length) main.append(el('p', {class: 'warn'}, 'Avisos que acepta con esta versión:'),
+    el('ul', {}, ...data.warnings.map(w => el('li', {}, w))));
+  main.append(el('p', {}, 'Huella de la versión: ' + data.version_digest.slice(0, 16) + '…'));
+  const input = el('input', {type: 'checkbox', id: 'approve'});
+  input.checked = approved;
+  input.addEventListener('change', () => { approved = input.checked; });
+  main.append(el('fieldset', {}, el('label', {}, input, ' Apruebo esta versión completa tal como se ve')),
+    el('p', {id: 'why', class: 'was'}, ''));
+}
 
 function summary() {
   const n = {accept: 0, correct: 0, exclude: 0, none: 0};
   data.items.forEach(i => { n[chosen[i.key].decision || 'none']++; });
-  document.getElementById('count').textContent = 'Sin decidir: ' + n.none + ' (piden atención: '
-    + open_(data.items.filter(urgent)) + ') · aceptadas: ' + n.accept + ' · a corregir: ' + n.correct
-    + ' · excluidas: ' + n.exclude;
+  document.getElementById('count').textContent = 'Textos sin decidir: ' + n.none + ' (piden atención: '
+    + open_(data.items.filter(urgent)) + ') · aceptados: ' + n.accept + ' · a corregir: ' + n.correct
+    + ' · excluidos: ' + n.exclude + ' · páginas sin revisar: ' + pagesLeft();
+  const box = document.getElementById('approve');
+  if (box) {
+    const ready = everythingDecided();
+    box.disabled = !ready;
+    if (!ready) { box.checked = false; approved = false; }
+    document.getElementById('why').textContent = ready ? '' : 'Podrá aprobar cuando todos los textos y páginas estén '
+      + 'aceptados. Si pide corregir o excluye algo, primero hay que reconstruir el informe.';
+  }
   document.querySelectorAll('h2[data-group]').forEach(h => {
     const name = h.getAttribute('data-group'), left = open_(data.items.filter(i => section(i) === name));
     h.textContent = name + (left ? ' · ' + left + ' sin decidir' : ' · decidido'); });
@@ -361,6 +646,7 @@ function draw() {
     const name = section(i);
     if (name !== group) { group = name; main.append(el('h2', {'data-group': name}, name)); }
     main.append(card(i)); });
+  closing();
   summary();
 }
 
@@ -374,32 +660,53 @@ document.getElementById('filter').addEventListener('change', draw);
 document.getElementById('bulk-factual').addEventListener('click', () => bulk('factual'));
 document.getElementById('bulk-label').addEventListener('click', () => bulk('label'));
 document.getElementById('export').addEventListener('click', () => {
-  const decisions = {};
+  const decisions = {}, reviewed = {};
   data.items.forEach(i => { const c = chosen[i.key];
     if (c.decision) decisions[i.key] = {decision: c.decision, digest: i.digest, comment: c.comment}; });
-  const out = JSON.stringify({review_version: data.version, data_digest: data.data_digest, decisions: decisions}, null, 1);
+  data.page_reviews.forEach(g => { const c = pages[g.key];
+    if (c.decision) reviewed[g.key] = {decision: c.decision, digest: g.digest, parts: g.parts, comment: c.comment}; });
+  const stated = {};
+  data.assumptions.forEach(a => { const d = declared[a.claim];
+    if (complete(d)) stated[a.claim] = {digest: a.digest, population: d.population, trial: d.trial, source: d.source,
+      confirmed: true}; });
+  const out = JSON.stringify({review_version: data.version, data_digest: data.data_digest, decisions: decisions,
+    declarations: stated, pages: reviewed, approval: approved && everythingDecided() ? {decision: 'approve', version_digest: data.version_digest}
+    : null}, null, 1);
   const link = el('a', {download: 'decisiones.json'});
   link.href = URL.createObjectURL(new Blob([out], {type: 'application/json'}));
   document.body.append(link); link.click(); link.remove();
 });
 document.getElementById('load').addEventListener('change', event => {
   const file = event.target.files[0]; if (!file) return;
-  file.text().then(text => { const doc = JSON.parse(text); let stale = 0;
+  file.text().then(text => { const doc = JSON.parse(text); let stale = 0, confirm = 0;
+    const old = doc.review_version === '1';
     data.items.forEach(i => { const d = (doc.decisions || {})[i.key];
       if (!d) return;
-      if (d.digest !== i.digest) { stale++; return; }
+      if (d.digest !== (old ? i.digest_v1 : i.digest)) { stale++; return; }
+      if (old && d.decision === 'accept' && !i.covered_v1) { confirm++; return; }
       chosen[i.key] = {decision: d.decision, comment: d.comment || ''}; });
+    data.page_reviews.forEach(g => { const d = (doc.pages || {})[g.key];
+      if (!d) return;
+      if (d.digest !== g.digest) { stale++; return; }
+      pages[g.key] = {decision: d.decision, comment: d.comment || ''}; });
+    data.assumptions.forEach(a => { const d = (doc.declarations || {})[a.claim];
+      if (d && d.digest === a.digest) declared[a.claim] = {population: d.population || '', trial: d.trial || '',
+        source: d.source || '', confirmed: d.confirmed === true}; });
+    assumptions();
+    approved = !!doc.approval && doc.approval.version_digest === data.version_digest;
     draw();
-    if (stale) alert(stale + ' decisiones no se cargaron: cambió el texto o la evidencia.'); })
+    if (stale) alert(stale + ' decisiones no se cargaron: cambió el texto, la evidencia o la página.');
+    if (confirm) alert(confirm + ' aceptaciones del formato anterior deben confirmarse.'); })
     .catch(() => alert('No es un archivo de decisiones válido.'));
 });
 if (data.differential) document.getElementById('filter').value = 'changed';
+assumptions();
 draw();
 """
 
 
 def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, physical: dict, questions: list,
-          previous=None, notes=None, evidence=None) -> str:
+          previous=None, notes=None, evidence=None, pages=None, version="", warnings=(), assumptions=()) -> str:
     """HTML autónomo, sin red ni dependencias. Todo el contenido llega como datos y se escribe con textContent."""
     used = {o["id"] for i in items for o in i["operations"]}
     for item in items:                  # objeciones del mapa de evidencias junto al texto que se decide
@@ -407,6 +714,8 @@ def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, p
             item["evidence"] = evidence[item["key"]]
     gone = differences(items, previous, notes)
     payload = {"differential": previous is not None, "version": REVIEW_VERSION, "data_digest": data_digest(intake), "items": items, "channels": CHANNELS,
+               "page_reviews": pages or [], "version_digest": version, "approval": state.get("approval", APPROVAL[2]),
+               "warnings": list(warnings), "assumptions": list(assumptions),
                "kinds": {k: v[0] for k, v in narrative.KINDS.items()},
                "pages": {i["key"]: f"página impresa {physical[where]}" for i in items
                          for where in [i["content_page"] or i["key"].split(".")[0]] if where in physical}}
@@ -436,12 +745,12 @@ def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, p
             f'<title>Revisión · {esc(meta["title"])}</title><style>{_STYLE}</style></head>\n<body><header>'
             f'<h1>Hoja de revisión · {esc(meta["title"])}</h1><p>{esc(meta["organization"])} · {esc(state["draft"])} · '
             f'{esc(state["technical"])} · <strong>{esc(state["editorial"])}</strong></p><p id="count"></p>'
-            f'<p>Solo lo «factual» está calculado. Aprobar es su decisión; el archivo exportado no es una firma '
+            f'<p>Solo lo «factual» está calculado. Se aprueba en tres pasos: textos, páginas y versión completa. El archivo exportado no es una firma '
             f'ni identifica a quien lo exportó.</p>'
             f'<div class="bar"><select id="filter" aria-label="Filtrar"><option value="all">Todo</option>{changed}<option value="priority">'
             f'Sin decidir que piden atención</option><option value="open">Sin decidir</option><option value="interpretive">Interpretaciones</option><option value="factual">Factual</option>'
             f'<option value="label">Rótulos</option></select><button id="bulk-factual">Aceptar lo factual sin avisos</button>'
             f'<button id="bulk-label">Aceptar rótulos sin avisos</button><button id="export">Exportar decisiones</button>'
             f'<label class="file">Cargar decisiones <input type="file" id="load" accept=".json"></label></div></header>\n'
-            f'<main>{intro}{asked}<div id="list"></div>{rest}</main>\n<script type="application/json" id="data">{blob}</script>\n'
+            f'<main>{intro}{asked}<div id="assumptions"></div><div id="list"></div><div id="closing"></div>{rest}</main>\n<script type="application/json" id="data">{blob}</script>\n'
             f'<script>{_SCRIPT}</script>\n</body></html>\n')

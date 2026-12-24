@@ -36,11 +36,14 @@ return{id:f.getAttribute('data-photo')||'',box:box(f.getBoundingClientRect()),nw
 fit:s?s.objectFit:'',pos:s?s.objectPosition:''}});
 var shots=[].map.call(p.querySelectorAll('figure.ph'),function(f){return f.getBoundingClientRect()});
 var panels=[];[p].concat([].slice.call(p.querySelectorAll('*'))).forEach(function(e){if(e.closest('svg'))return;var s=getComputedStyle(e),c=rgb(s.backgroundColor),img=s.backgroundImage!=='none';
-if(img||(c&&c.a>=.9)){var r=e.getBoundingClientRect();if(r.width&&r.height)panels.push({r:r,c:img?null:c,s:r.width*r.height})}});
+if(img||(c&&c.a>0)){var r=e.getBoundingClientRect();if(r.width&&r.height)panels.push({r:r,c:img?null:c,s:r.width*r.height,i:panels.length})}});
 function inside(q,x,y){return x>q.left&&x<q.right&&y>q.top&&y<q.bottom}
-function backdrop(r){var x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,best=null;panels.forEach(function(q){if(inside(q.r,x,y)&&(!best||q.s<=best.s))best=q});
-var shot=shots.filter(function(q){return inside(q,x,y)})[0];if(shot&&(!best||best.s>=shot.width*shot.height*.99))return null;
-return best?best.c:{r:255,g:255,b:255,a:1}}
+function backdrop(r){var x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,shot=shots.filter(function(q){return inside(q,x,y)})[0],area=shot?shot.width*shot.height*.99:0;
+var under=panels.filter(function(q){return inside(q.r,x,y)}).sort(function(a,b){return a.s-b.s||b.i-a.i}),mix={r:0,g:0,b:0},left=1;
+function add(c,a){mix.r+=c.r*a*left;mix.g+=c.g*a*left;mix.b+=c.b*a*left;left*=1-a}
+for(var k=0;k<under.length&&left>.001;k++){var q=under[k];if((shot&&q.s>=area)||!q.c)return null;add(q.c,q.c.a)}
+if(left>.001){if(shot)return null;add({r:255,g:255,b:255},1)}
+return{r:Math.round(mix.r),g:Math.round(mix.g),b:Math.round(mix.b),a:1}}
 function col(c){return c?[c.r,c.g,c.b]:null}
 var els=[],seen=[],w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT),n,k=0;
 while(n=w.nextNode()){var e=n.parentElement;if(!n.nodeValue.trim()||e.closest('svg,style,script'))continue;
@@ -79,6 +82,7 @@ var pre=document.createElement('pre');pre.id='cer-layout';pre.textContent=JSON.s
 
 _RESULT = re.compile(r'<pre id="cer-layout">(.*?)</pre>', re.S)
 TIMEOUT_S = 120
+ATTEMPTS = 3      # el lanzador de Edge puede volver sin salida (IA-17, causa no determinada): se repite antes de abstenerse
 
 
 def measure(doc: str, timeout: float = TIMEOUT_S):
@@ -94,11 +98,14 @@ def measure(doc: str, timeout: float = TIMEOUT_S):
         command = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
                    "--disable-component-update", "--user-data-dir=" + os.path.join(tmp, "profile"), "--dump-dom",
                    pathlib.Path(source).as_uri()]
-        try:
-            done = subprocess.run(command, capture_output=True, timeout=timeout, check=False)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-    found = _RESULT.findall(done.stdout.decode("utf-8", "replace"))
+        for _attempt in range(ATTEMPTS):
+            try:
+                done = subprocess.run(command, capture_output=True, timeout=timeout, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                return None
+            found = _RESULT.findall(done.stdout.decode("utf-8", "replace"))
+            if found:
+                break
     if not found:
         return None
     try:

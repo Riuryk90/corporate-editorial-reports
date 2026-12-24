@@ -1,0 +1,292 @@
+# Datos ficticios. Entidades y cifras inventadas para pruebas.
+Entidad foco: Banco Alerce
+
+Entidad | Indicador | Unidad | Período | Valor | Mejor
+Banco Alerce | Cartera de créditos | MUSD | 2023-T1 | 1840,0 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2023-T1 | 2105,0 | mayor
+Banco Alerce | Morosidad de cartera | % | 2023-T1 | 2,92 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2023-T2 | 1904,6 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2023-T2 | 2152,9 | mayor
+Banco Alerce | Morosidad de cartera | % | 2023-T2 | 2,91 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2023-T3 | 1944,1 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2023-T3 | 2217,3 | mayor
+Banco Alerce | Morosidad de cartera | % | 2023-T3 | 2,99 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2023-T4 | 2038,7 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2023-T4 | 2253,1 | mayor
+Banco Alerce | Morosidad de cartera | % | 2023-T4 | 3,02 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2024-T1 | 2079,0 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2024-T1 | 2321,7 | mayor
+Banco Alerce | Morosidad de cartera | % | 2024-T1 | 3,08 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2024-T2 | 2152,0 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2024-T2 | 2374,5 | mayor
+Banco Alerce | Morosidad de cartera | % | 2024-T2 | 3,07 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2024-T3 | 2196,6 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2024-T3 | 2445,6 | mayor
+Banco Alerce | Morosidad de cartera | % | 2024-T3 | 4,00 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2024-T4 | 2303,5 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2024-T4 | 2485,0 | mayor
+Banco Alerce | Morosidad de cartera | % | 2024-T4 | 4,03 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2025-T1 | 2349,0 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2025-T1 | 2560,7 | mayor
+Banco Alerce | Morosidad de cartera | % | 2025-T1 | 4,09 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2025-T2 | 2431,5 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2025-T2 | 2619,0 | mayor
+Banco Alerce | Morosidad de cartera | % | 2025-T2 | 4,08 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2025-T3 | 2481,9 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2025-T3 | 2697,4 | mayor
+Banco Alerce | Morosidad de cartera | % | 2025-T3 | 4,16 | menor
+Banco Alerce | Cartera de créditos | MUSD | 2025-T4 | 2602,6 | mayor
+Banco Alerce | Depósitos totales | MUSD | 2025-T4 | 2740,9 | mayor
+Banco Alerce | Morosidad de cartera | % | 2025-T4 | 4,19 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2023-T1 | 3154,3 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2023-T1 | 3520,5 | mayor
+Banco Boldo | Morosidad de cartera | % | 2023-T1 | 2,12 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2023-T2 | 3157,4 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2023-T2 | 3574,0 | mayor
+Banco Boldo | Morosidad de cartera | % | 2023-T2 | 2,11 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2023-T3 | 3208,1 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2023-T3 | 3601,1 | mayor
+Banco Boldo | Morosidad de cartera | % | 2023-T3 | 2,19 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2023-T4 | 3214,3 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2023-T4 | 3653,9 | mayor
+Banco Boldo | Morosidad de cartera | % | 2023-T4 | 2,22 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2024-T1 | 3308,5 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2024-T1 | 3657,7 | mayor
+Banco Boldo | Morosidad de cartera | % | 2024-T1 | 2,28 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2024-T2 | 3311,7 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2024-T2 | 3713,2 | mayor
+Banco Boldo | Morosidad de cartera | % | 2024-T2 | 2,27 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2024-T3 | 3364,9 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2024-T3 | 3741,4 | mayor
+Banco Boldo | Morosidad de cartera | % | 2024-T3 | 2,35 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2024-T4 | 3371,4 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2024-T4 | 3796,2 | mayor
+Banco Boldo | Morosidad de cartera | % | 2024-T4 | 2,38 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2025-T1 | 3470,2 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2025-T1 | 3800,2 | mayor
+Banco Boldo | Morosidad de cartera | % | 2025-T1 | 2,44 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2025-T2 | 3473,6 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2025-T2 | 3857,9 | mayor
+Banco Boldo | Morosidad de cartera | % | 2025-T2 | 2,43 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2025-T3 | 3529,3 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2025-T3 | 3887,1 | mayor
+Banco Boldo | Morosidad de cartera | % | 2025-T3 | 2,51 | menor
+Banco Boldo | Cartera de créditos | MUSD | 2025-T4 | 3536,1 | mayor
+Banco Boldo | Depósitos totales | MUSD | 2025-T4 | 3944,1 | mayor
+Banco Boldo | Morosidad de cartera | % | 2025-T4 | 2,54 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2023-T1 | 990,0 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2023-T1 | 1190,0 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2023-T1 | 3,42 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2023-T2 | 1015,8 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2023-T2 | 1208,5 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2023-T2 | 3,41 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2023-T3 | 1027,8 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2023-T3 | 1236,0 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2023-T3 | 3,49 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2023-T4 | 1068,4 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2023-T4 | 1247,0 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2023-T4 | 3,52 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2024-T1 | 1080,0 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2024-T1 | 1276,0 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2024-T1 | 3,58 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2024-T2 | 1108,2 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2024-T2 | 1295,9 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2024-T2 | 3,57 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2024-T3 | 1121,3 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2024-T3 | 1325,3 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2024-T3 | 3,65 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2024-T4 | 1165,6 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2024-T4 | 1337,2 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2024-T4 | 3,68 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2025-T1 | 1178,3 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2025-T1 | 1368,2 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2025-T1 | 3,74 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2025-T2 | 1209,0 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2025-T2 | 1389,5 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2025-T2 | 3,73 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2025-T3 | 1223,3 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2025-T3 | 1421,1 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2025-T3 | 3,81 | menor
+Banco Coigüe | Cartera de créditos | MUSD | 2025-T4 | 1271,6 | mayor
+Banco Coigüe | Depósitos totales | MUSD | 2025-T4 | 1433,8 | mayor
+Banco Coigüe | Morosidad de cartera | % | 2025-T4 | 3,84 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2023-T1 | 2410,0 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2023-T1 | 2650,0 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2023-T1 | 2,62 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2023-T2 | 2460,8 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2023-T2 | 2680,7 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2023-T2 | 2,61 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2023-T3 | 2477,7 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2023-T3 | 2730,7 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2023-T3 | 2,69 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2023-T4 | 2562,9 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2023-T4 | 2744,4 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2023-T4 | 2,72 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2024-T1 | 2578,1 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2024-T1 | 2797,1 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2024-T1 | 2,78 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2024-T2 | 2632,4 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2024-T2 | 2829,5 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2024-T2 | 2,77 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2024-T3 | 2650,5 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2024-T3 | 2882,3 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2024-T3 | 2,85 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2024-T4 | 2741,7 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2024-T4 | 2896,8 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2024-T4 | 2,88 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2025-T1 | 2757,9 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2025-T1 | 2952,4 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2025-T1 | 2,94 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2025-T2 | 2816,0 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2025-T2 | 2986,6 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2025-T2 | 2,93 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2025-T3 | 2835,4 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2025-T3 | 3042,4 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2025-T3 | 3,01 | menor
+Banco Delta Ficticio | Cartera de créditos | MUSD | 2025-T4 | 2932,9 | mayor
+Banco Delta Ficticio | Depósitos totales | MUSD | 2025-T4 | 3057,6 | mayor
+Banco Delta Ficticio | Morosidad de cartera | % | 2025-T4 | 3,04 | menor
+Banco Estero | Cartera de créditos | MUSD | 2023-T1 | 640,0 | mayor
+Banco Estero | Depósitos totales | MUSD | 2023-T1 | 720,0 | mayor
+Banco Estero | Morosidad de cartera | % | 2023-T1 | 4,12 | menor
+Banco Estero | Cartera de créditos | MUSD | 2023-T2 | 667,0 | mayor
+Banco Estero | Depósitos totales | MUSD | 2023-T2 | 740,4 | mayor
+Banco Estero | Morosidad de cartera | % | 2023-T2 | 4,11 | menor
+Banco Estero | Cartera de créditos | MUSD | 2023-T3 | 685,4 | mayor
+Banco Estero | Depósitos totales | MUSD | 2023-T3 | 766,7 | mayor
+Banco Estero | Morosidad de cartera | % | 2023-T3 | 4,19 | menor
+Banco Estero | Cartera de créditos | MUSD | 2023-T4 | 723,6 | mayor
+Banco Estero | Depósitos totales | MUSD | 2023-T4 | 783,3 | mayor
+Banco Estero | Morosidad de cartera | % | 2023-T4 | 4,22 | menor
+Banco Estero | Cartera de créditos | MUSD | 2024-T1 | 743,0 | mayor
+Banco Estero | Depósitos totales | MUSD | 2024-T1 | 811,6 | mayor
+Banco Estero | Morosidad de cartera | % | 2024-T1 | 4,28 | menor
+Banco Estero | Cartera de créditos | MUSD | 2024-T2 | 774,3 | mayor
+Banco Estero | Depósitos totales | MUSD | 2024-T2 | 834,6 | mayor
+Banco Estero | Morosidad de cartera | % | 2024-T2 | 4,27 | menor
+Banco Estero | Cartera de créditos | MUSD | 2024-T3 | 795,7 | mayor
+Banco Estero | Depósitos totales | MUSD | 2024-T3 | 864,3 | mayor
+Banco Estero | Morosidad de cartera | % | 2024-T3 | 4,35 | menor
+Banco Estero | Cartera de créditos | MUSD | 2024-T4 | 840,1 | mayor
+Banco Estero | Depósitos totales | MUSD | 2024-T4 | 883,0 | mayor
+Banco Estero | Morosidad de cartera | % | 2024-T4 | 4,38 | menor
+Banco Estero | Cartera de créditos | MUSD | 2025-T1 | 862,5 | mayor
+Banco Estero | Depósitos totales | MUSD | 2025-T1 | 914,9 | mayor
+Banco Estero | Morosidad de cartera | % | 2025-T1 | 4,44 | menor
+Banco Estero | Cartera de créditos | MUSD | 2025-T2 | 898,9 | mayor
+Banco Estero | Depósitos totales | MUSD | 2025-T2 | 940,8 | mayor
+Banco Estero | Morosidad de cartera | % | 2025-T2 | 4,43 | menor
+Banco Estero | Cartera de créditos | MUSD | 2025-T3 | 923,7 | mayor
+Banco Estero | Depósitos totales | MUSD | 2025-T3 | 974,3 | mayor
+Banco Estero | Morosidad de cartera | % | 2025-T3 | 4,51 | menor
+Banco Estero | Cartera de créditos | MUSD | 2025-T4 | 975,2 | mayor
+Banco Estero | Depósitos totales | MUSD | 2025-T4 | 995,4 | mayor
+Banco Estero | Morosidad de cartera | % | 2025-T4 | 4,54 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2023-T1 | 1536,7 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2023-T1 | 1969,1 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2023-T1 | 2,42 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2023-T2 | 1533,7 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2023-T2 | 1994,3 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2023-T2 | 2,41 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2023-T3 | 1553,7 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2023-T3 | 2004,6 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2023-T3 | 2,49 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2023-T4 | 1552,0 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2023-T4 | 2029,1 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2023-T4 | 2,52 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2024-T1 | 1592,8 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2024-T1 | 2026,4 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2024-T1 | 2,58 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2024-T2 | 1589,6 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2024-T2 | 2052,3 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2024-T2 | 2,57 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2024-T3 | 1610,4 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2024-T3 | 2063,0 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2024-T3 | 2,65 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2024-T4 | 1608,7 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2024-T4 | 2088,2 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2024-T4 | 2,68 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2025-T1 | 1650,9 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2025-T1 | 2085,4 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2025-T1 | 2,74 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2025-T2 | 1647,6 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2025-T2 | 2112,1 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2025-T2 | 2,73 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2025-T3 | 1669,1 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2025-T3 | 2123,0 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2025-T3 | 2,81 | menor
+Banco Frutillar | Cartera de créditos | MUSD | 2025-T4 | 1667,4 | mayor
+Banco Frutillar | Depósitos totales | MUSD | 2025-T4 | 2149,0 | mayor
+Banco Frutillar | Morosidad de cartera | % | 2025-T4 | 2,84 | menor
+Banco Alerce | Transacciones digitales | miles | 2023-T1 | 820 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2023-T1 | 0,62 | 
+Banco Alerce | Ingresos por comisiones | USD | 2023-T1 | 508400 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2023-T1 | 41,2 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2023-T1 | 412 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2023-T1 | 371 | mayor
+Banco Alerce | Transacciones digitales | miles | 2023-T2 | 861 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2023-T2 | 0,62 | 
+Banco Alerce | Ingresos por comisiones | USD | 2023-T2 | 533820 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2023-T2 | 42,0 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2023-T2 | 438 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2023-T2 | 390 | mayor
+Banco Alerce | Transacciones digitales | miles | 2023-T3 | 905 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2023-T3 | 0,61 | 
+Banco Alerce | Ingresos por comisiones | USD | 2023-T3 | 552050 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2023-T3 | 41,7 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2023-T3 | 455 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2023-T3 | 401 | mayor
+Banco Alerce | Transacciones digitales | miles | 2023-T4 | 1010 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2023-T4 | 0,60 | 
+Banco Alerce | Ingresos por comisiones | USD | 2023-T4 | 606000 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2023-T4 | 47,9 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2023-T4 | 521 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2023-T4 | 452 | mayor
+Banco Alerce | Transacciones digitales | miles | 2024-T1 | 968 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2024-T1 | 0,60 | 
+Banco Alerce | Ingresos por comisiones | USD | 2024-T1 | 580800 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2024-T1 | 45,8 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2024-T1 | 498 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2024-T1 | 431 | mayor
+Banco Alerce | Transacciones digitales | miles | 2024-T2 | 1022 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2024-T2 | 0,59 | 
+Banco Alerce | Ingresos por comisiones | USD | 2024-T2 | 602980 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2024-T2 | 46,9 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2024-T2 | 530 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2024-T2 | 449 | mayor
+Banco Alerce | Transacciones digitales | miles | 2024-T3 | 1075 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2024-T3 | 0,59 | 
+Banco Alerce | Ingresos por comisiones | USD | 2024-T3 | 634250 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2024-T3 | 47,1 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2024-T3 | 548 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2024-T3 | 462 | mayor
+Banco Alerce | Transacciones digitales | miles | 2024-T4 | 1204 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2024-T4 | 0,58 | 
+Banco Alerce | Ingresos por comisiones | USD | 2024-T4 | 698320 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2024-T4 | 54,6 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2024-T4 | 611 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2024-T4 | 508 | mayor
+Banco Alerce | Transacciones digitales | miles | 2025-T1 | 1150 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2025-T1 | 0,58 | 
+Banco Alerce | Ingresos por comisiones | USD | 2025-T1 | 667000 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2025-T1 | 51,9 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2025-T1 | 590 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2025-T1 | 501 | mayor
+Banco Alerce | Transacciones digitales | miles | 2025-T2 | 1213 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2025-T2 | 0,57 | 
+Banco Alerce | Ingresos por comisiones | USD | 2025-T2 | 691410 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2025-T2 | 52,8 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2025-T2 | 604 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2025-T2 | 527 | mayor
+Banco Alerce | Transacciones digitales | miles | 2025-T3 | 1280 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2025-T3 | 0,57 | 
+Banco Alerce | Ingresos por comisiones | USD | 2025-T3 | 729600 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2025-T3 | 53,3 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2025-T3 | 633 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2025-T3 | 561 | mayor
+Banco Alerce | Transacciones digitales | miles | 2025-T4 | 1431 | mayor
+Banco Alerce | Comisión media por transacción | USD | 2025-T4 | 0,56 | 
+Banco Alerce | Ingresos por comisiones | USD | 2025-T4 | 801360 | mayor
+Banco Alerce | Ingresos financieros | MUSD | 2025-T4 | 61,7 | mayor
+Banco Alerce | Reclamos recibidos | casos | 2025-T4 | 702 | menor
+Banco Alerce | Reclamos resueltos en plazo | casos | 2025-T4 | 629 | mayor

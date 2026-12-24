@@ -1,0 +1,517 @@
+{
+ "version": "0.2",
+ "title": "Recorrido trimestral de Banco Alerce",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "series",
+   "indicator": "I01",
+   "what": "cumulative"
+  },
+  {
+   "id": "A2",
+   "op": "series",
+   "indicator": "I01",
+   "what": "cagr"
+  },
+  {
+   "id": "A3",
+   "op": "series",
+   "indicator": "I01",
+   "what": "yoy"
+  },
+  {
+   "id": "A4",
+   "op": "series",
+   "indicator": "I02",
+   "what": "cumulative"
+  },
+  {
+   "id": "A5",
+   "op": "series",
+   "indicator": "I03",
+   "what": "cumulative"
+  },
+  {
+   "id": "A6",
+   "op": "series",
+   "indicator": "I03",
+   "what": "anomaly"
+  },
+  {
+   "id": "A7",
+   "op": "series",
+   "indicator": "I03",
+   "what": "trend"
+  },
+  {
+   "id": "A8",
+   "op": "forecast",
+   "indicator": "I07"
+  },
+  {
+   "id": "A9",
+   "op": "scenario",
+   "indicator": "I01"
+  },
+  {
+   "id": "A10",
+   "op": "decompose",
+   "total": "I06",
+   "volume": "I04",
+   "price": "I05"
+  },
+  {
+   "id": "A11",
+   "op": "rate",
+   "success": "I09",
+   "total": "I08"
+  },
+  {
+   "id": "A12",
+   "op": "series",
+   "indicator": "I07",
+   "what": "seasonality"
+  },
+  {
+   "id": "A13",
+   "op": "concentration",
+   "indicator": "I01"
+  },
+  {
+   "id": "A14",
+   "op": "rank",
+   "indicator": "I01"
+  },
+  {
+   "id": "A15",
+   "op": "rank",
+   "indicator": "I03"
+  },
+  {
+   "id": "A16",
+   "op": "series",
+   "indicator": "I08",
+   "what": "yoy"
+  },
+  {
+   "id": "A17",
+   "op": "series",
+   "indicator": "I06",
+   "what": "cumulative"
+  },
+  {
+   "id": "A18",
+   "op": "series",
+   "indicator": "I05",
+   "what": "cumulative"
+  },
+  {
+   "id": "A19",
+   "op": "series",
+   "indicator": "I02",
+   "what": "yoy"
+  },
+  {
+   "id": "A20",
+   "op": "relation",
+   "indicator": "I03",
+   "per": "I04"
+  },
+  {
+   "id": "A21",
+   "op": "series",
+   "indicator": "I01",
+   "what": "streak"
+  }
+ ],
+ "summary": {
+  "headline": "El negocio crece a lo largo de la serie; la morosidad es el foco que exige revisar su origen",
+  "layout": "own_page",
+  "basis": [
+   "A1",
+   "A7",
+   "A6"
+  ],
+  "figures": [
+   {
+    "fact": "I01.new",
+    "label": "cartera de créditos"
+   },
+   {
+    "fact": "I03.new",
+    "label": "morosidad"
+   },
+   {
+    "fact": "I06.new",
+    "label": "ingresos por comisiones"
+   }
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A1}.",
+    "evidence": []
+   },
+   {
+    "kind": "fact",
+    "text": "{A6}.",
+    "evidence": []
+   },
+   {
+    "kind": "recommendation",
+    "text": "Revisar qué cambió en la cartera cuando la morosidad dio el salto, antes de fijar medidas.",
+    "evidence": [
+     "I03.delta"
+    ],
+    "basis": [
+     "A6"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "overview",
+   "topic": "Recorrido",
+   "question": "¿Cómo evolucionaron los indicadores del banco en el período?",
+   "headline": "Crecen la actividad y los ingresos, y también la morosidad y los reclamos",
+   "basis": [
+    "A1",
+    "A5",
+    "A17",
+    "A16"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "sparks",
+     "indicators": [
+      "I01",
+      "I02",
+      "I03",
+      "I04",
+      "I05",
+      "I06",
+      "I07",
+      "I08"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "reading",
+     "text": "La actividad y los reclamos avanzan juntos: conviene seguirlos en el mismo tablero.",
+     "basis": [
+      "A1",
+      "A16"
+     ],
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Cartera",
+   "question": "¿A qué ritmo creció la cartera frente a otras entidades?",
+   "headline": "La cartera sube en todos los trimestres y ocupa el segundo lugar",
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "series",
+     "indicators": [
+      "I01"
+     ],
+     "entities": [
+      "E0",
+      "E1",
+      "E2"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A3}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A13}.",
+     "evidence": []
+    },
+    {
+     "kind": "implication",
+     "text": "Acercarse a quien encabeza exige crecer más rápido, no solo seguir creciendo.",
+     "basis": [
+      "A14",
+      "A1"
+     ],
+     "evidence": []
+    }
+   ],
+   "basis": [
+    "A21",
+    "A14"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Morosidad",
+   "question": "¿Cuándo empeoró la morosidad?",
+   "headline": "La morosidad dio un salto inusual y se mantiene alta",
+   "basis": [
+    "A6",
+    "A5"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "series",
+     "indicators": [
+      "I03"
+     ],
+     "entities": [
+      "E0",
+      "E1",
+      "E4"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A5}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A15}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A20}.",
+     "evidence": []
+    },
+    {
+     "kind": "research",
+     "text": "Qué cartera, producto o criterio cambió entre los dos trimestres del salto.",
+     "basis": [
+      "A6"
+     ],
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Comisiones",
+   "question": "¿Qué explica el cambio de los ingresos por comisiones?",
+   "headline": "Más operaciones compensan una comisión media más baja",
+   "basis": [
+    "A10"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "series",
+     "indicators": [
+      "I04"
+     ]
+    },
+    {
+     "chart": "series",
+     "indicators": [
+      "I05"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A10}.",
+     "evidence": []
+    },
+    {
+     "kind": "implication",
+     "text": "El ingreso depende cada vez más del volumen: una caída de operaciones pesaría más.",
+     "basis": [
+      "A10",
+      "A18"
+     ],
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Ingresos financieros",
+   "question": "¿Qué patrón siguen los ingresos financieros?",
+   "headline": "Los ingresos financieros alcanzan su máximo de cada año en el último trimestre",
+   "basis": [
+    "A12"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "forecast",
+     "indicators": [
+      "I07"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A8}.",
+     "evidence": []
+    },
+    {
+     "kind": "reading",
+     "text": "El último trimestre de cada año conviene compararlo con el mismo trimestre del año anterior, no con el precedente.",
+     "evidence": [],
+     "basis": [
+      "A12"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Qué partidas explican el repunte de cada cierre de año.",
+     "basis": [
+      "A12"
+     ],
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Escenarios",
+   "question": "¿Qué rango cabe esperar de la cartera si se repiten variaciones ya vistas?",
+   "headline": "La cartera quedaría por encima de su nivel actual si se repiten variaciones ya vistas",
+   "basis": [
+    "A9"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "scenario",
+     "indicators": [
+      "I01"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A9}.",
+     "evidence": []
+    },
+    {
+     "kind": "reading",
+     "text": "Los escenarios no asignan probabilidades: sirven para planificar holgura, no como meta.",
+     "basis": [
+      "A9"
+     ],
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Reclamos",
+   "question": "¿Se resuelven los reclamos al ritmo en que llegan?",
+   "headline": "Sube la proporción de reclamos resueltos en plazo, y aumentan los reclamos recibidos",
+   "basis": [
+    "A11",
+    "A16"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "series",
+     "indicators": [
+      "I08"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A11}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A16}.",
+     "evidence": []
+    },
+    {
+     "kind": "research",
+     "text": "Qué motivos de reclamo crecen y si la mejora en plazo se sostiene con más volumen.",
+     "basis": [
+      "A11",
+      "A16"
+     ],
+     "evidence": []
+    }
+   ]
+  },
+  {
+   "role": "conclusions",
+   "topic": "Conclusiones",
+   "question": "¿Qué conviene revisar?",
+   "headline": "La gerencia debería revisar la morosidad, el precio por operación y los reclamos",
+   "basis": [
+    "A6",
+    "A10",
+    "A16"
+   ],
+   "composition": "auto",
+   "statements": [
+    {
+     "kind": "recommendation",
+     "text": "Identificar qué cartera originó el salto de la morosidad.",
+     "evidence": [
+      "I03.delta"
+     ],
+     "basis": [
+      "A6"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Seguir la comisión media por operación junto con el volumen.",
+     "evidence": [
+      "I05.delta"
+     ],
+     "basis": [
+      "A10"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Verificar si la capacidad de atención acompaña el alza de reclamos.",
+     "evidence": [
+      "I08.delta"
+     ],
+     "basis": [
+      "A16"
+     ]
+    }
+   ]
+  }
+ ],
+ "coverage": [
+  {
+   "question": "¿Cómo está Banco Alerce frente a las otras entidades?",
+   "status": "partial",
+   "pages": [
+    2,
+    3
+   ],
+   "why": "solo cartera y morosidad se comparan entre entidades"
+  }
+ ]
+}

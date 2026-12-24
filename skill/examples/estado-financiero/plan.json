@@ -1,0 +1,571 @@
+{
+ "version": "0.2",
+ "title": "Cómo cambió el balance",
+ "cover": {
+  "kicker": "Sector bancario",
+  "style": "type"
+ },
+ "back": {
+  "style": "light"
+ },
+ "summary": {
+  "headline": "El balance crece por el crédito y lo financia con depósitos a plazo",
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A1}."
+   },
+   {
+    "kind": "fact",
+    "text": "{A3}."
+   },
+   {
+    "kind": "research",
+    "text": "Con estos archivos no se puede medir rentabilidad ni morosidad: falta el estado de resultados y el detalle de cartera.",
+    "evidence": [
+     "I16.new",
+     "I05.new"
+    ],
+    "basis": [
+     "A8"
+    ]
+   },
+   {
+    "kind": "implication",
+    "text": "El banco presta más, guarda menos efectivo y depende más del ahorro a plazo: conviene seguir juntos esos movimientos.",
+    "basis": [
+     "A1",
+     "A16",
+     "A4"
+    ],
+    "evidence": [
+     "I02.delta",
+     "I10.share_new"
+    ]
+   }
+  ],
+  "layout": "with_index",
+  "figures": [
+   {
+    "fact": "I01.pct",
+    "label": "crece el activo total"
+   },
+   {
+    "fact": "I10.pct",
+    "label": "crecen los depósitos a plazo"
+   }
+  ],
+  "basis": [
+   "A8",
+   "A1",
+   "A5"
+  ]
+ },
+ "pages": [
+  {
+   "role": "overview",
+   "topic": "Balance",
+   "composition": "auto",
+   "question": "¿Cuánto creció el balance y con qué activos?",
+   "headline": "El crecimiento del activo es, sobre todo, más crédito",
+   "figures": [
+    {
+     "fact": "I01.new",
+     "label": "activos totales en {new}",
+     "context": [
+      "I01.delta",
+      "I01.pct"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A1}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A2}."
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "bridge",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Aporte de cada partida al cambio del activo total"
+    }
+   ],
+   "basis": [
+    "A8",
+    "A1",
+    "A2"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Activos",
+   "composition": "auto",
+   "question": "¿Qué peso tienen ahora las colocaciones?",
+   "headline": "El activo gira hacia el crédito y las inversiones",
+   "figures": [
+    {
+     "fact": "I03.share_new",
+     "label": "del activo en colocaciones netas, {new}",
+     "context": [
+      "I03.share_old"
+     ]
+    },
+    {
+     "fact": "I02.share_new",
+     "label": "del activo en efectivo y bancos",
+     "context": [
+      "I02.share_old"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "reading",
+     "text": "El balance se inclina hacia el crédito y las inversiones; el efectivo pierde peso.",
+     "evidence": [
+      "I03.share_old",
+      "I03.share_new",
+      "I06.share_old",
+      "I06.share_new",
+      "I02.share_old",
+      "I02.share_new"
+     ],
+     "basis": [
+      "A9",
+      "A14"
+     ]
+    },
+    {
+     "kind": "implication",
+     "text": "Cada peso de activo tiene ahora menos efectivo detrás: conviene revisarlo junto con el plan de colocaciones.",
+     "basis": [
+      "A14",
+      "A16"
+     ],
+     "evidence": [
+      "I02.share_old",
+      "I02.share_new"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "share",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Composición del activo total"
+    }
+   ],
+   "basis": [
+    "A9",
+    "A14",
+    "A16"
+   ]
+  },
+  {
+   "role": "detail",
+   "topic": "Cartera",
+   "composition": "auto",
+   "question": "¿Acompañan las provisiones a la cartera?",
+   "headline": "Más cartera y también más provisiones por riesgo de crédito",
+   "figures": [
+    {
+     "fact": "I04.new",
+     "label": "colocaciones brutas en {new}",
+     "context": [
+      "I04.delta",
+      "I04.pct"
+     ]
+    },
+    {
+     "fact": "I05.new",
+     "label": "provisiones por riesgo de crédito",
+     "context": [
+      "I05.old"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A15}."
+    },
+    {
+     "kind": "research",
+     "text": "El detalle de mora y castigos permitiría juzgar si las provisiones son suficientes.",
+     "evidence": [
+      "I05.new",
+      "I04.new"
+     ],
+     "basis": [
+      "A7",
+      "A15"
+     ]
+    },
+    {
+     "kind": "reading",
+     "text": "Las provisiones reconocidas son mayores que hace un año; sin el detalle de mora no es posible comparar el riesgo con el crecimiento de la cartera.",
+     "basis": [
+      "A7",
+      "A15"
+     ],
+     "evidence": [
+      "I05.old_abs",
+      "I05.new_abs"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "table",
+     "indicators": [
+      "I03",
+      "I04",
+      "I05"
+     ],
+     "title": "Cartera de colocaciones"
+    }
+   ],
+   "basis": [
+    "A7",
+    "A15"
+   ]
+  },
+  {
+   "role": "contrast",
+   "topic": "Financiamiento",
+   "composition": "auto",
+   "question": "¿Con qué se financia el crecimiento?",
+   "headline": "Más depósitos a plazo y menos a la vista: cambia la mezcla",
+   "figures": [
+    {
+     "fact": "I10.delta",
+     "label": "más en depósitos a plazo",
+     "context": [
+      "I10.pct"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A5}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A3}."
+    },
+    {
+     "kind": "hypothesis",
+     "text": "Este cambio de mezcla podría encarecer el financiamiento; habría que comprobarlo con el gasto por intereses.",
+     "evidence": [
+      "I09.delta",
+      "I10.delta"
+     ],
+     "basis": [
+      "A3",
+      "A4"
+     ]
+    },
+    {
+     "kind": "implication",
+     "text": "Con esa concentración, el financiamiento depende principalmente de los depósitos a plazo: conviene vigilar su evolución.",
+     "basis": [
+      "A17",
+      "A4"
+     ],
+     "evidence": [
+      "I10.share_new"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "bridge",
+     "indicators": [
+      "I08"
+     ],
+     "title": "Aporte de cada partida al cambio del pasivo"
+    },
+    {
+     "chart": "share",
+     "indicators": [
+      "I08"
+     ],
+     "title": "Composición del pasivo"
+    }
+   ],
+   "basis": [
+    "A3",
+    "A4",
+    "A5"
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Patrimonio",
+   "composition": "auto",
+   "question": "¿Crece el patrimonio al mismo ritmo que el activo?",
+   "headline": "El patrimonio no acompaña el ritmo del balance",
+   "figures": [
+    {
+     "fact": "I13.new",
+     "label": "patrimonio en {new}",
+     "context": [
+      "I13.delta",
+      "I13.pct"
+     ]
+    },
+    {
+     "fact": "I16.new",
+     "label": "utilidad del ejercicio",
+     "context": [
+      "I16.pct"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A12}."
+    },
+    {
+     "kind": "fact",
+     "text": "{A13}."
+    },
+    {
+     "kind": "hypothesis",
+     "text": "El alza de reservas podría venir de utilidades retenidas del período anterior; los archivos no muestran dividendos para confirmarlo.",
+     "basis": [
+      "A12",
+      "A18"
+     ],
+     "evidence": [
+      "I15.delta",
+      "I16.old"
+     ]
+    }
+   ],
+   "exhibits": [
+    {
+     "chart": "table",
+     "indicators": [
+      "I13",
+      "I14",
+      "I15",
+      "I16"
+     ],
+     "title": "Componentes del patrimonio"
+    }
+   ],
+   "basis": [
+    "A6",
+    "A8"
+   ]
+  },
+  {
+   "role": "conclusions",
+   "topic": "Decisiones",
+   "composition": "auto",
+   "question": "¿Qué conviene revisar ahora?",
+   "headline": "Antes de seguir creciendo: costo del fondeo, mora y capital",
+   "statements": [
+    {
+     "kind": "recommendation",
+     "text": "Seguir cada mes la mezcla entre depósitos a la vista y a plazo.",
+     "evidence": [
+      "I09.share_new",
+      "I10.share_new"
+     ],
+     "basis": [
+      "A3",
+      "A4"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Contrastar el ritmo de las colocaciones con el del patrimonio antes de fijar metas de crecimiento.",
+     "evidence": [
+      "I04.pct",
+      "I13.pct"
+     ],
+     "basis": [
+      "A7",
+      "A6"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Pedir el estado de resultados: sin él no hay rentabilidad ni costo de financiamiento.",
+     "evidence": [
+      "I16.new"
+     ],
+     "basis": [
+      "A8"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Pedir la cartera por tramo de mora para evaluar provisiones de {I05.new_abs}.",
+     "evidence": [
+      "I05.new_abs"
+     ],
+     "basis": [
+      "A15"
+     ]
+    }
+   ],
+   "basis": [
+    "A3",
+    "A4",
+    "A6",
+    "A15"
+   ]
+  }
+ ],
+ "claims": [
+  {
+   "id": "A1",
+   "op": "largest_change",
+   "scope": "I01",
+   "metric": "abs",
+   "direction": "up",
+   "expect": [
+    "I03"
+   ]
+  },
+  {
+   "id": "A2",
+   "op": "share",
+   "total": "I01",
+   "part": "I03",
+   "of": "change",
+   "expect": "nearly_all"
+  },
+  {
+   "id": "A3",
+   "op": "change",
+   "indicator": "I09",
+   "expect": "down"
+  },
+  {
+   "id": "A4",
+   "op": "change",
+   "indicator": "I10",
+   "expect": "up"
+  },
+  {
+   "id": "A5",
+   "op": "share",
+   "total": "I08",
+   "part": "I10",
+   "of": "change",
+   "expect": "nearly_all"
+  },
+  {
+   "id": "A6",
+   "op": "compare_change",
+   "subject": "I13",
+   "reference": "I01",
+   "metric": "pct",
+   "expect": "less"
+  },
+  {
+   "id": "A7",
+   "op": "change",
+   "indicator": "I04",
+   "expect": "up"
+  },
+  {
+   "id": "A8",
+   "op": "change",
+   "indicator": "I01",
+   "expect": "up"
+  },
+  {
+   "id": "A9",
+   "op": "share",
+   "total": "I01",
+   "part": "I03",
+   "of": "level"
+  },
+  {
+   "id": "A12",
+   "op": "change",
+   "indicator": "I15",
+   "expect": "up"
+  },
+  {
+   "id": "A13",
+   "op": "change",
+   "indicator": "I14",
+   "expect": "same"
+  },
+  {
+   "id": "A14",
+   "op": "share",
+   "total": "I01",
+   "part": "I02",
+   "of": "level"
+  },
+  {
+   "id": "A15",
+   "op": "value",
+   "indicator": "I05"
+  },
+  {
+   "id": "A16",
+   "op": "change",
+   "indicator": "I02",
+   "expect": "down"
+  },
+  {
+   "id": "A17",
+   "op": "share",
+   "total": "I08",
+   "part": "I10",
+   "of": "level",
+   "expect": "most"
+  },
+  {
+   "id": "A18",
+   "op": "share",
+   "total": "I13",
+   "part": [
+    "I15",
+    "I16"
+   ],
+   "of": "change",
+   "expect": "all"
+  }
+ ],
+ "coverage": [
+  {
+   "question": "¿Qué cambió en el balance?",
+   "status": "answered",
+   "pages": [
+    1,
+    2,
+    3,
+    5
+   ]
+  },
+  {
+   "question": "¿Cómo se está financiando el crecimiento?",
+   "status": "partial",
+   "pages": [
+    4,
+    6
+   ],
+   "why": "se ve la mezcla de pasivos; su costo no, porque los archivos no traen gastos por intereses"
+  }
+ ]
+}

@@ -69,8 +69,11 @@ El canal lo decide la estructura, no las palabras ni el `kind`. El plan 0.1 se r
 documento hasta que alguien lo acepta; los rótulos que afirman algo llevan ◇ (el título y las preguntas no se marcan).
 
 `review.py` escribe `review.html`, autónoma y sin red: página, texto, canal, evidencia, operación, fuente, veredicto y
-estado, con aceptar, pedir corrección o excluir. El archivo exportado se aplica con `--approvals`; cada decisión queda
-ligada a la huella del texto y de su evidencia (en lo libre, también a la de todos los datos) y se invalida si cambian.
+estado, con aceptar, pedir corrección o excluir. El archivo exportado se aplica con `--approvals`. La aprobación tiene tres
+niveles (CER-RELEASE-CLOSURE-01, **[EXPERIMENTAL]**): texto (huella del texto, su evidencia completa, método, supuestos y
+límites; en lo libre, también todos los datos), página (huella de lo que se ve en un dibujo neutro) y versión (huella del
+documento completo). Lo que cambia se invalida y la aprobación integral caduca. Los supuestos de independencia solo los
+declara una persona en la misma hoja; sin ellos no hay intervalos ni valores p.
 Estados: borrador generado · validación técnica superada o no · pendiente de revisión editorial · correcciones requeridas ·
 aprobado por el propietario. `ready_for_review` no es aprobación; sin medición en navegador no hay aprobación; una
 afirmación refutada impide construir. **El archivo de decisiones no está firmado:** no prueba quién lo escribió.
@@ -175,8 +178,12 @@ revisión.
 - Los gráficos de barras vecinos en la misma unidad comparten escala si sus magnitudes lo permiten; si no, se avisa.
 - Cada cociente entrega lo que la aritmética no sabe (`caveats`); un denominador cero o negativo es `insufficient`.
 
+## Series y estadística (CER-FINAL-VALIDATION)
+
+Con tres períodos o más, `intake["periods"]` sigue siendo el par comparado y la serie completa queda en `series_periods`. Módulos: `stats_core.py` (cálculo determinista), `series.py` (cronología, análisis, proyección y relación), `claims_stats.py` (afirmaciones calculadas y catálogo de lo aplicable) y `charts_series.py` (líneas, proyección, escenarios, mini series; auditados por `chart_check.py`). Operaciones, requisitos y abstenciones: `skill/references/STATISTICS.md`. Pruebas: `tests/test_stats_core.py`, `tests/test_series.py`. El paquete de la Skill se genera con `packaging/build_package.py` desde `skill/`, `tools/` y `tests/`.
+
 ## Límites
 
-La ruta automática (sin `--plan`) no redacta causas, juicios ni comparadores. Solo dos períodos, A4 horizontal y español. Entre 1 y 16 páginas de contenido; hasta 10 entidades (menos si los
+La ruta automática (sin `--plan`) no redacta causas, juicios ni comparadores. Comparación principal entre dos períodos (con tres o más se conserva la serie, hasta 120, y se analiza aparte), A4 horizontal y español. Entre 1 y 16 páginas de contenido; hasta 10 entidades (menos si los
 nombres son largos: se informa que no cabe) y 6 columnas por tabla competitiva. La cabida se mide imprimiendo una copia temporal con el navegador local; sin navegador, el
 informe no se declara listo.

@@ -286,8 +286,13 @@ def build(plan: dict, facts: dict, intake: dict, table: dict, fig, specs=(), ind
                 if opposite and way:            # un contrapeso no desmiente una frase sobre el total, salvo que diga «todo»
                     (against if _GENERAL.search(flat) else other).append(
                         f"partes que van en sentido contrario a «{found['total']}»: {', '.join(opposite)}")
-        if any(r.split(".")[-1] in ("delta", "pct", "delta_abs", "pct_abs") for r in used) or \
-                any(facts[r].get("claim") and facts[r].get("derivations") for r in used):
+        statistical = [facts[r] for r in used if facts[r].get("stat")]
+        for item in statistical:
+            conditions += item["stat"]["limits"]
+        if any(item["operation"] in ("proyección", "escenario") for item in statistical) and klass in FACTUAL:
+            klass = "proyección condicionada"
+        if not statistical and (any(r.split(".")[-1] in ("delta", "pct", "delta_abs", "pct_abs") for r in used) or
+                                any(facts[r].get("claim") and facts[r].get("derivations") for r in used)):
             conditions.append("dos períodos: describe una variación, no una tendencia")
         if any(r.split(".")[-1] in ("rank", "rank_old", "leader", "highest") for r in used) or \
                 re.search(r"\b(lugar|posicion|puesto|encabeza|lidera)\b", flat):
@@ -315,7 +320,9 @@ def build(plan: dict, facts: dict, intake: dict, table: dict, fig, specs=(), ind
             "support": [{"fact": r, "text": facts[r]["text"], "kind": facts[r]["kind"]} for r in used],
             "locators": [located[d] for d in data if d in located][:12],
             "origins": len({located[d].split(",")[0] for d in data if d in located}),
-            "method": "cálculo del motor" if any(facts[r].get("derivations") for r in used) else "cifra declarada",
+            "method": "cálculo del motor" if statistical or any(facts[r].get("derivations") for r in used)
+                      else "cifra declarada",
+            **({"statistics": [dict(facts[r]["stat"], claim=r) for r in used if facts[r].get("stat")]} if statistical else {}),
             "against": list(dict.fromkeys(against)), "conditions": list(dict.fromkeys(conditions)),
             "missing": missing, "alternatives": other})
     counts = {}

@@ -13,11 +13,14 @@ from decimal import Decimal
 
 import number_policy
 import pageplan
+import txt_intake
 
 OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "gap", "rank", "extreme", "largest_change",
-              "share", "count", "ratio", "cause")
+              "share", "count", "ratio", "cause",
+              "series", "forecast", "scenario", "relation", "rate", "decompose", "distribution", "concentration", "outlier",
+              "between")
 _KEYS = {"id", "op", "indicator", "entity", "period", "subject", "reference", "metric", "expect", "end", "scope", "direction",
-         "part", "total", "of", "what", "per", "per_label"}
+         "part", "total", "of", "what", "per", "per_label", "horizon", "success", "volume", "price", "sample", "from", "to"}
 _ID = re.compile(r"A\d{1,3}")
 _THRESHOLDS = {"most": Decimal("0.5"), "nearly_all": Decimal("0.8"), "all": Decimal("0.99")}
 _CONNECTORS = re.compile(r"(?i)\b(y|e|mientras( que)?|en cambio|adem[aá]s|pero)\b|[\s,;:.\u2014-]+")
@@ -43,12 +46,14 @@ def _join(names: list) -> str:
 
 
 class _Context:
-    def __init__(self, intake, table, fig, indicators, entities):
+    def __init__(self, intake, table, fig, indicators, entities, declared=None, pairs=0):
         self.intake, self.table, self.fig = intake, table, fig
+        self.declared, self.pairs = declared or {}, pairs      # supuestos declarados por una persona; relaciones pedidas
         self.indicators, self.entities = indicators, entities                 # {I01: nombre}, {E0: nombre}
         self.focus = pageplan.focus_of(intake)
         self.old, self.new = (p[2] for p in intake["periods"])
         self.totals = {t["total"]: t for t in pageplan.verified_totals(intake, table, signed=True)}
+        self.series = txt_intake.series_points(intake)                        # {(entidad, indicador): puntos}
 
     def indicator(self, code):
         if code not in self.indicators:
@@ -361,11 +366,11 @@ def _share(c, spec, out):
     if not base:
         raise Insufficient(f"el {'cambio' if of == 'change' else 'valor'} de {total} es cero")
     ratio = value / base
-    if ratio < 0 or ratio > Decimal("1.0005"):
+    if ratio < 0 or ratio > 1:
         raise Insufficient("hay aportes de signo contrario: un porcentaje del total sería engañoso")
     against = [p for p in found["parts"] if p not in parts and of == "change"
                and signs[p] * c.table[p][focus]["delta"] * base < 0]
-    share = c.fig._keep(c.fig.amount((ratio * 100).quantize(Decimal("0.1")), "participación", "%"))
+    share = c.fig._keep(c.fig.amount(ratio * 100, "participación", "%"))
     reached = [k for k, limit in _THRESHOLDS.items() if ratio >= limit]
     joint = " conjunto" if len(parts) > 1 else ""
     listed = _join([c.name(p) for p in parts])
@@ -413,8 +418,8 @@ def _count(c, spec, out):
     compared = [r for n in (rows if what == "lead" else []) for r in c.table[n].values()]
     out.update(kind="computed", entity=entity, scope=list(rows), result=len(hits), operation=what, period=period,
                data=list(dict.fromkeys([r["ids"][s] for r, _p in rows.values() for s in ("old", "new")]
-                                       + [r["ids"][side] for r in compared]))[:80],
-               derivations=[t for r, _p in rows.values() for t in r["trace"]][:40])
+                                       + [r["ids"][side] for r in compared])),
+               derivations=[t for r, _p in rows.values() for t in r["trace"]])
     if what == "lead":
         verb = "tenía" if side == "old" else "tiene"
         named = f": {_join([c.name(n) for n in hits])}" if 0 < len(hits) <= 3 else ""
@@ -439,8 +444,8 @@ def _count_places(c, spec, out, what):
 
     hits = [n for n in rows if (place(n, "new") < place(n, "old") if what == "rank_up" else place(n, "new") > place(n, "old"))]
     out.update(kind="computed", entity=entity, scope=rows, result=len(hits), operation=what,
-               data=[r["ids"][s] for n in rows for r in c.table[n].values() for s in ("old", "new")][:40],
-               derivations=[t for n in rows for t in c.table[n][entity]["trace"]][:40])
+               data=[r["ids"][s] for n in rows for r in c.table[n].values() for s in ("old", "new")],
+               derivations=[t for n in rows for t in c.table[n][entity]["trace"]])
     verb = "sube" if what == "rank_up" else "baja"
     out["text"] = (f"{entity} {verb} de puesto en {len(hits)} de {len(rows)} indicadores comparados" if hits else
                    f"{entity} no {verb} de puesto en ninguno de los {len(rows)} indicadores comparados")
@@ -562,7 +567,8 @@ def _ratio(c, spec, out):
     old, new = values
     places = 1 if kind == "proporcion" else _places(old, new)
     step = Decimal(1).scaleb(-places)
-    shown = [number_policy.present_number(format(v.quantize(step), "f"), places) for v in (old, new)]
+    shown = [number_policy.present_number(format(v, "f"), places) for v in (old, new)]
+    fine, fine_step = (old, new), step              # lo que de verdad se escribe, con la escala de «cada mil»
     if kind == "proporcion":
         shown = [number_policy.join_unit(s, "%") for s in shown]
         label = f"{c.name(name)}{c.who(entity)} como proporción de {c.name(per)}"
@@ -574,8 +580,8 @@ def _ratio(c, spec, out):
             scale = {"miles": "cada mil", "millones": "cada millón de"}.get(per_low, "unidad de") \
                 if _MAGNITUDE.get(low, 1) == 1 else "unidad de"
             if scale != "unidad de":
-                shown = [number_policy.present_number(format((v * _MAGNITUDE[per_low]).quantize(Decimal("0.1")), "f"), 1)
-                         for v in values]
+                fine, fine_step = tuple(v * _MAGNITUDE[per_low] for v in values), Decimal("0.1")
+                shown = [number_policy.present_number(format(v, "f"), 1) for v in fine]
             stem = low[:-1] if low.endswith("s") else low
             if _MEASURE.fullmatch(low) and (len(stem) < 3 or stem not in c.name(name).casefold()):   # «de 4,29» ¿qué?
                 shown = [number_policy.join_unit(s, unit) for s in shown]
@@ -584,7 +590,7 @@ def _ratio(c, spec, out):
         label = f"{c.name(name)}{c.who(entity)} por {each}"
     for text in shown:
         c.fig._keep(text)
-    difference = new.quantize(step) - old.quantize(step)
+    difference = number_policy.quantized(new, step) - number_policy.quantized(old, step)
     direction = "up" if difference > 0 else "down" if difference < 0 else "same"
     if kind == "proporcion":
         moved = c.fig._keep(c.fig.delta(difference, name, "%"))
@@ -604,7 +610,39 @@ def _ratio(c, spec, out):
     if base["old"]["value"] == base["new"]["value"]:
         caveats.append("el denominador no cambió: la variación del cociente solo repite la del numerador")
     out["caveats"] = caveats
+    # Lo que se dividió, sin redondear: recalcular con las cifras ya redondeadas puede dar otro porcentaje.
+    exact = lambda v: f"{v:.6f}".replace(".", ",")
+    out["stat"] = {"method": "cociente de las cifras declaradas, sin redondear antes de calcular",
+                   "n": 2, "params": {"antes": exact(fine[0]), "ahora": exact(fine[1]),
+                                      **({"cambio %": exact((new - old) / old * 100)} if old else {})},
+                   "assumptions": [], "limits": [], "periods": [c.old, c.new],
+                   "observations": [f"{top[s]['value']} / {base[s]['value']}" for s in ("old", "new")]}
+    note = _ratio_note(c, name, per, label, top, base, fine, fine_step, moved if kind != "proporcion" else "")
+    if note:
+        out["stat"]["note"] = note
     _expect(direction, spec, ("up", "down", "same"), out)
+
+
+def _ratio_note(c, name, per, label, top, base, values, step, moved) -> str | None:
+    """Lo que la frase del cociente puede dar a entender mal: una parte de un total se lee en porcentaje y puntos
+    porcentuales, y una variación relativa calculada sin redondear no sale de las dos cifras redondeadas."""
+    sides = ("old", "new")
+    part = (top["new"]["unit"] == base["new"]["unit"] and unit_kind(top["new"]["unit"]) == "count"
+            and all(0 <= top[s]["value"] <= base[s]["value"] for s in sides))
+    if part:
+        shares = [top[s]["value"] / base[s]["value"] * 100 for s in sides]
+        shown = [c.fig._keep(c.fig.amount(v, "participación", "%")) for v in shares]
+        gap = c.fig._keep(number_policy.present_quantity(format(shares[1] - shares[0], "f"), "pp", 1, variation=True))
+        return (f"{c.name(name)} sobre {c.name(per)}: {shown[0]} en {c.old} y {shown[1]} en {c.new} ({gap}).")
+    old, new = values
+    rounded = [number_policy.quantized(v, step) for v in values]
+    tenth = Decimal("0.1")
+    if not moved or not old or not rounded[0] or number_policy.quantized((new - old) / old * 100, tenth) == \
+            number_policy.quantized((rounded[1] - rounded[0]) / rounded[0] * 100, tenth):
+        return None
+    fine = [c.fig._keep(number_policy.present_number(format(v, "f"), 3)) for v in values]
+    return (f"{label}, con tres decimales: {fine[0]} en {c.old} y {fine[1]} en {c.new}; la variación ({moved}) se calcula "
+            "antes de redondear.")
 
 
 def ratio_candidates(table: dict, indicators: dict, limit: int = 40) -> list:
@@ -648,14 +686,16 @@ def _agree(text: str) -> str:
     return _ONE.sub(one, text)
 
 
-def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: dict) -> list:
+def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: dict, declared: dict | None = None) -> list:
     """[{id, op, status, kind, text, reason, indicator, entity, period, unit, operation, comparators, polarity, result,
     scope, data, derivations}] en el orden pedido. SpecError si una afirmación está mal formada."""
     if specs is None:
         return []
     if not isinstance(specs, list) or len(specs) > 80:
         raise SpecError("`claims` debe ser una lista de como mucho 80 afirmaciones")
-    context = _Context(intake, table, fig, indicators, entities)
+    import claims_stats                                  # importa este módulo: se carga al usarlo
+    context = _Context(intake, table, fig, indicators, entities, declared,
+                       sum(1 for s in specs if isinstance(s, dict) and s.get("op") == "relation"))
     out, seen = [], set()
     for spec in specs:
         if not isinstance(spec, dict) or not _ID.fullmatch(str(spec.get("id", ""))) or spec["id"] in seen:
@@ -669,7 +709,7 @@ def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: 
                 "indicator": None, "entity": None, "period": context.new, "unit": None, "operation": spec["op"],
                 "comparators": [], "polarity": None, "result": None, "scope": [], "data": [], "derivations": []}
         try:
-            globals()["_" + spec["op"]](context, spec, item)
+            (claims_stats.OPERATIONS.get(spec["op"]) or globals()["_" + spec["op"]])(context, spec, item)
         except Insufficient as exc:
             item.update(status="insufficient", kind="insufficient", text="", reason=str(exc))
         except SpecError as exc:

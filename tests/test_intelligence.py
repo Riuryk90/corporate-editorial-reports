@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 sys.path.insert(0, HERE)
 
 import evidence_map  # noqa: E402
+import txt_intake  # noqa: E402
 import findings  # noqa: E402
 import style  # noqa: E402
 from test_planned import BRIEF, COMPETITIVE, DATA, build, checks, plan  # noqa: E402
@@ -252,15 +253,19 @@ class Adversarial(unittest.TestCase):
 
 
 class Series(unittest.TestCase):
-    """El motor compara dos períodos: una serie más larga no se resume ni se recorta en silencio."""
+    """Con tres períodos o más se compara un par declarado y la serie completa se conserva (CER-FINAL-VALIDATION)."""
     ROWS = [("Ventas", "MUSD", "mayor")]
 
-    def test_more_than_two_periods_are_rejected_and_named(self):
+    def test_more_than_two_periods_are_kept_as_a_series(self):
         data = files(self.ROWS, [(100, 90)], [(120, 95)])
         data.append(("c2027.txt", data[1][1].replace(b"2026", b"2027")))
         result = build(files=data, brief={**BRIEF, "organization": "Uno"}, facts_only=True)
-        self.assertNotEqual(result["status"], "facts_ready")
-        self.assertIn("PER-TOO-MANY", [f["code"] for f in result["findings"]])
+        self.assertEqual(result["status"], "facts_ready")
+        self.assertIn("PER-SERIES", [f["code"] for f in result["findings"]])
+        self.assertEqual(len(result["facts_sheet"]["periodos"]), 2)                        # la comparación sigue siendo un par
+        intake = txt_intake.parse(data)
+        self.assertEqual([p[2] for p in intake["series_periods"]][-1], "2027")
+        self.assertEqual(len(txt_intake.all_observations(intake)), len(intake["observations"]) + 2)    # una por entidad
 
 
 class ControlledEditing(unittest.TestCase):

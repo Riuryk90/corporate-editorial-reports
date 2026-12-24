@@ -1,0 +1,18 @@
+Período: 2025
+Fuente: Cuadro comparativo ficticio 2025
+Entidad foco: Banco Austral Horizonte
+Composición: Ingresos operativos = Margen de intereses + Comisiones netas + Otros ingresos operativos
+Indicador | Unidad | Banco Austral Horizonte | Banco Ficticio Litoral | Banco Ficticio Pradera | Banco Ficticio Meseta | Banco Ficticio Canal | Banco Ficticio Boreal | Mejor
+Margen de intereses | MUSD | 512,4 | 846,1 | 455,0 | 603,2 | 298,7 | 251,3 | mayor
+Comisiones netas | MUSD | 151,2 | 268,9 | 98,4 | 187,5 | 76,2 | 58,1 | mayor
+Otros ingresos operativos | MUSD | 48,8 | 74,0 | 31,5 | 55,9 | 20,3 | 17,4 | mayor
+Ingresos operativos | MUSD | 712,4 | 1.189,0 | 584,9 | 846,6 | 395,2 | 326,8 | mayor
+Índice de eficiencia | % | 48,9 | 44,6 | 54,2 | 47,5 | 56,8 | 58,8 | menor
+Tiempo de aprobación de un crédito de consumo | horas | 30 | 24 | 46 | 29 | 52 | 57 | menor
+ROE | % | 13,2 | 14,3 | 10,8 | 12,0 | 9,8 | 8,9 | mayor
+Morosidad de 90 días o más | % | 2,31 | 1,97 | 2,71 | 2,10 | 3,02 | 3,30 | menor
+Capital CET1 | % | 11,4 | 12,5 | 10,1 | 11,9 | 10,6 | 9,6 | mayor
+Colocaciones totales | MUSD | 14.210,5 | 24.903,0 | 9.720,6 | 16.410,9 | 7.610,2 | 7.012,8 | mayor
+Depósitos totales | MUSD | 12.020,3 | 19.460,7 | 8.411,0 | 13.980,0 | 5.890,4 | 5.602,0 | mayor
+Clientes activos | miles | 1.204 | 2.102 | 741 | 1.402 | 588 | 431 | mayor
+Clientes que usan canales digitales | % | 61,4 | 70,9 | 41,1 | 64,0 | 47,3 | 48,1 | mayor

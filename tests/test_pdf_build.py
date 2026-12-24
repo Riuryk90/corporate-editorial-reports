@@ -512,6 +512,12 @@ class EdgeProfileCleanup(unittest.TestCase):
         return run
 
     @staticmethod
+    def _source(work):
+        """El HTML que se imprime tiene que existir: un archivo ausente se rechaza antes de llamar a Edge (IA-14)."""
+        with open(os.path.join(work, "a.html"), "w", encoding="utf-8") as fh:
+            fh.write("<!DOCTYPE html><title>a</title>")
+
+    @staticmethod
     def _locked(path, ignore_errors=False, **kw):
         """Simula un directorio bloqueado por Edge: falla siempre; con `ignore_errors` no lanza (como el real)."""
         if not ignore_errors:
@@ -520,6 +526,7 @@ class EdgeProfileCleanup(unittest.TestCase):
     def test_el_perfil_se_elimina_en_el_caso_normal(self):
         profiles, work = [], tempfile.mkdtemp(prefix="audit01-t-")
         try:
+            self._source(work)
             with mock.patch.object(pb.subprocess, "run", self._fake_run(profiles)), mock.patch.object(pb.time, "sleep"):
                 pb.print_to_pdf("edge", os.path.join(work, "a.html"), os.path.join(work, "a.pdf"), timeout=5)
             self.assertEqual(len(profiles), 1)
@@ -530,6 +537,7 @@ class EdgeProfileCleanup(unittest.TestCase):
     def test_si_no_se_puede_borrar_se_avisa_por_stderr(self):
         profiles, work, err = [], tempfile.mkdtemp(prefix="audit01-t-"), io.StringIO()
         try:
+            self._source(work)
             with mock.patch.object(pb.subprocess, "run", self._fake_run(profiles)), mock.patch.object(pb.time, "sleep"), \
                     mock.patch.object(pb.shutil, "rmtree", side_effect=self._locked), redirect_stderr(err):
                 pb.print_to_pdf("edge", os.path.join(work, "a.html"), os.path.join(work, "a.pdf"), timeout=5)
