@@ -1,0 +1,390 @@
+{
+ "version": "0.2",
+ "title": "Personas y medio ambiente, 2025–2026",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "change",
+   "indicator": "I02"
+  },
+  {
+   "id": "A2",
+   "op": "change",
+   "indicator": "I04"
+  },
+  {
+   "id": "A3",
+   "op": "change",
+   "indicator": "I03"
+  },
+  {
+   "id": "A4",
+   "op": "change",
+   "indicator": "I05"
+  },
+  {
+   "id": "A5",
+   "op": "compare_change",
+   "subject": "I08",
+   "reference": "I07",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A6",
+   "op": "ratio",
+   "indicator": "I07",
+   "per": "I08"
+  },
+  {
+   "id": "A7",
+   "op": "ratio",
+   "indicator": "I06",
+   "per": "I08"
+  },
+  {
+   "id": "A8",
+   "op": "change",
+   "indicator": "I09"
+  },
+  {
+   "id": "A9",
+   "op": "change",
+   "indicator": "I01"
+  },
+  {
+   "id": "A10",
+   "op": "count",
+   "what": "improved"
+  },
+  {
+   "id": "A11",
+   "op": "count",
+   "what": "worsened"
+  },
+  {
+   "id": "A12",
+   "op": "change",
+   "indicator": "I07"
+  },
+  {
+   "id": "A13",
+   "op": "change",
+   "indicator": "I08"
+  },
+  {
+   "id": "A14",
+   "op": "change",
+   "indicator": "I06"
+  }
+ ],
+ "summary": {
+  "headline": "Mejoran la retención, la seguridad y la huella por tonelada producida",
+  "basis": [
+   "A1",
+   "A2",
+   "A6"
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A5}. {A11}.",
+    "evidence": []
+   },
+   {
+    "kind": "implication",
+    "text": "Se produce más con menos agua y emisiones; falta saber si se sostiene con otra combinación de productos.",
+    "evidence": [
+     "I08.pct",
+     "I07.pct"
+    ],
+    "basis": [
+     "A5"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "overview",
+   "topic": "Panorama",
+   "question": "¿Qué mejoró y qué no?",
+   "headline": "Los indicadores con un sentido declarado mejoraron",
+   "basis": [
+    "A10",
+    "A11"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "table",
+     "indicators": [
+      "I01",
+      "I02",
+      "I03",
+      "I04",
+      "I05",
+      "I06",
+      "I07",
+      "I08",
+      "I09"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A10}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Retención",
+   "question": "¿Se quedan más las personas?",
+   "headline": "La rotación anual baja respecto del año anterior",
+   "basis": [
+    "A1"
+   ],
+   "composition": "split",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Rotación anual"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Dotación promedio"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A9}.",
+     "evidence": []
+    }
+   ],
+   "figures": [
+    {
+     "fact": "I02.new",
+     "label": "rotación anual en {new}",
+     "context": [
+      "I02.delta"
+     ]
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Formación y seguridad",
+   "question": "¿Se trabaja con más formación y más seguridad?",
+   "headline": "Más horas de capacitación y menos accidentes",
+   "basis": [
+    "A3",
+    "A2"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I03"
+     ],
+     "title": "Capacitación por persona"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Accidentes con tiempo perdido"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A3}. {A2}.",
+     "evidence": []
+    },
+    {
+     "kind": "research",
+     "text": "Sin horas trabajadas no se puede calcular una tasa de accidentes comparable.",
+     "evidence": [
+      "I04.delta"
+     ],
+     "basis": [
+      "A2"
+     ]
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Jefaturas",
+   "question": "¿Avanza la presencia de mujeres en jefaturas?",
+   "headline": "Aumenta la presencia de mujeres en jefaturas",
+   "basis": [
+    "A4"
+   ],
+   "composition": "hero",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I05"
+     ],
+     "title": "Mujeres en jefaturas"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "research",
+     "text": "Para fijar una meta falta la composición por área y nivel y las vacantes previstas.",
+     "evidence": [
+      "I05.delta"
+     ],
+     "basis": [
+      "A4"
+     ]
+    }
+   ],
+   "figures": [
+    {
+     "fact": "I05.new",
+     "label": "de las jefaturas en {new}",
+     "context": [
+      "I05.delta"
+     ]
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Huella",
+   "question": "¿Estamos produciendo de manera más limpia?",
+   "headline": "Sí por tonelada: la producción sube y agua y emisiones bajan",
+   "basis": [
+    "A13",
+    "A12",
+    "A14"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I07"
+     ],
+     "title": "Emisiones directas"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I06"
+     ],
+     "title": "Consumo de agua"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A13}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A6}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A7}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "conclusions",
+   "topic": "Próximos pasos",
+   "question": "¿Qué conviene hacer ahora?",
+   "headline": "Consolidar lo logrado y medir lo que falta",
+   "basis": [
+    "A2",
+    "A12"
+   ],
+   "composition": "cards",
+   "exhibits": [],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A8}.",
+     "evidence": []
+    },
+    {
+     "kind": "recommendation",
+     "text": "Fijar metas anuales por tonelada producida para agua y emisiones.",
+     "evidence": [
+      "I07.delta",
+      "I06.delta"
+     ],
+     "basis": [
+      "A12",
+      "A14"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Registrar horas trabajadas para publicar una tasa de accidentes.",
+     "evidence": [
+      "I04.delta"
+     ],
+     "basis": [
+      "A2"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "No hay emisiones indirectas ni alcance declarado: la conclusión ambiental es parcial.",
+     "evidence": [
+      "I07.delta"
+     ],
+     "basis": [
+      "A12"
+     ]
+    }
+   ],
+   "figures": []
+  }
+ ],
+ "coverage": [
+  {
+   "question": "Qué mejoró y qué no",
+   "status": "answered",
+   "pages": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "why": null
+  },
+  {
+   "question": "Si producimos de manera más limpia",
+   "status": "partial",
+   "pages": [
+    5
+   ],
+   "why": "solo emisiones directas, sin alcance declarado"
+  }
+ ]
+}

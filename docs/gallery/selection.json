@@ -1,0 +1,15 @@
+{
+ "classic": {"style-classic": 8},
+ "editorial": {"style-editorial": 8},
+ "premium": {"cover-image": 1, "summary": 2, "contents": 3, "positions": 4, "composition": 5, "slope": 6, "style-premium": 8, "table": 10, "decisions": 13, "back-image": 14},
+ "cover-split": {"cover-split": 1},
+ "cover-type": {"cover-type": 1, "back-light": 14},
+ "series": {"series-overview": 4, "series-lines": 6, "series-forecast": 8, "series-scenarios": 9},
+ "statement": {"statement-mix": 4, "statement-table": 5},
+ "banking": {"identity-cover": 1, "changes": 6},
+ "tourism": {"identity-page": 4, "identity-back": 9},
+ "logistics": {"industry-logistics": 3},
+ "technology": {"industry-technology": 3},
+ "sustainability": {"industry-sustainability": 7},
+ "education": {"industry-education": 5}
+}

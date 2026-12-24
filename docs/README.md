@@ -4,3 +4,11 @@
 - `CORPORATE_IDENTITY.md` — identidad corporativa configurable (ID-01, **[EXPERIMENTAL]**): contrato del perfil, color y contraste, logotipo, tipografía y límites.
 - `EXPERIMENTS.md` — resumen de la línea base experimental 05B.1. Los artefactos están en `experiments/` **dentro de la raíz oficial**, se conservan localmente y **no se versionan** (excluidos de Git y de la distribución).
 - `publication-dossier/` — preparación de publicación; **excluir del paquete distribuible**. Material local, **no versionado** (excluido de Git).
+
+Documentación pública (bilingüe, CER-DOCUMENTATION-01):
+
+- `GALLERY.md` / `.es.md` — ejemplos generados con datos sintéticos (`gallery/`).
+- `PROMPT-LIBRARY.md` / `.es.md` — prompts listos para copiar; fuente en `prompts/build_library.py`.
+- `CAPABILITIES.md` / `.es.md` — capacidades documentadas frente a reales; fuente en `wizard/data/capabilities.js`.
+- `PUBLISHING.md` / `.es.md` — publicación futura; nada publicado.
+- `wizard/` — asistente de prompts en el navegador; `brand/` — icono y banners; `checks/` — controles de la documentación.

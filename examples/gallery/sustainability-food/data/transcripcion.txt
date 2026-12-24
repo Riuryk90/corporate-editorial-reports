@@ -1,0 +1,21 @@
+Fuente: Memoria interna ficticia
+Entidad foco: Alimentos Ficticios del Valle
+Entidad | Indicador | Unidad | Período | Valor | Archivo | Línea | Mejor
+Alimentos Ficticios del Valle | Dotación promedio | personas | 2025 | 1.240 | memoria.txt | 3 | 
+Alimentos Ficticios del Valle | Dotación promedio | personas | 2026 | 1.318 | memoria.txt | 3 | 
+Alimentos Ficticios del Valle | Rotación anual | % | 2025 | 18,4 | memoria.txt | 4 | menor
+Alimentos Ficticios del Valle | Rotación anual | % | 2026 | 14,1 | memoria.txt | 4 | menor
+Alimentos Ficticios del Valle | Capacitación por persona | horas | 2025 | 21 | memoria.txt | 5 | mayor
+Alimentos Ficticios del Valle | Capacitación por persona | horas | 2026 | 29 | memoria.txt | 5 | mayor
+Alimentos Ficticios del Valle | Accidentes con tiempo perdido | casos | 2025 | 37 | memoria.txt | 6 | menor
+Alimentos Ficticios del Valle | Accidentes con tiempo perdido | casos | 2026 | 26 | memoria.txt | 6 | menor
+Alimentos Ficticios del Valle | Mujeres en jefaturas | % | 2025 | 27,0 | memoria.txt | 7 | mayor
+Alimentos Ficticios del Valle | Mujeres en jefaturas | % | 2026 | 31,5 | memoria.txt | 7 | mayor
+Alimentos Ficticios del Valle | Consumo de agua | m3 | 2025 | 412.000 | memoria.txt | 8 | menor
+Alimentos Ficticios del Valle | Consumo de agua | m3 | 2026 | 398.000 | memoria.txt | 8 | menor
+Alimentos Ficticios del Valle | Emisiones directas | tCO2e | 2025 | 18.900 | memoria.txt | 9 | menor
+Alimentos Ficticios del Valle | Emisiones directas | tCO2e | 2026 | 18.200 | memoria.txt | 9 | menor
+Alimentos Ficticios del Valle | Producción | toneladas | 2025 | 96.000 | memoria.txt | 10 | mayor
+Alimentos Ficticios del Valle | Producción | toneladas | 2026 | 104.500 | memoria.txt | 10 | mayor
+Alimentos Ficticios del Valle | Residuos valorizados | % | 2025 | 44,0 | memoria.txt | 11 | mayor
+Alimentos Ficticios del Valle | Residuos valorizados | % | 2026 | 57,0 | memoria.txt | 11 | mayor

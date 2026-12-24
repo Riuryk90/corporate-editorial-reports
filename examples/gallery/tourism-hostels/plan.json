@@ -1,0 +1,454 @@
+{
+ "version": "0.2",
+ "title": "Temporada 2026: cómo nos fue",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "change",
+   "indicator": "I01"
+  },
+  {
+   "id": "A2",
+   "op": "rank",
+   "indicator": "I02"
+  },
+  {
+   "id": "A3",
+   "op": "change",
+   "indicator": "I04"
+  },
+  {
+   "id": "A4",
+   "op": "judgement",
+   "indicator": "I05",
+   "expect": "better"
+  },
+  {
+   "id": "A5",
+   "op": "change",
+   "indicator": "I03"
+  },
+  {
+   "id": "A6",
+   "op": "gap",
+   "indicator": "I05",
+   "reference": "E1"
+  },
+  {
+   "id": "A7",
+   "op": "change",
+   "indicator": "I05"
+  },
+  {
+   "id": "A8",
+   "op": "compare_change",
+   "subject": "I01",
+   "reference": "I04",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A9",
+   "op": "change",
+   "indicator": "I06"
+  },
+  {
+   "id": "A10",
+   "op": "rank",
+   "indicator": "I06"
+  },
+  {
+   "id": "A11",
+   "op": "change",
+   "indicator": "I07"
+  },
+  {
+   "id": "A12",
+   "op": "count",
+   "what": "improved"
+  },
+  {
+   "id": "A13",
+   "op": "compare_level",
+   "indicator": "I03",
+   "reference": "E1",
+   "expect": "less"
+  },
+  {
+   "id": "A14",
+   "op": "change",
+   "indicator": "I02"
+  },
+  {
+   "id": "A15",
+   "op": "rank",
+   "indicator": "I04"
+  }
+ ],
+ "summary": {
+  "headline": "Más noches, más ocupación y más reservas directas; la tarifa es la decisión pendiente",
+  "basis": [
+   "A1",
+   "A14",
+   "A7",
+   "A5"
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A3}. {A12}.",
+    "evidence": []
+   },
+   {
+    "kind": "reading",
+    "text": "El crecimiento vino por volumen: se vendió más a una tarifa media menor.",
+    "evidence": [
+     "I01.pct",
+     "I03.delta"
+    ],
+    "basis": [
+     "A1",
+     "A5"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "overview",
+   "topic": "Posición",
+   "question": "¿Cómo quedamos frente a los otros dos?",
+   "headline": "Segundos en demanda e ingresos, con la distancia acotándose en reclamos",
+   "basis": [
+    "A2",
+    "A10"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "positions",
+     "indicators": [
+      "I01",
+      "I02",
+      "I03",
+      "I04",
+      "I05",
+      "I06",
+      "I07"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A2}. {A10}.",
+     "evidence": []
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "side-right",
+    "why": "el panorama del lugar donde competimos",
+    "function": "identidad",
+    "subjects": [
+     "montana",
+     "lago"
+    ],
+    "concepts": [
+     "panorama"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "analysis",
+   "topic": "Demanda",
+   "question": "¿Vendimos más?",
+   "headline": "Se vendieron más noches y subió la ocupación",
+   "basis": [
+    "A1",
+    "A14"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Noches vendidas"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Ocupación"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A14}.",
+     "evidence": []
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "wide",
+    "why": "quienes llegan caminando son la demanda que se busca",
+    "function": "humana",
+    "subjects": [
+     "excursionistas",
+     "sendero"
+    ],
+    "concepts": [
+     "camino"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "analysis",
+   "topic": "Ingresos y tarifa",
+   "question": "¿Qué dejó la temporada en ingresos?",
+   "headline": "Las noches crecen más que los ingresos",
+   "basis": [
+    "A8"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Ingresos por alojamiento"
+    },
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I03"
+     ],
+     "title": "Tarifa media por noche"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A8}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A5}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A13}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Canal directo",
+   "question": "¿Están funcionando las reservas directas?",
+   "headline": "Las reservas directas ganan peso, sin alcanzar a quien encabeza",
+   "basis": [
+    "A7",
+    "A6"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I05"
+     ],
+     "title": "Reservas directas"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A4}. {A6}.",
+     "evidence": []
+    },
+    {
+     "kind": "implication",
+     "text": "El canal propio gana peso; aún hay espacio frente a quien encabeza.",
+     "evidence": [
+      "I05.delta",
+      "I05.gap"
+     ],
+     "basis": [
+      "A7",
+      "A6"
+     ]
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "side-right",
+    "why": "el canal propio es una ruta directa hacia el huésped",
+    "function": "estrategica",
+    "subjects": [
+     "camino"
+    ],
+    "concepts": [
+     "camino",
+     "vision"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "analysis",
+   "topic": "Huéspedes",
+   "question": "¿Cambió la experiencia del huésped?",
+   "headline": "Menos reclamos y una nota más alta",
+   "basis": [
+    "A9",
+    "A11"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "slope",
+     "indicators": [
+      "I06"
+     ],
+     "title": "Reclamos (menos es mejor)"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I07"
+     ],
+     "title": "Nota media"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A9}. {A11}.",
+     "evidence": []
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "wide",
+    "why": "salir a recorrer es la experiencia que el huésped califica",
+    "function": "humana",
+    "subjects": [
+     "excursionistas"
+    ],
+    "concepts": [
+     "colaboracion"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "conclusions",
+   "topic": "Tarifa",
+   "question": "¿Conviene subir la tarifa?",
+   "headline": "Con estos datos conviene probar, no subir a ciegas",
+   "basis": [
+    "A5",
+    "A14"
+   ],
+   "composition": "cards",
+   "exhibits": [],
+   "statements": [
+    {
+     "kind": "recommendation",
+     "text": "Probar un alza acotada en fechas de alta ocupación y medir reservas y reclamos.",
+     "evidence": [
+      "I02.new",
+      "I03.delta"
+     ],
+     "basis": [
+      "A14",
+      "A5"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Falta la ocupación por fecha y el costo por noche para saber cuánto margen deja cada alternativa.",
+     "evidence": [
+      "I04.delta"
+     ],
+     "basis": [
+      "A3"
+     ]
+    },
+    {
+     "kind": "hypothesis",
+     "text": "La tarifa menor podría haber ayudado a llenar; los datos anuales no permiten comprobarlo.",
+     "evidence": [
+      "I03.delta",
+      "I01.delta"
+     ],
+     "basis": [
+      "A5",
+      "A1"
+     ]
+    }
+   ],
+   "figures": []
+  }
+ ],
+ "coverage": [
+  {
+   "question": "Si las reservas directas están funcionando",
+   "status": "answered",
+   "pages": [
+    4
+   ],
+   "why": null
+  },
+  {
+   "question": "Si conviene subir la tarifa",
+   "status": "partial",
+   "pages": [
+    6
+   ],
+   "why": "no hay ocupación por fecha, costos ni respuesta de la demanda al precio"
+  }
+ ],
+ "cover": {
+  "kicker": "Informe para socios"
+ },
+ "back": {},
+ "art_direction": {
+  "sector": "turismo",
+  "audience": "socios",
+  "objective": "rendir cuentas y decidir",
+  "subjects": [
+   "montana",
+   "lago",
+   "sendero",
+   "excursionistas",
+   "volcan"
+  ],
+  "output": "pantalla",
+  "cover": {
+   "function": "identidad",
+   "concepts": [
+    "panorama",
+    "vision"
+   ]
+  },
+  "back": {
+   "function": "identidad",
+   "concepts": [
+    "cierre",
+    "horizonte"
+   ]
+  }
+ }
+}

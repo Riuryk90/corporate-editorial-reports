@@ -1,0 +1,14 @@
+{
+ "identity_version": "0.1",
+ "organization": {
+  "name": "Banco Ficticio Araucaria"
+ },
+ "colors": {
+  "primary": "#14323f",
+  "secondary": "#4d7a78",
+  "accent": "#a8622d"
+ },
+ "brand": {
+  "treatment": "restrained"
+ }
+}

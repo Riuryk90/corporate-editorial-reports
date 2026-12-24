@@ -1,0 +1,623 @@
+{
+ "version": "0.2",
+ "title": "Posición competitiva 2025–2026",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "change",
+   "indicator": "I04"
+  },
+  {
+   "id": "A2",
+   "op": "rank",
+   "indicator": "I04"
+  },
+  {
+   "id": "A3",
+   "op": "share",
+   "total": "I04",
+   "part": "I01",
+   "of": "change",
+   "expect": "most"
+  },
+  {
+   "id": "A4",
+   "op": "change",
+   "indicator": "I02"
+  },
+  {
+   "id": "A5",
+   "op": "rank",
+   "indicator": "I10"
+  },
+  {
+   "id": "A6",
+   "op": "change",
+   "indicator": "I10"
+  },
+  {
+   "id": "A7",
+   "op": "judgement",
+   "indicator": "I09",
+   "expect": "worse"
+  },
+  {
+   "id": "A8",
+   "op": "judgement",
+   "indicator": "I08",
+   "expect": "better"
+  },
+  {
+   "id": "A9",
+   "op": "compare_change",
+   "subject": "I04",
+   "reference": "I05",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A10",
+   "op": "change",
+   "indicator": "I06"
+  },
+  {
+   "id": "A11",
+   "op": "change",
+   "indicator": "I07"
+  },
+  {
+   "id": "A12",
+   "op": "compare_change",
+   "subject": "I06",
+   "reference": "I07",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A13",
+   "op": "rank",
+   "indicator": "I09"
+  },
+  {
+   "id": "A14",
+   "op": "change",
+   "indicator": "I11"
+  },
+  {
+   "id": "A15",
+   "op": "count",
+   "what": "improved"
+  },
+  {
+   "id": "A16",
+   "op": "count",
+   "what": "worsened"
+  },
+  {
+   "id": "A17",
+   "op": "gap",
+   "indicator": "I10",
+   "reference": "E1"
+  },
+  {
+   "id": "A18",
+   "op": "gap",
+   "indicator": "I08",
+   "reference": "E1"
+  },
+  {
+   "id": "A19",
+   "op": "ratio",
+   "indicator": "I06",
+   "per": "I07"
+  },
+  {
+   "id": "A20",
+   "op": "change",
+   "indicator": "I09"
+  }
+ ],
+ "summary": {
+  "headline": "Ganamos terreno en ingresos y rentabilidad; la morosidad y las comisiones son los focos a atender",
+  "layout": "own_page",
+  "basis": [
+   "A1",
+   "A6",
+   "A4",
+   "A7"
+  ],
+  "figures": [
+   {
+    "fact": "I04.new",
+    "label": "ingresos operativos"
+   },
+   {
+    "fact": "I10.new",
+    "label": "ROE"
+   },
+   {
+    "fact": "I08.new",
+    "label": "índice de eficiencia"
+   },
+   {
+    "fact": "I09.new",
+    "label": "morosidad"
+   }
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A9}. {A8}.",
+    "evidence": []
+   },
+   {
+    "kind": "weakness",
+    "text": "Las comisiones netas retroceden mientras el resto de las líneas de ingreso avanza.",
+    "evidence": [
+     "I02.delta"
+    ],
+    "basis": [
+     "A4"
+    ]
+   },
+   {
+    "kind": "recommendation",
+    "text": "Priorizar tres frentes: calidad de cartera, comisiones y captación de depósitos.",
+    "evidence": [
+     "I09.delta",
+     "I02.delta",
+     "I07.pct"
+    ],
+    "basis": [
+     "A7",
+     "A4",
+     "A12"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "overview",
+   "topic": "Posición competitiva",
+   "question": "¿Dónde está el banco frente a las entidades comparadas?",
+   "headline": "El banco está entre los primeros en ingresos operativos",
+   "basis": [
+    "A2"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "positions",
+     "indicators": [
+      "I04",
+      "I10",
+      "I08",
+      "I09",
+      "I06",
+      "I07",
+      "I11"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "reading",
+     "text": "La posición en rentabilidad y escala es sólida; en depósitos y clientes hay más distancia que recorrer.",
+     "evidence": [
+      "I10.rank",
+      "I07.rank"
+     ],
+     "basis": [
+      "A5"
+     ]
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "side-right",
+    "why": "el mapa de posiciones es una mirada de conjunto sobre el mercado",
+    "function": "estrategica",
+    "subjects": [],
+    "concepts": [
+     "vision",
+     "panorama"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "analysis",
+   "topic": "Ingresos",
+   "question": "¿De dónde sale el crecimiento de los ingresos?",
+   "headline": "El margen de intereses aporta casi todo el alza de los ingresos",
+   "basis": [
+    "A3"
+   ],
+   "composition": "split",
+   "exhibits": [
+    {
+     "chart": "bridge",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Aporte de cada línea de ingreso"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A1}. {A4}.",
+     "evidence": []
+    },
+    {
+     "kind": "implication",
+     "text": "El alza descansa en el margen: conviene revisar qué pasaría si las tasas lo comprimen.",
+     "evidence": [
+      "I01.share_new"
+     ],
+     "basis": [
+      "A3"
+     ]
+    }
+   ],
+   "figures": [
+    {
+     "fact": "I04.new",
+     "label": "ingresos operativos en {new}",
+     "context": [
+      "I04.pct"
+     ]
+    }
+   ]
+  },
+  {
+   "role": "analysis",
+   "topic": "Movimiento del año",
+   "question": "¿Qué avanzó y qué retrocedió en el año?",
+   "headline": "El retroceso se concentra en comisiones y morosidad",
+   "basis": [
+    "A15",
+    "A16",
+    "A4",
+    "A7"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "changes",
+     "indicators": [
+      "I01",
+      "I02",
+      "I03",
+      "I04",
+      "I05",
+      "I06",
+      "I07",
+      "I11"
+     ],
+     "title": "Variación de cada línea"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A14}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Rentabilidad",
+   "question": "¿Qué rentabilidad dejó el período?",
+   "headline": "La rentabilidad avanza, todavía a distancia de quien encabeza",
+   "basis": [
+    "A6",
+    "A17"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I10"
+     ],
+     "title": "ROE de cada entidad, inicial y final"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A6}. {A17}.",
+     "evidence": []
+    },
+    {
+     "kind": "reading",
+     "text": "La distancia con la entidad que encabeza sigue siendo apreciable pese al avance.",
+     "evidence": [
+      "I10.gap"
+     ],
+     "basis": [
+      "A17"
+     ]
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "side-right",
+    "why": "el avance con distancia pendiente se lee como un camino por recorrer",
+    "function": "estrategica",
+    "subjects": [],
+    "concepts": [
+     "camino",
+     "horizonte"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "analysis",
+   "topic": "Eficiencia",
+   "question": "¿Cuánto cuesta generar el ingreso?",
+   "headline": "Los ingresos crecen más que los gastos y el índice mejora",
+   "basis": [
+    "A9",
+    "A8"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I08"
+     ],
+     "title": "Índice de eficiencia (menor es mejor)"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I05"
+     ],
+     "title": "Gastos de apoyo"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A18}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Balance",
+   "question": "¿Cómo crecen la cartera y el financiamiento?",
+   "headline": "La cartera avanza más rápido que los depósitos",
+   "basis": [
+    "A12"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I06"
+     ],
+     "title": "Colocaciones totales"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I07"
+     ],
+     "title": "Depósitos totales"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A12}. {A19}.",
+     "evidence": []
+    },
+    {
+     "kind": "implication",
+     "text": "Si la brecha persiste, habrá que definir con qué se financia el crecimiento.",
+     "evidence": [
+      "I06.pct",
+      "I07.pct"
+     ],
+     "basis": [
+      "A12"
+     ]
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "wide",
+    "why": "colocaciones y depósitos son una relación de equilibrio",
+    "function": "estrategica",
+    "subjects": [],
+    "concepts": [
+     "equilibrio",
+     "precision"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "analysis",
+   "topic": "Riesgo y clientes",
+   "question": "¿Se está pagando el crecimiento con más riesgo?",
+   "headline": "La morosidad sube: es el retroceso que conviene vigilar",
+   "basis": [
+    "A7",
+    "A20"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "slope",
+     "indicators": [
+      "I09"
+     ],
+     "title": "Morosidad por entidad (menor es mejor)"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I11"
+     ],
+     "title": "Clientes activos"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A20}. {A13}.",
+     "evidence": []
+    },
+    {
+     "kind": "hypothesis",
+     "text": "El avance de la cartera podría estar incorporando clientes de mayor riesgo; habría que revisar la mora por antigüedad de la operación.",
+     "evidence": [
+      "I09.delta",
+      "I06.pct"
+     ],
+     "basis": [
+      "A7",
+      "A10"
+     ]
+    }
+   ],
+   "figures": [],
+   "photo": {
+    "placement": "side-right",
+    "why": "la conclusión habla de riesgo y de la precisión para contenerlo",
+    "function": "estrategica",
+    "subjects": [],
+    "concepts": [
+     "riesgo",
+     "precision"
+    ],
+    "optional": true
+   }
+  },
+  {
+   "role": "conclusions",
+   "topic": "Prioridades",
+   "question": "¿Qué conviene priorizar?",
+   "headline": "Tres prioridades antes de seguir creciendo",
+   "basis": [
+    "A7",
+    "A4",
+    "A12"
+   ],
+   "composition": "cards",
+   "exhibits": [],
+   "statements": [
+    {
+     "kind": "recommendation",
+     "text": "Calidad de cartera: seguir la mora por segmento y antigüedad antes de acelerar las colocaciones.",
+     "evidence": [
+      "I09.delta"
+     ],
+     "basis": [
+      "A7"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Comisiones: identificar qué productos explican el retroceso y con qué clientes recuperarlo.",
+     "evidence": [
+      "I02.delta"
+     ],
+     "basis": [
+      "A4"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Depósitos: fijar una meta de captación coherente con el ritmo de la cartera.",
+     "evidence": [
+      "I07.pct"
+     ],
+     "basis": [
+      "A12"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Falta el detalle de provisiones y del costo de los depósitos para medir el efecto en el resultado.",
+     "evidence": [
+      "I09.delta"
+     ],
+     "basis": [
+      "A7"
+     ]
+    }
+   ],
+   "figures": []
+  }
+ ],
+ "coverage": [
+  {
+   "question": "Dónde ganamos terreno",
+   "status": "answered",
+   "pages": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "why": null
+  },
+  {
+   "question": "Dónde lo perdemos",
+   "status": "answered",
+   "pages": [
+    3,
+    7
+   ],
+   "why": null
+  },
+  {
+   "question": "Qué deberíamos priorizar",
+   "status": "partial",
+   "pages": [
+    8
+   ],
+   "why": "no hay provisiones, costo de fondos ni metas declaradas"
+  }
+ ],
+ "cover": {
+  "kicker": "Comité de dirección"
+ },
+ "art_direction": {
+  "sector": "banca",
+  "audience": "comité de dirección",
+  "objective": "priorizar",
+  "subjects": [
+   "ciudad",
+   "arquitectura"
+  ],
+  "output": "pantalla",
+  "cover": {
+   "function": "identidad",
+   "concepts": [
+    "vision",
+    "camino"
+   ]
+  },
+  "back": {
+   "function": "estrategica",
+   "concepts": [
+    "horizonte",
+    "cierre"
+   ]
+  }
+ }
+}

@@ -1,0 +1,144 @@
+{
+ "fuente": "Sistema de despacho ficticio",
+ "entidad_foco": "Transportes Ficticios Ruta Austral",
+ "records": [
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Envíos entregados",
+   "unidad": "envíos",
+   "periodo": "T2 2025",
+   "valor": 48210,
+   "mejor": "mayor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Envíos entregados",
+   "unidad": "envíos",
+   "periodo": "T2 2026",
+   "valor": 55930,
+   "mejor": "mayor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Toneladas transportadas",
+   "unidad": "t",
+   "periodo": "T2 2025",
+   "valor": 12840,
+   "mejor": "mayor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Toneladas transportadas",
+   "unidad": "t",
+   "periodo": "T2 2026",
+   "valor": 13910,
+   "mejor": "mayor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Entregas a tiempo",
+   "unidad": "%",
+   "periodo": "T2 2025",
+   "valor": 91.2,
+   "mejor": "mayor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Entregas a tiempo",
+   "unidad": "%",
+   "periodo": "T2 2026",
+   "valor": 88.6,
+   "mejor": "mayor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Costo operativo",
+   "unidad": "MUSD",
+   "periodo": "T2 2025",
+   "valor": 6.42,
+   "mejor": "menor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Costo operativo",
+   "unidad": "MUSD",
+   "periodo": "T2 2026",
+   "valor": 7.38,
+   "mejor": "menor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Kilómetros recorridos",
+   "unidad": "km",
+   "periodo": "T2 2025",
+   "valor": 2140000
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Kilómetros recorridos",
+   "unidad": "km",
+   "periodo": "T2 2026",
+   "valor": 2455000
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Combustible consumido",
+   "unidad": "litros",
+   "periodo": "T2 2025",
+   "valor": 748000,
+   "mejor": "menor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Combustible consumido",
+   "unidad": "litros",
+   "periodo": "T2 2026",
+   "valor": 871000,
+   "mejor": "menor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Camiones en flota",
+   "unidad": "camiones",
+   "periodo": "T2 2025",
+   "valor": 118
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Camiones en flota",
+   "unidad": "camiones",
+   "periodo": "T2 2026",
+   "valor": 131
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Conductores",
+   "unidad": "personas",
+   "periodo": "T2 2025",
+   "valor": 156
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Conductores",
+   "unidad": "personas",
+   "periodo": "T2 2026",
+   "valor": 160
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Incidentes viales",
+   "unidad": "casos",
+   "periodo": "T2 2025",
+   "valor": 14,
+   "mejor": "menor"
+  },
+  {
+   "entidad": "Transportes Ficticios Ruta Austral",
+   "indicador": "Incidentes viales",
+   "unidad": "casos",
+   "periodo": "T2 2026",
+   "valor": 11,
+   "mejor": "menor"
+  }
+ ]
+}

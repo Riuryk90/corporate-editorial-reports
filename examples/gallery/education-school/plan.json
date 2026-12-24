@@ -1,0 +1,370 @@
+{
+ "version": "0.2",
+ "title": "Retiros y prioridades del año",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "change",
+   "indicator": "I04"
+  },
+  {
+   "id": "A2",
+   "op": "compare_change",
+   "subject": "I04",
+   "reference": "I01",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A3",
+   "op": "change",
+   "indicator": "I01"
+  },
+  {
+   "id": "A4",
+   "op": "change",
+   "indicator": "I02",
+   "expect": "down"
+  },
+  {
+   "id": "A5",
+   "op": "change",
+   "indicator": "I06",
+   "expect": "down"
+  },
+  {
+   "id": "A6",
+   "op": "change",
+   "indicator": "I03",
+   "expect": "down"
+  },
+  {
+   "id": "A7",
+   "op": "change",
+   "indicator": "I04",
+   "entity": "E1",
+   "expect": "down"
+  },
+  {
+   "id": "A8",
+   "op": "change",
+   "indicator": "I07"
+  },
+  {
+   "id": "A9",
+   "op": "gap",
+   "indicator": "I04",
+   "reference": "E1"
+  },
+  {
+   "id": "A10",
+   "op": "gap",
+   "indicator": "I02",
+   "reference": "E1"
+  },
+  {
+   "id": "A11",
+   "op": "gap",
+   "indicator": "I03",
+   "reference": "E1"
+  },
+  {
+   "id": "A12",
+   "op": "judgement",
+   "indicator": "I04",
+   "expect": "worse"
+  }
+ ],
+ "summary": {
+  "headline": "Los retiros crecieron mucho más que la matrícula; asistencia, aprobación y tutoría retrocedieron",
+  "layout": "own_page",
+  "basis": [
+   "A2",
+   "A4",
+   "A6",
+   "A5"
+  ],
+  "figures": [
+   {
+    "fact": "I04.new",
+    "label": "retiros"
+   },
+   {
+    "fact": "I01.new",
+    "label": "estudiantes matriculados"
+   },
+   {
+    "fact": "I02.new",
+    "label": "asistencia media"
+   },
+   {
+    "fact": "I03.new",
+    "label": "aprobación"
+   }
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A1}. {A3}.",
+    "evidence": []
+   },
+   {
+    "kind": "research",
+    "text": "Los datos no dicen por qué se fue cada estudiante: ese registro es el primer paso.",
+    "evidence": [
+     "I04.delta"
+    ],
+    "basis": [
+     "A1"
+    ]
+   },
+   {
+    "kind": "recommendation",
+    "text": "Concentrar el año en los retiros y seguir asistencia y tutoría mes a mes.",
+    "evidence": [
+     "I04.delta",
+     "I02.delta",
+     "I06.delta"
+    ],
+    "basis": [
+     "A1",
+     "A4",
+     "A5"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "analysis",
+   "topic": "Retiros",
+   "question": "¿Cuánto subieron los retiros?",
+   "headline": "Los retiros crecieron mucho más que la matrícula",
+   "basis": [
+    "A2"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Retiros en el año"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Estudiantes matriculados"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A2}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Comparación",
+   "question": "¿Ocurrió lo mismo en el colegio vecino?",
+   "headline": "Santa Luz, el colegio vecino, no repitió el alza de retiros",
+   "basis": [
+    "A7"
+   ],
+   "composition": "auto",
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Retiros por colegio"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A9}.",
+     "evidence": []
+    },
+    {
+     "kind": "reading",
+     "text": "Los dos colegios tienen tamaños distintos: la comparación directa de casos no es una tasa.",
+     "evidence": [
+      "I01.gap"
+     ],
+     "basis": [
+      "A9"
+     ]
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Aprendizaje",
+   "question": "¿Qué más cambió en la vida escolar?",
+   "headline": "Asistencia, aprobación y tutoría bajaron el mismo año",
+   "basis": [
+    "A4",
+    "A6",
+    "A5"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Asistencia media"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I03"
+     ],
+     "title": "Aprobación"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I06"
+     ],
+     "title": "Horas de tutoría"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A4}. {A5}.",
+     "evidence": []
+    },
+    {
+     "kind": "research",
+     "text": "Que bajen a la vez no prueba que causen los retiros: hay que cruzarlos por estudiante.",
+     "evidence": [
+      "I02.delta"
+     ],
+     "basis": [
+      "A4"
+     ]
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Distancias",
+   "question": "¿Qué distancia hay en asistencia y aprobación?",
+   "headline": "El colegio vecino registra más asistencia y más aprobación",
+   "basis": [
+    "A10",
+    "A11"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Asistencia media"
+    },
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I03"
+     ],
+     "title": "Aprobación"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A10}. {A11}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "conclusions",
+   "topic": "Próximos pasos",
+   "question": "¿En qué conviene concentrarse?",
+   "headline": "Entender cada retiro antes de decidir dónde gastar",
+   "basis": [
+    "A1",
+    "A8"
+   ],
+   "composition": "cards",
+   "exhibits": [],
+   "statements": [
+    {
+     "kind": "recommendation",
+     "text": "Registrar el motivo declarado de cada retiro y revisarlo en la junta cada trimestre.",
+     "evidence": [
+      "I04.delta"
+     ],
+     "basis": [
+      "A1"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "Cruzar asistencia, tutoría y retiro por estudiante para ver cuáles coinciden.",
+     "evidence": [
+      "I02.delta",
+      "I06.delta"
+     ],
+     "basis": [
+      "A4",
+      "A5"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "El gasto operativo subió y no se sabe en qué partidas: pedir el detalle.",
+     "evidence": [
+      "I07.delta"
+     ],
+     "basis": [
+      "A8"
+     ]
+    },
+    {
+     "kind": "fact",
+     "text": "{A8}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  }
+ ],
+ "coverage": [
+  {
+   "question": "Por qué subieron los retiros",
+   "status": "partial",
+   "pages": [
+    1,
+    2,
+    3
+   ],
+   "why": "los datos muestran qué cambió, no los motivos de cada familia"
+  },
+  {
+   "question": "En qué debemos concentrarnos",
+   "status": "answered",
+   "pages": [
+    5
+   ],
+   "why": null
+  }
+ ]
+}

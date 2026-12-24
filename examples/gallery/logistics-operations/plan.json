@@ -1,0 +1,425 @@
+{
+ "version": "0.2",
+ "title": "La operación en {new}",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "change",
+   "indicator": "I04"
+  },
+  {
+   "id": "A2",
+   "op": "change",
+   "indicator": "I01"
+  },
+  {
+   "id": "A3",
+   "op": "change",
+   "indicator": "I03"
+  },
+  {
+   "id": "A4",
+   "op": "compare_change",
+   "subject": "I06",
+   "reference": "I05",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A5",
+   "op": "compare_change",
+   "subject": "I04",
+   "reference": "I02",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A6",
+   "op": "compare_change",
+   "subject": "I07",
+   "reference": "I02",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A7",
+   "op": "ratio",
+   "indicator": "I02",
+   "per": "I07",
+   "per_label": "camión en flota"
+  },
+  {
+   "id": "A8",
+   "op": "ratio",
+   "indicator": "I04",
+   "per": "I05"
+  },
+  {
+   "id": "A9",
+   "op": "ratio",
+   "indicator": "I04",
+   "per": "I01"
+  },
+  {
+   "id": "A10",
+   "op": "change",
+   "indicator": "I09"
+  },
+  {
+   "id": "A11",
+   "op": "judgement",
+   "indicator": "I03",
+   "expect": "worse"
+  },
+  {
+   "id": "A12",
+   "op": "change",
+   "indicator": "I07"
+  },
+  {
+   "id": "A13",
+   "op": "change",
+   "indicator": "I02"
+  },
+  {
+   "id": "A14",
+   "op": "ratio",
+   "indicator": "I06",
+   "per": "I05"
+  },
+  {
+   "id": "A15",
+   "op": "ratio",
+   "indicator": "I05",
+   "per": "I07",
+   "per_label": "camión en flota"
+  },
+  {
+   "id": "A16",
+   "op": "ratio",
+   "indicator": "I04",
+   "per": "I02"
+  }
+ ],
+ "summary": {
+  "headline": "Se entregó más, pero con menor puntualidad y un costo que crece más que las toneladas",
+  "layout": "own_page",
+  "basis": [
+   "A2",
+   "A3",
+   "A5"
+  ],
+  "figures": [
+   {
+    "fact": "I01.new",
+    "label": "envíos entregados"
+   },
+   {
+    "fact": "I03.new",
+    "label": "entregas a tiempo"
+   },
+   {
+    "fact": "I04.new",
+    "label": "costo operativo"
+   },
+   {
+    "fact": "I09.new",
+    "label": "incidentes viales"
+   }
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A5}. {A11}.",
+    "evidence": []
+   },
+   {
+    "kind": "implication",
+    "text": "Antes de sumar más camiones conviene recuperar la puntualidad.",
+    "evidence": [
+     "I03.delta",
+     "I07.delta"
+    ],
+    "basis": [
+     "A3",
+     "A12"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "analysis",
+   "topic": "Costo",
+   "question": "¿Por qué subió el costo?",
+   "headline": "El costo sube con los kilómetros y, más aún, con el combustible",
+   "basis": [
+    "A4",
+    "A1"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Costo operativo"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I05"
+     ],
+     "title": "Kilómetros recorridos"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I06"
+     ],
+     "title": "Combustible consumido"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A4}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A8}.",
+     "evidence": []
+    },
+    {
+     "kind": "hypothesis",
+     "text": "La diferencia entre combustible y kilómetros podría venir de rutas, carga o conducción; habría que medirlo por camión.",
+     "evidence": [
+      "I06.pct",
+      "I05.pct"
+     ],
+     "basis": [
+      "A4"
+     ]
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Puntualidad",
+   "question": "¿Cómo va la puntualidad?",
+   "headline": "La puntualidad retrocede en un año con más envíos",
+   "basis": [
+    "A3",
+    "A2"
+   ],
+   "composition": "split",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I03"
+     ],
+     "title": "Entregas a tiempo"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Envíos entregados"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A2}.",
+     "evidence": []
+    },
+    {
+     "kind": "weakness",
+     "text": "El mayor volumen se atendió con una puntualidad inferior.",
+     "evidence": [
+      "I03.delta",
+      "I01.pct"
+     ],
+     "basis": [
+      "A3",
+      "A2"
+     ]
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Flota",
+   "question": "¿Está rindiendo la flota nueva?",
+   "headline": "La flota crece más que la carga transportada",
+   "basis": [
+    "A6"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "columns",
+     "indicators": [
+      "I07"
+     ],
+     "title": "Camiones en flota"
+    },
+    {
+     "chart": "columns",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Toneladas transportadas"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A6}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A7}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A15}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Costo unitario",
+   "question": "¿Qué cuesta cada entrega?",
+   "headline": "El costo por envío casi no se mueve; el de cada tonelada sí",
+   "basis": [
+    "A9",
+    "A16"
+   ],
+   "composition": "split",
+   "exhibits": [
+    {
+     "chart": "table",
+     "indicators": [
+      "I01",
+      "I02",
+      "I04",
+      "I05",
+      "I06",
+      "I07",
+      "I08",
+      "I09"
+     ]
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A9}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A16}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A14}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "conclusions",
+   "topic": "Decisiones",
+   "question": "¿Qué debería decidir la gerencia?",
+   "headline": "Recuperar puntualidad antes de ampliar la flota",
+   "basis": [
+    "A3",
+    "A6"
+   ],
+   "composition": "cards",
+   "exhibits": [],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A10}.",
+     "evidence": []
+    },
+    {
+     "kind": "recommendation",
+     "text": "Medir puntualidad, kilómetros y combustible por ruta y por camión durante el próximo trimestre.",
+     "evidence": [
+      "I03.delta",
+      "I06.pct"
+     ],
+     "basis": [
+      "A3",
+      "A4"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Condicionar nuevas incorporaciones de camiones al uso de la flota actual.",
+     "evidence": [
+      "I07.delta",
+      "I02.pct"
+     ],
+     "basis": [
+      "A6"
+     ]
+    },
+    {
+     "kind": "research",
+     "text": "No hay precio del combustible: sin él no se separa cuánto del costo es precio y cuánto consumo.",
+     "evidence": [
+      "I04.delta"
+     ],
+     "basis": [
+      "A1"
+     ]
+    }
+   ],
+   "figures": []
+  }
+ ],
+ "coverage": [
+  {
+   "question": "Por qué subió el costo",
+   "status": "partial",
+   "pages": [
+    1,
+    4
+   ],
+   "why": "no hay desglose del costo ni precio del combustible"
+  },
+  {
+   "question": "Cómo va la puntualidad",
+   "status": "answered",
+   "pages": [
+    2
+   ],
+   "why": null
+  },
+  {
+   "question": "Si la flota nueva está rindiendo",
+   "status": "partial",
+   "pages": [
+    3
+   ],
+   "why": "no se distingue la flota nueva de la anterior"
+  }
+ ]
+}

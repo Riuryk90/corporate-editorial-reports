@@ -1,0 +1,12 @@
+Período: 1er semestre 2026
+Fuente: Panel ficticio de infraestructura
+Entidad foco: Centro Sur
+Indicador | Unidad | Centro Norte | Centro Andino | Centro Sur | Mejor
+Disponibilidad del servicio | % | 99,94 | 99,93 | 99,96 | mayor
+Incidentes críticos | incidentes | 6 | 5 | 6 | menor
+Tiempo medio de resolución | horas | 3,5 | 3,3 | 3,9 | menor
+Costo de operación | MUSD | 4,22 | 3,61 | 3,48 | menor
+Solicitudes atendidas | solicitudes | 13050 | 9940 | 8820 | mayor
+Servidores en servicio | servidores | 610 | 495 | 390 | 
+Consumo eléctrico | MWh | 5090 | 4510 | 3110 | menor
+Cambios fallidos | % | 3,9 | 3,4 | 5,2 | menor

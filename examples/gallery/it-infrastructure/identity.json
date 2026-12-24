@@ -1,0 +1,14 @@
+{
+ "identity_version": "0.1",
+ "organization": {
+  "name": "Nube Ficticia del Sur"
+ },
+ "colors": {
+  "primary": "#1d2b53",
+  "secondary": "#51689c",
+  "accent": "#0f7c78"
+ },
+ "brand": {
+  "treatment": "restrained"
+ }
+}

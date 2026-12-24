@@ -1,0 +1,124 @@
+Fuente: Cuadro ficticio de la banca 2025 y 2026
+Entidad foco: Banco Ficticio Araucaria
+Composición: Ingresos operativos = Margen de intereses + Comisiones netas + Otros ingresos operativos
+Entidad | Indicador | Unidad | Período | Valor | Mejor
+Banco Ficticio Araucaria | Margen de intereses | MUSD | 2025 | 412,6 | mayor
+Banco Ficticio Coihue | Margen de intereses | MUSD | 2025 | 655 | mayor
+Banco Ficticio Arrayán | Margen de intereses | MUSD | 2025 | 381,2 | mayor
+Banco Ficticio Canelo | Margen de intereses | MUSD | 2025 | 214,9 | mayor
+Banco Ficticio Boldo | Margen de intereses | MUSD | 2025 | 158,3 | mayor
+Banco Ficticio Araucaria | Margen de intereses | MUSD | 2026 | 447,8 | mayor
+Banco Ficticio Coihue | Margen de intereses | MUSD | 2026 | 668,4 | mayor
+Banco Ficticio Arrayán | Margen de intereses | MUSD | 2026 | 379 | mayor
+Banco Ficticio Canelo | Margen de intereses | MUSD | 2026 | 241,7 | mayor
+Banco Ficticio Boldo | Margen de intereses | MUSD | 2026 | 166,1 | mayor
+Banco Ficticio Araucaria | Comisiones netas | MUSD | 2025 | 121,4 | mayor
+Banco Ficticio Coihue | Comisiones netas | MUSD | 2025 | 203,8 | mayor
+Banco Ficticio Arrayán | Comisiones netas | MUSD | 2025 | 140,6 | mayor
+Banco Ficticio Canelo | Comisiones netas | MUSD | 2025 | 61,2 | mayor
+Banco Ficticio Boldo | Comisiones netas | MUSD | 2025 | 40,9 | mayor
+Banco Ficticio Araucaria | Comisiones netas | MUSD | 2026 | 118,9 | mayor
+Banco Ficticio Coihue | Comisiones netas | MUSD | 2026 | 221,5 | mayor
+Banco Ficticio Arrayán | Comisiones netas | MUSD | 2026 | 152,3 | mayor
+Banco Ficticio Canelo | Comisiones netas | MUSD | 2026 | 74,8 | mayor
+Banco Ficticio Boldo | Comisiones netas | MUSD | 2026 | 42 | mayor
+Banco Ficticio Araucaria | Otros ingresos operativos | MUSD | 2025 | 31 | mayor
+Banco Ficticio Coihue | Otros ingresos operativos | MUSD | 2025 | 44,2 | mayor
+Banco Ficticio Arrayán | Otros ingresos operativos | MUSD | 2025 | 22,5 | mayor
+Banco Ficticio Canelo | Otros ingresos operativos | MUSD | 2025 | 12,1 | mayor
+Banco Ficticio Boldo | Otros ingresos operativos | MUSD | 2025 | 9,4 | mayor
+Banco Ficticio Araucaria | Otros ingresos operativos | MUSD | 2026 | 36,3 | mayor
+Banco Ficticio Coihue | Otros ingresos operativos | MUSD | 2026 | 41 | mayor
+Banco Ficticio Arrayán | Otros ingresos operativos | MUSD | 2026 | 24,1 | mayor
+Banco Ficticio Canelo | Otros ingresos operativos | MUSD | 2026 | 12,9 | mayor
+Banco Ficticio Boldo | Otros ingresos operativos | MUSD | 2026 | 8,8 | mayor
+Banco Ficticio Araucaria | Ingresos operativos | MUSD | 2025 | 565 | mayor
+Banco Ficticio Coihue | Ingresos operativos | MUSD | 2025 | 903 | mayor
+Banco Ficticio Arrayán | Ingresos operativos | MUSD | 2025 | 544,3 | mayor
+Banco Ficticio Canelo | Ingresos operativos | MUSD | 2025 | 288,2 | mayor
+Banco Ficticio Boldo | Ingresos operativos | MUSD | 2025 | 208,6 | mayor
+Banco Ficticio Araucaria | Ingresos operativos | MUSD | 2026 | 603 | mayor
+Banco Ficticio Coihue | Ingresos operativos | MUSD | 2026 | 930,9 | mayor
+Banco Ficticio Arrayán | Ingresos operativos | MUSD | 2026 | 555,4 | mayor
+Banco Ficticio Canelo | Ingresos operativos | MUSD | 2026 | 329,4 | mayor
+Banco Ficticio Boldo | Ingresos operativos | MUSD | 2026 | 216,9 | mayor
+Banco Ficticio Araucaria | Gastos de apoyo | MUSD | 2025 | 301,3 | menor
+Banco Ficticio Coihue | Gastos de apoyo | MUSD | 2025 | 402,6 | menor
+Banco Ficticio Arrayán | Gastos de apoyo | MUSD | 2025 | 297,1 | menor
+Banco Ficticio Canelo | Gastos de apoyo | MUSD | 2025 | 181,5 | menor
+Banco Ficticio Boldo | Gastos de apoyo | MUSD | 2025 | 139 | menor
+Banco Ficticio Araucaria | Gastos de apoyo | MUSD | 2026 | 309,8 | menor
+Banco Ficticio Coihue | Gastos de apoyo | MUSD | 2026 | 431,2 | menor
+Banco Ficticio Arrayán | Gastos de apoyo | MUSD | 2026 | 298,4 | menor
+Banco Ficticio Canelo | Gastos de apoyo | MUSD | 2026 | 197,6 | menor
+Banco Ficticio Boldo | Gastos de apoyo | MUSD | 2026 | 141,3 | menor
+Banco Ficticio Araucaria | Colocaciones totales | MUSD | 2025 | 9840,2 | mayor
+Banco Ficticio Coihue | Colocaciones totales | MUSD | 2025 | 16120,5 | mayor
+Banco Ficticio Arrayán | Colocaciones totales | MUSD | 2025 | 9012,8 | mayor
+Banco Ficticio Canelo | Colocaciones totales | MUSD | 2025 | 4355,1 | mayor
+Banco Ficticio Boldo | Colocaciones totales | MUSD | 2025 | 3120,4 | mayor
+Banco Ficticio Araucaria | Colocaciones totales | MUSD | 2026 | 10715,6 | mayor
+Banco Ficticio Coihue | Colocaciones totales | MUSD | 2026 | 16640 | mayor
+Banco Ficticio Arrayán | Colocaciones totales | MUSD | 2026 | 9105,3 | mayor
+Banco Ficticio Canelo | Colocaciones totales | MUSD | 2026 | 5012,9 | mayor
+Banco Ficticio Boldo | Colocaciones totales | MUSD | 2026 | 3201,7 | mayor
+Banco Ficticio Araucaria | Depósitos totales | MUSD | 2025 | 7420 | mayor
+Banco Ficticio Coihue | Depósitos totales | MUSD | 2025 | 13890,3 | mayor
+Banco Ficticio Arrayán | Depósitos totales | MUSD | 2025 | 7801,1 | mayor
+Banco Ficticio Canelo | Depósitos totales | MUSD | 2025 | 3010,6 | mayor
+Banco Ficticio Boldo | Depósitos totales | MUSD | 2025 | 2644,2 | mayor
+Banco Ficticio Araucaria | Depósitos totales | MUSD | 2026 | 7688,4 | mayor
+Banco Ficticio Coihue | Depósitos totales | MUSD | 2026 | 14502,9 | mayor
+Banco Ficticio Arrayán | Depósitos totales | MUSD | 2026 | 8120 | mayor
+Banco Ficticio Canelo | Depósitos totales | MUSD | 2026 | 3588,3 | mayor
+Banco Ficticio Boldo | Depósitos totales | MUSD | 2026 | 2702,5 | mayor
+Banco Ficticio Araucaria | Índice de eficiencia | % | 2025 | 53,3 | menor
+Banco Ficticio Coihue | Índice de eficiencia | % | 2025 | 44,6 | menor
+Banco Ficticio Arrayán | Índice de eficiencia | % | 2025 | 54,6 | menor
+Banco Ficticio Canelo | Índice de eficiencia | % | 2025 | 63 | menor
+Banco Ficticio Boldo | Índice de eficiencia | % | 2025 | 66,6 | menor
+Banco Ficticio Araucaria | Índice de eficiencia | % | 2026 | 51,4 | menor
+Banco Ficticio Coihue | Índice de eficiencia | % | 2026 | 46,3 | menor
+Banco Ficticio Arrayán | Índice de eficiencia | % | 2026 | 53,7 | menor
+Banco Ficticio Canelo | Índice de eficiencia | % | 2026 | 60 | menor
+Banco Ficticio Boldo | Índice de eficiencia | % | 2026 | 65,1 | menor
+Banco Ficticio Araucaria | Morosidad | % | 2025 | 2,1 | menor
+Banco Ficticio Coihue | Morosidad | % | 2025 | 1,7 | menor
+Banco Ficticio Arrayán | Morosidad | % | 2025 | 2,4 | menor
+Banco Ficticio Canelo | Morosidad | % | 2025 | 2,9 | menor
+Banco Ficticio Boldo | Morosidad | % | 2025 | 2,6 | menor
+Banco Ficticio Araucaria | Morosidad | % | 2026 | 2,4 | menor
+Banco Ficticio Coihue | Morosidad | % | 2026 | 1,8 | menor
+Banco Ficticio Arrayán | Morosidad | % | 2026 | 2,3 | menor
+Banco Ficticio Canelo | Morosidad | % | 2026 | 2,7 | menor
+Banco Ficticio Boldo | Morosidad | % | 2026 | 2,8 | menor
+Banco Ficticio Araucaria | ROE | % | 2025 | 13,2 | mayor
+Banco Ficticio Coihue | ROE | % | 2025 | 16,8 | mayor
+Banco Ficticio Arrayán | ROE | % | 2025 | 11,4 | mayor
+Banco Ficticio Canelo | ROE | % | 2025 | 7,9 | mayor
+Banco Ficticio Boldo | ROE | % | 2025 | 6,1 | mayor
+Banco Ficticio Araucaria | ROE | % | 2026 | 14,1 | mayor
+Banco Ficticio Coihue | ROE | % | 2026 | 16,2 | mayor
+Banco Ficticio Arrayán | ROE | % | 2026 | 11,9 | mayor
+Banco Ficticio Canelo | ROE | % | 2026 | 9,6 | mayor
+Banco Ficticio Boldo | ROE | % | 2026 | 6 | mayor
+Banco Ficticio Araucaria | Clientes activos | miles | 2025 | 812 | mayor
+Banco Ficticio Coihue | Clientes activos | miles | 2025 | 1390 | mayor
+Banco Ficticio Arrayán | Clientes activos | miles | 2025 | 905 | mayor
+Banco Ficticio Canelo | Clientes activos | miles | 2025 | 402 | mayor
+Banco Ficticio Boldo | Clientes activos | miles | 2025 | 251 | mayor
+Banco Ficticio Araucaria | Clientes activos | miles | 2026 | 884 | mayor
+Banco Ficticio Coihue | Clientes activos | miles | 2026 | 1421 | mayor
+Banco Ficticio Arrayán | Clientes activos | miles | 2026 | 902 | mayor
+Banco Ficticio Canelo | Clientes activos | miles | 2026 | 476 | mayor
+Banco Ficticio Boldo | Clientes activos | miles | 2026 | 255 | mayor
+Banco Ficticio Araucaria | Sucursales | oficinas | 2025 | 88
+Banco Ficticio Coihue | Sucursales | oficinas | 2025 | 141
+Banco Ficticio Arrayán | Sucursales | oficinas | 2025 | 97
+Banco Ficticio Canelo | Sucursales | oficinas | 2025 | 52
+Banco Ficticio Boldo | Sucursales | oficinas | 2025 | 40
+Banco Ficticio Araucaria | Sucursales | oficinas | 2026 | 84
+Banco Ficticio Coihue | Sucursales | oficinas | 2026 | 139
+Banco Ficticio Arrayán | Sucursales | oficinas | 2026 | 97
+Banco Ficticio Canelo | Sucursales | oficinas | 2026 | 55
+Banco Ficticio Boldo | Sucursales | oficinas | 2026 | 40

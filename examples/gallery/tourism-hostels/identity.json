@@ -1,0 +1,14 @@
+{
+ "identity_version": "0.1",
+ "organization": {
+  "name": "Hostales Ficticios Puerto Claro"
+ },
+ "colors": {
+  "primary": "#23403a",
+  "secondary": "#5d7f73",
+  "accent": "#b3672f"
+ },
+ "brand": {
+  "treatment": "restrained"
+ }
+}

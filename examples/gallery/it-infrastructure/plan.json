@@ -1,0 +1,278 @@
+{
+ "version": "0.2",
+ "title": "Centro Sur: antes y después de la migración",
+ "claims": [
+  {
+   "id": "A1",
+   "op": "change",
+   "indicator": "I02"
+  },
+  {
+   "id": "A2",
+   "op": "change",
+   "indicator": "I01"
+  },
+  {
+   "id": "A3",
+   "op": "rank",
+   "indicator": "I01"
+  },
+  {
+   "id": "A4",
+   "op": "change",
+   "indicator": "I03"
+  },
+  {
+   "id": "A5",
+   "op": "change",
+   "indicator": "I08"
+  },
+  {
+   "id": "A6",
+   "op": "change",
+   "indicator": "I04"
+  },
+  {
+   "id": "A7",
+   "op": "change",
+   "indicator": "I05"
+  },
+  {
+   "id": "A8",
+   "op": "compare_change",
+   "subject": "I05",
+   "reference": "I04",
+   "metric": "pct",
+   "expect": "greater"
+  },
+  {
+   "id": "A9",
+   "op": "rank",
+   "indicator": "I02"
+  },
+  {
+   "id": "A10",
+   "op": "ratio",
+   "indicator": "I04",
+   "per": "I05"
+  },
+  {
+   "id": "A11",
+   "op": "gap",
+   "indicator": "I02",
+   "reference": "E2"
+  },
+  {
+   "id": "A12",
+   "op": "gap",
+   "indicator": "I08",
+   "reference": "E2"
+  }
+ ],
+ "summary": {
+  "headline": "El Centro Sur tiene menos incidentes y más disponibilidad; los datos no permiten atribuirlo a la migración",
+  "basis": [
+   "A1",
+   "A2"
+  ],
+  "statements": [
+   {
+    "kind": "fact",
+    "text": "{A1}. {A4}. {A6}.",
+    "evidence": []
+   },
+   {
+    "kind": "research",
+    "text": "La tendencia de los últimos doce meses no se puede mostrar: solo hay dos semestres comparables.",
+    "evidence": [
+     "I02.delta"
+    ],
+    "basis": [
+     "A1"
+    ]
+   }
+  ]
+ },
+ "pages": [
+  {
+   "role": "analysis",
+   "topic": "Disponibilidad",
+   "question": "¿Cambiaron la disponibilidad y los incidentes?",
+   "headline": "Centro Sur gana disponibilidad y registra menos incidentes",
+   "basis": [
+    "A1",
+    "A2"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "dumbbell",
+     "indicators": [
+      "I01"
+     ],
+     "title": "Disponibilidad del servicio"
+    },
+    {
+     "chart": "slope",
+     "indicators": [
+      "I02"
+     ],
+     "title": "Incidentes críticos"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A2}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Operación",
+   "question": "¿Se resuelve más rápido y con menos fallos?",
+   "headline": "Bajan el tiempo de resolución y los cambios fallidos",
+   "basis": [
+    "A4",
+    "A5"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I03"
+     ],
+     "title": "Horas de resolución (menos es mejor)"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I08"
+     ],
+     "title": "Cambios fallidos"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A5}. {A12}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "analysis",
+   "topic": "Costo y demanda",
+   "question": "¿Cuánto cuesta el cambio?",
+   "headline": "El costo sube, menos que las solicitudes atendidas",
+   "basis": [
+    "A8"
+   ],
+   "composition": "stack",
+   "exhibits": [
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I04"
+     ],
+     "title": "Costo de operación"
+    },
+    {
+     "chart": "ranking",
+     "indicators": [
+      "I05"
+     ],
+     "title": "Solicitudes atendidas"
+    }
+   ],
+   "statements": [
+    {
+     "kind": "fact",
+     "text": "{A8}.",
+     "evidence": []
+    },
+    {
+     "kind": "fact",
+     "text": "{A10}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  },
+  {
+   "role": "conclusions",
+   "topic": "Lectura para el comité",
+   "question": "¿Puede el comité dar por probado el efecto?",
+   "headline": "Todavía no: hay una coincidencia, no una causa demostrada",
+   "basis": [
+    "A1"
+   ],
+   "composition": "cards",
+   "exhibits": [],
+   "statements": [
+    {
+     "kind": "conclusion",
+     "text": "La mejora coincide con la migración, pero falta aislarla de otros cambios del mismo período.",
+     "evidence": [
+      "I02.delta",
+      "I01.delta"
+     ],
+     "basis": [
+      "A1",
+      "A2"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Pedir la serie mensual de incidentes con la fecha exacta de la migración y los cambios paralelos.",
+     "evidence": [
+      "I02.delta"
+     ],
+     "basis": [
+      "A1"
+     ]
+    },
+    {
+     "kind": "recommendation",
+     "text": "Comparar los incidentes por tipo para ver cuáles dependen de la plataforma.",
+     "evidence": [
+      "I02.new"
+     ],
+     "basis": [
+      "A9"
+     ]
+    },
+    {
+     "kind": "fact",
+     "text": "{A11}.",
+     "evidence": []
+    }
+   ],
+   "figures": []
+  }
+ ],
+ "coverage": [
+  {
+   "question": "Ver la tendencia de los últimos doce meses",
+   "status": "unanswerable",
+   "pages": [],
+   "why": "hay dos semestres, no una serie mensual"
+  },
+  {
+   "question": "Confirmar que la migración redujo los incidentes",
+   "status": "partial",
+   "pages": [
+    1,
+    4
+   ],
+   "why": "se ve la reducción, no su causa"
+  }
+ ],
+ "cover": {
+  "kicker": "Comité de tecnología"
+ }
+}
