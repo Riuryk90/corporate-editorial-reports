@@ -31,8 +31,22 @@ import request_brief  # noqa: E402
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
+    """Silent, and keeps the test page loading until the tests say they are done. Decoding the attached images is real
+    asynchronous work, which a virtual-time dump would cut short: the DOM is dumped on the real load event instead."""
+    finished = threading.Event()
+
     def log_message(self, *args):
         pass
+
+    def do_GET(self):
+        if self.path not in ("/__hold", "/__done"):
+            return super().do_GET()
+        if self.path == "/__done":
+            self.finished.set()
+        else:
+            self.finished.wait(180)
+        self.send_response(204)
+        self.end_headers()
 
 
 def browser() -> str:
@@ -46,20 +60,21 @@ def browser() -> str:
     return found
 
 
-def dump(executable: str, url: str, profile: Path) -> str:
+def dump(executable: str, url: str, profile: Path, *extra: str) -> str:
     command = [executable, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}",
-               "--virtual-time-budget=60000", "--window-size=1400,900", "--dump-dom", url]
+               *extra, "--window-size=1400,900", "--dump-dom", url]
     return subprocess.run(command, capture_output=True, timeout=240).stdout.decode("utf-8", "replace")
 
 
 def expected_brief(state: dict) -> dict:
     pages = state["other"] if state["pages"] == "other" else state["pages"]
-    title = re.sub(r"\s+", " ", re.sub(r'[."«»]', " ", state["title"])).strip()
+    text = lambda key: re.sub(r"\s+", " ", re.sub("[«»]", " ", state[key])).strip() or None   # free text, kept as data
     return {"chart_style": state["style"], "content_pages": int(pages) if pages.isdigit() else None, "cover": state["cover"],
-            "executive_index": state["contents"], "back_cover": state["back"], "title": title or None,
+            "executive_index": state["contents"], "back_cover": state["back"], "title": text("title"),
+            "organization": text("organisation"), "focus_entity": text("entity"),
             "imagery": "none" if state["photography"] == "none" else "conceptual",
             "photography": None if state["photography"] == "none" else state["preference"],
-            "orientation": "landscape", "page_size": "A4"}
+            "orientation": "landscape", "page_size": "Letter" if state.get("pageSize") == "letter" else "A4", "sector": None, "synthetic": False, "periods": 2, "avoid_imagery": []}
 
 
 def engine_checks(data: dict, work: Path) -> list:
@@ -100,7 +115,8 @@ def main(argv=None) -> int:
         shutil.copytree(WIZARD, site)
         shutil.copy(Path(__file__).with_name("wizard_tests.js"), site / "wizard_tests.js")
         page = (site / "index.html").read_text("utf-8")
-        (site / "index.html").write_text(page.replace("</body>", '<script src="wizard_tests.js"></script>\n</body>'), "utf-8")
+        added = '<img src="__hold" alt="" hidden>\n<script src="wizard_tests.js"></script>\n</body>'
+        (site / "index.html").write_text(page.replace("</body>", added), "utf-8")
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(site)))
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
@@ -114,7 +130,7 @@ def main(argv=None) -> int:
             return 1
         payload = json.loads(base64.b64decode(found[1]).decode("utf-8"))
         results = payload["results"] + engine_checks(payload["data"], work)
-        offline = dump(executable, (WIZARD / "index.html").as_uri(), work / "profile-file")
+        offline = dump(executable, (WIZARD / "index.html").as_uri(), work / "profile-file", "--virtual-time-budget=60000")
         results.append({"name": "opens from disk (file://) with scripts, data and prompt",
                         "pass": all(s in offline for s in ('id="nav-context"', 'id="industry"', 'value="management"')), "detail": ""})
     failed = [r for r in results if not r["pass"]]

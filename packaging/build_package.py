@@ -6,10 +6,22 @@ catálogos, sin documentos de referencia ni binarios, y sin el informe vertical 
 el control semántico. Con `--sin-ejemplos` (sesión limpia) no viajan ejemplos ni pruebas, que contienen planes y
 respuestas esperadas.
 
+Reproducción binaria (RA-13): los mismos textos versionados dan el mismo ZIP, tengan LF o CRLF en la copia de trabajo y
+con Python 3.12 (zlib) o 3.14 (zlib-ng). Para ello el texto se normaliza a LF, el ZIP se almacena sin compresión y los
+metadatos son fijos. Procedimiento desde un commit, sin retoques manuales:
+
+    git archive --format=zip -o TEMPORAL/fuentes.zip COMMIT
+    (descomprimir en una carpeta nueva y situarse en ella)
+    python -I -B -X utf8 packaging/build_package.py --out SALIDA [--sin-ejemplos] --zip
+    python -I -B -X utf8 packaging/verify_package.py SALIDA/corporate-editorial-reports.zip --sha256 HUELLA --source
+
+Una huella igual acredita que el ZIP sale de esas fuentes con este constructor; no quién las escribió ni las publicó.
+
 Uso: python -I -B -X utf8 packaging/build_package.py --out CARPETA [--sin-ejemplos] [--zip]
 """
 import argparse
 import hashlib
+import os
 import re
 import shutil
 import sys
@@ -22,11 +34,12 @@ NAME = "corporate-editorial-reports"
 TESTS = ("test_question_report.py", "test_inputs.py", "test_planned.py", "test_claims.py", "test_semantic_gate.py",
          "test_art_direction.py", "test_quality.py", "test_charts_pro.py", "test_intelligence.py",
          "test_photo_intelligence.py", "test_stats_core.py", "test_series.py", "test_approval.py",
-         "test_robustness.py", "test_chart_fidelity.py", "test_photo_reporting.py")
+         "test_robustness.py", "test_chart_fidelity.py", "test_photo_reporting.py", "test_render_evidence.py",
+         "test_request_brief.py", "test_formats.py")
 LEFT_OUT = ("report_build.py",)
 # Lista positiva de lo que puede viajar. Un archivo nuevo en `skill/` o `tools/` detiene el armado hasta declararlo aquí.
 SKILL_FILES = (
-    "CHANGELOG.md", "NOTICE.md", "README.md", "SKILL.md", "examples/benchmark/cuadro-2025.txt",
+    "CHANGELOG.md", "LICENSE", "NOTICE.md", "README.md", "SKILL.md", "examples/benchmark/cuadro-2025.txt",
     "examples/benchmark/cuadro-2026.txt", "examples/benchmark/plan.json", "examples/benchmark/solicitud.txt",
     "examples/estado-financiero/inspeccion-2025.txt", "examples/estado-financiero/inspeccion-2026.txt",
     "examples/estado-financiero/plan.json", "examples/estado-financiero/solicitud.txt",
@@ -40,7 +53,7 @@ ENGINE_TOOLS = (
     "art_direction.py", "benchmark.py", "chart_check.py", "charts.py", "charts_pro.py", "charts_series.py",
     "claims.py", "claims_check.py", "claims_stats.py", "coherence.py", "compose.py", "date_check.py",
     "editorial.py", "editorial_composer.py", "evidence_ledger.py", "evidence_map.py", "facts.py", "findings.py",
-    "identity.py", "inputs.py", "integrity.py", "layout_html.py", "layout_plan.py", "layout_probe.py",
+    "geometry.py", "identity.py", "inputs.py", "integrity.py", "layout_html.py", "layout_plan.py", "layout_probe.py",
     "narrative.py", "number_format.py", "number_policy.py", "pageplan.py", "pdf_build.py", "pdf_inspect.py",
     "photo.py", "photo_contrast.py", "photo_library.py", "planned.py", "premium.py", "quality.py",
     "quality_diff.py", "question_report.py", "request_brief.py", "review.py", "selector.py", "series.py",
@@ -50,6 +63,13 @@ FIXED_DATE = (1980, 1, 1, 0, 0, 0)         # metadatos fijos: el mismo contenido
 FORBIDDEN_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf", ".zip", ".pyc", ".ttf", ".otf", ".woff", ".woff2")
 PRIVATE = re.compile(r"[A-Z]:\\+Users\\+|/Users/[a-z]|@gmail\.|@outlook\.|@hotmail\.|-----BEGIN [A-Z ]*PRIVATE KEY|"
                      r"\bghp_[A-Za-z0-9]{20,}|\bsk-[A-Za-z0-9_-]{20,}")
+# La variante sin ejemplos quita de tres documentos lo que remite a lo que no viaja.
+CLEAN_EDITS = {
+    "SKILL.md": ((" Ejemplo completo en `examples/`.", ""), ("python <skill>/scripts/cer.py selftest\n", "")),
+    "references/INSTALL.md": ((" --selftest\n", "\n"), (" y, con `--selftest`, las pruebas del paquete", "")),
+    "references/QUICKSTART.md": ((" --selftest\n", "\n"),
+                                 (" `--selftest` ejecuta las pruebas incluidas (varios minutos) y puede omitirse.", "")),
+}
 
 
 def undeclared() -> list:
@@ -60,23 +80,41 @@ def undeclared() -> list:
 
 
 def write_zip(folder: Path, target: Path) -> str:
-    """ZIP con orden, fechas y permisos fijos. Misma entrada, mismo Python y zlib: mismos bytes."""
+    """ZIP con orden, fechas y permisos fijos y sin compresión: los bytes no dependen de la biblioteca zlib instalada."""
     with zipfile.ZipFile(target, "w") as archive:
         for p in sorted((p for p in folder.rglob("*") if p.is_file()), key=lambda p: p.relative_to(folder.parent).as_posix()):
             info = zipfile.ZipInfo(p.relative_to(folder.parent).as_posix(), date_time=FIXED_DATE)
             info.create_system, info.external_attr = 3, 0o100644 << 16
-            info.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(info, p.read_bytes(), compresslevel=9)
+            info.compress_type = zipfile.ZIP_STORED
+            archive.writestr(info, p.read_bytes())
     return hashlib.sha256(target.read_bytes()).hexdigest()
 
 
-def edit(path: Path, pairs) -> None:
-    text = path.read_text(encoding="utf-8")
-    for old, new in pairs:
-        if old not in text:
-            raise SystemExit(f"{path.name}: no está el texto que la variante sin ejemplos debía quitar: {old!r}")
-        text = text.replace(old, new)
-    path.write_text(text, encoding="utf-8", newline="\n")
+def canonical(data: bytes) -> bytes:
+    """Texto en LF, para que la salida no dependa de `core.autocrlf` ni de cómo se guardó cada fuente. Un binario
+    (con bytes nulos) se deja intacto; el paquete, además, no los admite."""
+    return data if b"\x00" in data else data.replace(b"\r\n", b"\n")
+
+
+def contents(sin_ejemplos: bool = False) -> list:
+    """Rutas, dentro del paquete, que debe llevar cada variante (sin contar el manifiesto)."""
+    names = [n for n in SKILL_FILES if not (sin_ejemplos and n.startswith("examples/"))]
+    names += [f"engine/tools/{n}" for n in ENGINE_TOOLS]
+    return names + ([] if sin_ejemplos else [f"engine/tests/{n}" for n in TESTS])
+
+
+def payload(name: str, sin_ejemplos: bool = False) -> bytes:
+    """Bytes que el paquete lleva en `name`: única definición del contenido, para armar y para comparar."""
+    source = ROOT / name[len("engine/"):] if name.startswith("engine/") else SOURCE / name
+    data = canonical(source.read_bytes())
+    if sin_ejemplos and name in CLEAN_EDITS:
+        text = data.decode("utf-8")
+        for old, new in CLEAN_EDITS[name]:
+            if old not in text:
+                raise ValueError(f"{name}: no está el texto que la variante sin ejemplos debía quitar: {old!r}")
+            text = text.replace(old, new)
+        data = text.encode("utf-8")
+    return data
 
 
 def build(out: Path, sin_ejemplos: bool = False) -> list:
@@ -85,23 +123,18 @@ def build(out: Path, sin_ejemplos: bool = False) -> list:
     if unknown:
         raise SystemExit(f"paquete rechazado: archivos sin declarar en la lista positiva: {unknown}")
     if dist.exists():
+        if dist.is_symlink() or os.path.isjunction(dist):
+            raise SystemExit(f"{dist} es un enlace o una unión: no se borra ni se escribe a través de él.")
         if any(dist.iterdir()) and not (dist / "MANIFEST.sha256").is_file():
             raise SystemExit(f"{dist} existe y no es un paquete anterior: no se borra.")
         shutil.rmtree(dist)
-    for name in SKILL_FILES:
-        if not (sin_ejemplos and name.startswith("examples/")):
-            (dist / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(SOURCE / name, dist / name)
-    tools = sorted(p.name for p in (ROOT / "tools").glob("*.py") if p.name not in LEFT_OUT)
-    for folder, source, names in (("engine/tools", "tools", tools), ("engine/tests", "tests", () if sin_ejemplos else TESTS)):
-        for name in names:
-            (dist / folder).mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / source / name, dist / folder / name)
-    if sin_ejemplos:
-        edit(dist / "SKILL.md", [(" Ejemplo completo en `examples/`.", ""), ("python <skill>/scripts/cer.py selftest\n", "")])
-        edit(dist / "references" / "INSTALL.md", [(" --selftest\n", "\n"), (" y, con `--selftest`, las pruebas del paquete", "")])
-        edit(dist / "references" / "QUICKSTART.md", [(" --selftest\n", "\n"),
-                                                     (" `--selftest` ejecuta las pruebas incluidas (varios minutos) y puede omitirse.", "")])
+    for name in contents(sin_ejemplos):
+        try:
+            data = payload(name, sin_ejemplos)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
+        (dist / name).parent.mkdir(parents=True, exist_ok=True)
+        (dist / name).write_bytes(data)
     files = sorted(p for p in dist.rglob("*") if p.is_file())
     blocked = [p.relative_to(dist).as_posix() for p in files if p.suffix.lower() in FORBIDDEN_SUFFIXES]
     private = []
@@ -130,6 +163,9 @@ def main(argv=None) -> int:
     for inside in (SOURCE, ROOT / "tools", ROOT / "tests"):
         if out == inside or inside in out.parents:
             raise SystemExit("La salida no puede estar dentro de las carpetas de origen.")
+    kept = ROOT / "experiments"      # ahí se conservan candidatas congeladas: nunca se rearman encima
+    if (out == kept or kept in out.parents) and ((out / NAME).exists() or (out / f"{NAME}.zip").exists()):
+        raise SystemExit(f"{out} ya contiene un paquete conservado: elija una carpeta nueva.")
     out.mkdir(parents=True, exist_ok=True)
     lines = build(out, args.sin_ejemplos)
     print(f"paquete: {len(lines)} archivos en {out / NAME}")

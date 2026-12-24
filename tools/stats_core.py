@@ -284,6 +284,38 @@ def t_ppf(p: float, df: float) -> float:
     return _bisect(lambda t: t_cdf(t, df), p, -1e7, 1e7)
 
 
+def chi2_sf(x: float, df: float) -> float:
+    """Cola derecha de ji-cuadrado: gamma incompleta regularizada Q(df/2, x/2), por serie o por fracción continua
+    (algoritmo de Lentz) según convenga (DLMF, capítulo 8)."""
+    if df <= 0:
+        raise NotApplicable("sin grados de libertad")
+    a, z, tiny = df / 2, x / 2, 1e-300
+    if z <= 0:
+        return 1.0
+    front = math.exp(a * math.log(z) - z - math.lgamma(a))
+    if z < a + 1:
+        term = total = 1 / a
+        for n in range(1, 10000):
+            term *= z / (a + n)
+            total += term
+            if term < total * 1e-16:
+                return max(0.0, 1 - front * total)
+    else:
+        b, c = z + 1 - a, 1 / tiny
+        value = d = 1 / b
+        for i in range(1, 10000):
+            numerator = -i * (i - a)
+            b += 2
+            d = numerator * d + b
+            d = 1 / (d if abs(d) > tiny else tiny)
+            c = b + numerator / c
+            c = c if abs(c) > tiny else tiny
+            value *= d * c
+            if abs(d * c - 1) < 1e-15:
+                return front * value
+    raise NotApplicable("la gamma incompleta no converge con estos parámetros")
+
+
 def f_sf(f: float, d1: float, d2: float) -> float:
     if d1 <= 0 or d2 <= 0:
         raise NotApplicable("sin grados de libertad")
@@ -578,6 +610,16 @@ def autocorrelation(values, lag: int = 1) -> float:
     if not base:
         raise NotApplicable("la serie es constante")
     return float(sum((data[i] - mu) * (data[i + lag] - mu) for i in range(len(data) - lag)) / base)
+
+
+def ljung_box(values, lags: int) -> dict:
+    """Contraste conjunto de autocorrelación hasta el retardo `lags` (Ljung–Box; NIST 6.4.4.8.1): Q = n(n+2) Σ r²/(n−k),
+    ji-cuadrado con `lags` grados de libertad. Un p alto no demuestra independencia."""
+    n = len(values)
+    if not 1 <= lags <= n - 3:
+        raise NotApplicable("el contraste de Ljung–Box necesita más observaciones que retardos")
+    q = n * (n + 2) * sum(autocorrelation(values, k) ** 2 / (n - k) for k in range(1, lags + 1))
+    return {"q": q, "lags": lags, "p_value": chi2_sf(q, lags), "method": "Ljung–Box"}
 
 
 # ---- descomposiciones y concentración ---------------------------------------------------------------------------------

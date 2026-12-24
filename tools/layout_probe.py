@@ -2,8 +2,13 @@
 """Modelo de maquetación de un informe ya escrito (**[EXPERIMENTAL]**, CER-QUALITY-01-R1).
 
 El navegador local coloca el documento y devuelve, por página, los textos con su función, tamaño, color, fondo y líneas, los
-bloques de la retícula, los huecos y las cajas de gráficos y fotografías. No juzga nada: lo usan `quality.py` y
-`quality_diff.py`. Sin navegador devuelve None y quien lo llama declara sus controles como no probados.
+bloques de la retícula, los huecos y las cajas de gráficos y fotografías. En cada gráfico anota además lo que el navegador no
+deja ver (`seen`): estilos calculados, tamaño, posición, texto encima y qué hay en los puntos donde se dibuja cada marca, en
+pantalla y con las reglas de impresión; no compara píxeles. No juzga nada: lo usan `quality.py` y `quality_diff.py`.
+
+El modelo vuelve por la salida de `--dump-dom` y, si llega vacía, dentro de un PDF temporal impreso por el mismo navegador
+(sin abrir puertos ni usar la red). Sin navegador o sin respuesta por ninguna vía devuelve None, con su motivo en
+`measure_detail`, y quien lo llama declara sus controles como no probados.
 """
 
 from __future__ import annotations
@@ -13,10 +18,88 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import tempfile
+import zlib
 
 import pdf_build
+
+# Control visual de gráficos (RA-04): `watch` trae, por gráfico, sus marcas, claves, líneas y rótulos con el fondo de cada uno.
+_SEEN = r"""
+var SHOWN=.35,OPAQUE=.6,APART=1.12;
+function lum(c){var v=[c.r,c.g,c.b].map(function(x){x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]}
+function apart(a,b){var x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function chain(e){var op=1;for(var n=e;n&&n.nodeType===1;n=n.parentElement){var s=getComputedStyle(n);
+var why=s.display==='none'?'no se muestra (display:none)':s.contentVisibility==='hidden'?'tiene el contenido oculto':s.clipPath!=='none'?'está recortado (clip-path)':
+s.maskImage&&s.maskImage!=='none'?'lleva una máscara':s.filter!=='none'?'lleva un filtro':s.mixBlendMode!=='normal'?'se mezcla con el fondo':'';
+if(why)return{why:why,op:0};op*=+s.opacity}
+if(getComputedStyle(e).visibility!=='visible')return{why:'está oculto (visibility)',op:0};
+return{why:op<SHOWN?'es casi transparente (opacidad '+n2(op)+')':'',op:op}}
+function shade(e){var op=1;for(var n=e;n&&n.nodeType===1;n=n.parentElement)op*=+getComputedStyle(n).opacity;return getComputedStyle(e).visibility==='visible'?op:0}
+function stops(v){var m=/#([^"')]+)/.exec(v),g=m&&document.getElementById(m[1]);if(!g)return 0;return Math.max.apply(null,[0].concat([].map.call(g.querySelectorAll('stop'),
+function(t){var s=getComputedStyle(t),c=rgb(s.stopColor);return(c?c.a:1)*+s.stopOpacity})))}
+function paints(e,op){var s=getComputedStyle(e),out=[],tag=e.tagName.toLowerCase();
+function add(v,o){if(!v||v==='none')return;if(v.indexOf('url(')===0){var a=stops(v)*o*op;if(a>0)out.push({c:null,a:a});return}var c=rgb(v);if(c&&c.a*o*op>0)out.push({c:c,a:c.a*o*op})}
+if(tag!=='line')add(s.fill,+s.fillOpacity);if(parseFloat(s.strokeWidth)>0)add(s.stroke,+s.strokeOpacity);return out}
+function solid(s){var c=rgb(s.backgroundColor);return s.backgroundImage!=='none'||!!(c&&c.a>=OPAQUE)}
+function veil(e){return['::before','::after'].some(function(k){var q=getComputedStyle(e,k);return q.content!=='none'&&q.content!=='normal'&&q.position!=='static'&&solid(q)})}
+function covers(e,m,svg,isText){if(e.contains(m))return veil(e);var tag=e.tagName.toLowerCase(),op=shade(e);if(op<OPAQUE)return false;
+if(e instanceof SVGElement&&tag!=='svg'){if(tag==='text'||tag==='tspan')return false;if(tag==='image'||tag==='use'||tag==='foreignobject')return true;
+var own=e.ownerSVGElement===svg;if(own&&!isText&&e.hasAttribute('data-t'))return false;
+if(own&&(tag==='line'||tag==='polyline')&&parseFloat(getComputedStyle(e).strokeWidth)<=5)return false;
+return paints(e,op).some(function(p){return p.a>=OPAQUE})}
+return/^(img|video|canvas|iframe|object|embed)$/.test(tag)||solid(getComputedStyle(e))||veil(e)}
+function hit(X,Y,m,svg,isText){window.scrollTo(X-innerWidth/2,Y-innerHeight/2);
+var list=document.elementsFromPoint(X-window.scrollX,Y-window.scrollY),i=list.indexOf(m),above=i<0?list:list.slice(0,i),top=null;
+for(var k=0;k<above.length;k++)if(covers(above[k],m,svg,isText)){top=above[k];break}
+return{reached:i>=0,top:top,below:i<0?[]:list.slice(i+1)}}
+function under(below,svg,other){for(var k=0;k<below.length;k++){var b=below[k];if(b.ownerSVGElement===svg&&b.tagName.toLowerCase()==='rect'){
+var p=paints(b,shade(b)).filter(function(q){return q.c&&q.a>=OPAQUE});if(p.length)return p[0].c}}return other}
+function samples(e){var tag=e.tagName.toLowerCase(),sx=window.scrollX,sy=window.scrollY,out=[];
+if(tag==='polyline'||tag==='line'){var M=e.getScreenCTM(),pts=[],i;
+if(tag==='line')pts=[{x:e.x1.baseVal.value,y:e.y1.baseVal.value},{x:e.x2.baseVal.value,y:e.y2.baseVal.value}];
+else for(i=0;i<e.points.numberOfItems;i++)pts.push(e.points.getItem(i));
+var step=Math.max(1,Math.ceil((pts.length-1)/8));for(i=0;i<pts.length-1;i+=step)[.25,.5,.75].forEach(function(t){var q=e.ownerSVGElement.createSVGPoint();
+q.x=pts[i].x+(pts[i+1].x-pts[i].x)*t;q.y=pts[i].y+(pts[i+1].y-pts[i].y)*t;q=q.matrixTransform(M);out.push([q.x+sx,q.y+sy])})}
+else{var r=e.getBoundingClientRect();(tag==='text'?[[.25,.5],[.5,.5],[.75,.5]]:[[.5,.5],[.3,.5],[.7,.5],[.5,.3],[.5,.7]]).forEach(function(f){
+out.push([r.left+r.width*f[0]+sx,r.top+r.height*f[1]+sy])})}return out}
+function named(e){var c=(e.getAttribute('class')||'').trim().split(/\s+/)[0];return'<'+e.tagName.toLowerCase()+(c?'.'+c:'')+'>'}
+function see(item,w,stats){var e=item.e,svg=w.svg,tag=e.tagName.toLowerCase(),text=tag==='text',key=e.hasAttribute('data-key');
+if(text&&!e.textContent.trim())return null;
+if(tag==='rect'&&!key&&(+e.getAttribute('width')<=.6||+e.getAttribute('height')<=.6))return null; /* cifra cero: no hay barra */
+stats.n++;var what=key?'la clave de la leyenda':e.hasAttribute('data-t')?'la marca «'+e.getAttribute('data-t')+'»':text?'el rótulo «'+e.textContent.trim().slice(0,40)+'»':
+'la línea'+(e.getAttribute('data-series')?' «'+e.getAttribute('data-series')+'»':'');
+var c=chain(e);if(c.why)return what+' '+c.why;var ps=paints(e,c.op).filter(function(p){return p.a>=SHOWN});if(!ps.length)return what+' no tiene relleno ni trazo visibles';
+var r=e.getBoundingClientRect(),S=svg.getBoundingClientRect(),P=w.page.getBoundingClientRect(),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+if(!r.width&&!r.height)return what+' no ocupa sitio en pantalla';
+if(x<P.left-1||x>P.right+1||y<P.top-1||y>P.bottom+1||x<S.left-8||x>S.right+8||y<S.top-8||y>S.bottom+8)return what+' cae fuera del área visible';
+if((tag==='circle'||tag==='rect')&&Math.max(r.width,r.height)<1.9||text&&r.height<5)return what+' es imperceptible en la página';
+if(tag==='circle'||tag==='rect'){var b=[(r.left-P.left)/MM,(r.top-P.top)/MM,r.width/MM,r.height/MM],sum=0;
+w.text.forEach(function(el){el.r.forEach(function(q){var ox=Math.min(b[0]+b[2],q[0]+q[2])-Math.max(b[0],q[0]),oy=Math.min(b[1]+b[3],q[1]+q[3])-Math.max(b[1],q[1]);
+if(ox>0&&oy>0)sum+=ox*oy})});var cov=Math.min(1,sum/(b[2]*b[3]||1));if(cov>stats.cover)stats.cover=n2(cov);if(cov>.85&&!key)return what+' queda tapada por texto'}
+var da=getComputedStyle(e).strokeDasharray,whole=e.style.strokeDasharray;
+if(da&&da!=='none'){var v=da.split(/[\s,]+/).map(parseFloat);if(v.length%2)v=v.concat(v);var on=0,all=0;v.forEach(function(x,i){all+=x;if(i%2===0)on+=x});
+if(all&&on/all<.2)return what+' casi no se dibuja (trazo discontinuo)';e.style.strokeDasharray='none'} /* los huecos no son «tapado» */
+var pts=samples(e),reached=0,covered=0,by=null,back=null;pts.forEach(function(q){var h=hit(q[0],q[1],e,svg,text);
+if(h.reached){reached++;if(!back)back=under(h.below,svg,item.under)}if(h.top){covered++;by=by||h.top}});e.style.strokeDasharray=whole;
+if(covered>pts.length*(tag==='polyline'?.5:.6))return what+' queda bajo '+named(by);
+if(!reached)return what+' no se ve donde se dibuja (recortado o fuera de la vista)';
+if(back&&!ps.some(function(p){return!p.c||apart(p.c,back)>=APART}))return what+' no se distingue del fondo';
+return null}
+function toPrint(){var n=0;[].forEach.call(document.styleSheets,function(sh){try{if(sh.media&&/print/i.test(sh.media.mediaText)){sh.media.mediaText='all';n++}
+(function walk(rules){[].forEach.call(rules,function(r){if(r.media&&!r.href){var t=r.media.mediaText;if(/print/i.test(t)){r.media.mediaText='all';n++}else if(/screen/i.test(t)){r.media.mediaText='print';n++}}
+if(r.cssRules)walk(r.cssRules)})})(sh.cssRules)}catch(e){}});return n}
+function lookAll(watch){[].forEach.call(document.querySelectorAll('*'),function(e){if(e.style)e.style.setProperty('pointer-events','auto','important')});
+var hittable=document.createElement('style');hittable.textContent='*::before,*::after{pointer-events:auto!important}';
+(document.head||document.documentElement).appendChild(hittable); /* una capa de pseudoelemento no puede esconderse del muestreo */
+function pass(note){watch.forEach(function(w){var seen=w.info.seen,c=chain(w.svg);
+if(c.why){seen.hidden.push('el gráfico '+c.why+note);seen.n++;return}var R=w.svg.getBoundingClientRect();
+if(R.width<20*MM||R.height<8*MM){seen.hidden.push('el gráfico es diminuto en la página'+note);seen.n++;return}
+var n=seen.n;seen.n=0;w.els.forEach(function(item){var why=see(item,w,seen);if(why&&seen.hidden.indexOf(why)<0&&seen.hidden.indexOf(why+note)<0)seen.hidden.push(why+note)});
+seen.n=Math.max(n,seen.n)})}
+pass('');if(toPrint())pass(' (al imprimir)');window.scrollTo(0,0)}
+"""
 
 # Las posiciones van en milímetros desde la esquina de su página.
 SCRIPT = r"""<script>(function(){var MM=96/25.4;
@@ -28,7 +111,7 @@ var ROLES=[['.chip,.mk','mark'],['.code','code'],['.register .k','action-kicker'
 ['.st p','body'],['.biglead,p.lead','lead'],['thead th','table-head'],['tbody th','table-label'],['td','table-cell'],
 ['.toc2','toc'],['.cover','cover'],['.back','method']];
 function role(e){for(var i=0;i<ROLES.length;i++)if(e.closest(ROLES[i][0]))return ROLES[i][1];return'other'}
-var out=[];
+var out=[],watch=[];
 [].forEach.call(document.querySelectorAll('section.page'),function(p){var P=p.getBoundingClientRect();
 function box(r){return[n2((r.left-P.left)/MM),n2((r.top-P.top)/MM),n2(r.width/MM),n2(r.height/MM)]}
 var photos=[].map.call(p.querySelectorAll('figure.ph'),function(f){var i=f.querySelector('img'),s=i?getComputedStyle(i):null;
@@ -61,7 +144,9 @@ var words=[],tw=document.createTreeWalker(host,NodeFilter.SHOW_TEXT),t;while(t=t
 var lines=[];words.forEach(function(x){var last=lines[lines.length-1],mid=(x[0]+x[1])/2;if(last&&mid>last[0]&&mid<last[1])last[2].push(x[2]);else lines.push([x[0],x[1],[x[2]]])});
 return{h:idx,lines:lines.length,chars:host.textContent.replace(/\s+/g,' ').trim().length,tail:lines.length>1?lines[lines.length-1][2]:[]}}).filter(Boolean);
 var charts=[];[].forEach.call(p.querySelectorAll('svg.chart'),function(svg){var R=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal,sc=R.width/(vb.width||1);
-charts.push({box:box(R),type:svg.getAttribute('data-chart')||''});var rs=[].slice.call(svg.querySelectorAll('rect'));
+charts.push({box:box(R),type:svg.getAttribute('data-chart')||'',seen:{n:0,hidden:[],cover:0}});var rs=[].slice.call(svg.querySelectorAll('rect'));
+watch.push({svg:svg,page:p,info:charts[charts.length-1],text:els,els:[].map.call(svg.querySelectorAll('rect[data-t],circle[data-t],[data-key],polyline,text'),
+function(e){return{e:e,under:backdrop(e.getBoundingClientRect())}})});
 [].forEach.call(svg.querySelectorAll('text'),function(t){var r=t.getBoundingClientRect(),s=getComputedStyle(t),x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,bg=backdrop(r);
 rs.forEach(function(q){var b=q.getBoundingClientRect(),c=rgb(getComputedStyle(q).fill);if(c&&x>b.left&&x<b.right&&y>b.top&&y<b.bottom)bg=c});
 if(r.width&&r.height)els.push({i:k++,h:-1,role:'chart',text:t.textContent.replace(/\s+/g,' ').trim(),pt:n2(parseFloat(s.fontSize)*sc*.75),lead:null,fg:col(rgb(s.fill)),bg:col(bg),r:[box(r)],svg:charts.length,broken:0,dense:0})})});
@@ -78,40 +163,106 @@ var align=[];p.querySelectorAll('table').forEach(function(t){var cols={};[].forE
 for(var i in cols)if(Object.keys(cols[i]).length>1)align.push('columna '+(+i+1))});
 out.push({kind:p.getAttribute('data-kind')||'',cls:p.className,size:box(P).slice(2),els:els,hosts:hosts,charts:charts,photos:photos,
 blocks:blocks,gap:Math.round(gap/MM),align:align})});
+""" + _SEEN + r"""
+lookAll(watch);
 var pre=document.createElement('pre');pre.id='cer-layout';pre.textContent=JSON.stringify(out);document.body.appendChild(pre)})()</script>"""
 
+# Solo para la vía PDF: el modelo se escribe en las direcciones de unos enlaces (bytes exactos, sin depender de fuentes ni de
+# paginado) y sustituye al documento, de modo que el PDF temporal no lleva otra cosa. El dominio reservado `.invalid` no resuelve.
+_CARRY = r"""<script>(function(){var pre=document.getElementById('cer-layout');if(!pre)return;
+var bytes=new TextEncoder().encode(pre.textContent),a=1,b=0,h=[];
+for(var i=0;i<bytes.length;i++){a=(a+bytes[i])%65521;b=(b+a)%65521;h.push((bytes[i]+256).toString(16).slice(1))}
+var sum=(b*65536+a)>>>0,hex=h.join(''),S=40000,n=Math.max(1,Math.ceil(hex.length/S));
+document.documentElement.removeAttribute('style');document.head.innerHTML='<style>@page{size:A4;margin:10mm}a{display:block;font:6pt sans-serif}</style>';
+document.body.removeAttribute('style');document.body.removeAttribute('class');document.body.innerHTML='';
+for(var k=0;k<n;k++){var l=document.createElement('a');l.href='https://cer.invalid/m/'+k+'/'+n+'/'+sum+'/'+hex.substr(k*S,S);l.textContent='x';
+document.body.appendChild(l)}})()</script>"""
+
 _RESULT = re.compile(r'<pre id="cer-layout">(.*?)</pre>', re.S)
+_LINK = re.compile(rb"/URI\s*\(https://cer\.invalid/m/(\d+)/(\d+)/(\d+)/([0-9a-f]*)\)")
 TIMEOUT_S = 120
-ATTEMPTS = 3      # el lanzador de Edge puede volver sin salida (IA-17, causa no determinada): se repite antes de abstenerse
+ATTEMPTS = 3      # el lanzador de Edge puede volver sin salida (RA-03): se repite antes de probar la otra vía
+
+
+def _write_probe(doc: str, path: str, extra: str = "") -> None:
+    head, _sep, tail = doc.rpartition("</body>")
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(head + SCRIPT + extra + "</body>" + tail)
+
+
+def _by_stdout(edge: str, doc: str, tmp: str, timeout: float) -> tuple:
+    """(modelo | None, motivo) leyendo la salida de `--dump-dom`."""
+    source = os.path.join(tmp, "layout.html")
+    _write_probe(doc, source)
+    command = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
+               "--disable-component-update", "--user-data-dir=" + os.path.join(tmp, "profile"), "--dump-dom",
+               pathlib.Path(source).as_uri()]
+    for _attempt in range(ATTEMPTS):
+        try:
+            done = subprocess.run(command, capture_output=True, timeout=timeout, check=False, env=pdf_build.browser_env())
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return None, f"--dump-dom: {type(exc).__name__}"
+        found = _RESULT.findall((done.stdout or b"").decode("utf-8", "replace"))
+        if found:
+            try:
+                return json.loads(html.unescape(found[-1])), ""
+            except ValueError:
+                return None, "--dump-dom: respuesta ilegible"
+    return None, (f"--dump-dom no devolvió el modelo en {ATTEMPTS} intentos (código {getattr(done, 'returncode', '?')}, "
+                  f"{len(done.stdout or b'')} bytes de salida)")
+
+
+def from_pdf(data: bytes):
+    """Modelo escrito en los enlaces del PDF de la sonda; None si falta algún tramo o la suma de control no coincide."""
+    parts = {int(i): (int(n), int(total), piece) for i, n, total, piece in _LINK.findall(data)}
+    if not parts:
+        return None
+    count, total, _piece = next(iter(parts.values()))
+    if sorted(parts) != list(range(count)) or any(p[:2] != (count, total) for p in parts.values()):
+        return None
+    try:
+        raw = bytes.fromhex(b"".join(parts[i][2] for i in range(count)).decode("ascii"))
+        return json.loads(raw.decode("utf-8")) if zlib.adler32(raw) == total else None
+    except ValueError:
+        return None
+
+
+def _by_pdf(edge: str, doc: str, tmp: str, timeout: float) -> tuple:
+    """(modelo | None, motivo) imprimiendo a un PDF temporal: no depende de la salida estándar del navegador."""
+    source, target = os.path.join(tmp, "carry.html"), os.path.join(tmp, "carry.pdf")
+    _write_probe(doc, source, _CARRY)
+    try:
+        pdf_build.print_to_pdf(edge, source, target, timeout=timeout)
+        with open(target, "rb") as fh:
+            model = from_pdf(fh.read())
+    except Exception as exc:        # cualquier fallo de esta vía es una abstención con motivo, nunca un resultado
+        return None, f"impresión PDF: {getattr(exc, 'message', type(exc).__name__)}"
+    return (model, "") if model is not None else (None, "impresión PDF: el PDF no trae el modelo completo")
+
+
+def measure_detail(doc: str, timeout: float = TIMEOUT_S) -> dict:
+    """{"model": [...] | None, "via": "dump-dom" | "pdf" | None, "reason": por qué no se usó la vía directa o no se midió}."""
+    edge = pdf_build.find_edge()
+    if edge is None or "</body>" not in doc:
+        return {"model": None, "via": None, "reason": "sin navegador local" if edge is None else "el documento no tiene </body>"}
+    tmp = tempfile.mkdtemp(prefix="layout-")
+    try:
+        model, first = _by_stdout(edge, doc, tmp, timeout)
+        if model is not None:
+            return {"model": model, "via": "dump-dom", "reason": ""}
+        if not os.path.isfile(edge):
+            return {"model": None, "via": None, "reason": first}
+        model, second = _by_pdf(edge, doc, tmp, timeout)
+        if model is not None:
+            return {"model": model, "via": "pdf", "reason": first}
+        return {"model": None, "via": None, "reason": f"{first}; {second}"}
+    finally:        # el navegador puede seguir cerrándose: un perfil temporal ocupado no detiene la medición
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def measure(doc: str, timeout: float = TIMEOUT_S):
-    """[modelo de cada página] o None si no hay navegador local o no se pudo medir."""
-    edge = pdf_build.find_edge()
-    if edge is None or "</body>" not in doc:
-        return None
-    head, _sep, tail = doc.rpartition("</body>")
-    with tempfile.TemporaryDirectory(prefix="layout-", ignore_cleanup_errors=True) as tmp:
-        source = os.path.join(tmp, "layout.html")
-        with open(source, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(head + SCRIPT + "</body>" + tail)
-        command = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions",
-                   "--disable-component-update", "--user-data-dir=" + os.path.join(tmp, "profile"), "--dump-dom",
-                   pathlib.Path(source).as_uri()]
-        for _attempt in range(ATTEMPTS):
-            try:
-                done = subprocess.run(command, capture_output=True, timeout=timeout, check=False)
-            except (OSError, subprocess.TimeoutExpired):
-                return None
-            found = _RESULT.findall(done.stdout.decode("utf-8", "replace"))
-            if found:
-                break
-    if not found:
-        return None
-    try:
-        return json.loads(html.unescape(found[-1]))
-    except ValueError:
-        return None
+    """[modelo de cada página] o None si no hay navegador local o no se pudo medir por ninguna vía."""
+    return measure_detail(doc, timeout)["model"]
 
 
 # ------------------------------------------------------------------------------------------------ lecturas comunes del modelo

@@ -27,7 +27,7 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 | ID provisional | Decisión | Estado |
 |---|---|---|
 | H-01 | Community y Professional se desarrollan de forma independiente. | [APROBADO] |
-| H-02 | Community: gratuita. (El handoff mencionaba «futura licencia MIT»; ver LIC-01: licencia **pendiente de revisión**.) | [APROBADO] gratuita · licencia [PENDIENTE] |
+| H-02 | Community: gratuita. (El handoff mencionaba «futura licencia MIT»; ratificada el 2026-12-24, ver LIC-01-R.) | [APROBADO] |
 | H-03 | Professional: comercial, de pago, repositorio separado, licencia propietaria por definir, basada en versión identificada del núcleo Community. | [APROBADO] |
 | H-04 | Studio y Teams: ediciones futuras; no implementar. | [APROBADO] |
 | H-05 | Candidatos principales de motor: Tectonic, LuaLaTeX, WeasyPrint, Typst. | [APROBADO] |
@@ -44,7 +44,8 @@ Los identificadores `H-xx` son **provisionales, asignados por el asistente para 
 | PATH-01 | Única raíz oficial `C:\Proyectos\Corporate Editorial Reports Skill`; no crear raíces, repositorios paralelos ni directorios experimentales externos sin autorización. | [APROBADO] | 2026-12-17 |
 | GIT-01 | Commits con el correo privado `noreply` de GitHub de la cuenta del propietario; no tocar la configuración global. Ampliada en GIT-01A: **autor `Riuryk90`**; **sin trailers automáticos `Co-Authored-By`**. Actualizada en GIT-02B: correo **confirmado por el propietario** y configurado a nivel **local**. | [APROBADO] · configurada y comprobada | 2026-12-17 |
 | GIT-02 | `git init` y primer commit local **ejecutados** (GIT-02A, GIT-02B). El remoto se configuró en GIT-03B y se hizo el primer push en GIT-03C, bajo autorizaciones separadas. Cada commit nuevo, cambio de remoto y push **siguen requiriendo autorización explícita y separada**. | [APROBADO] · cada operación nueva [PENDIENTE] de autorización | 2026-12-17 / 2026-12-18 |
-| LIC-01 | Licencia Community pendiente de revisión; `LICENSE` es borrador provisional, no autoriza publicar bajo MIT y **no está versionado** (ignorado; ausente del primer commit). Community **no está oficialmente licenciada bajo MIT**. No modificar el borrador. | [APROBADO] regla · licencia [PENDIENTE] | 2026-12-17 |
+| LIC-01 | Licencia Community pendiente de revisión; `LICENSE` es borrador provisional, no autoriza publicar bajo MIT y **no está versionado** (ignorado; ausente del primer commit). Community **no está oficialmente licenciada bajo MIT**. No modificar el borrador. (Sustituida por LIC-01-R.) | [APROBADO] · histórica | 2026-12-17 |
+| LIC-01-R | El propietario ratifica **MIT** para Community 1.0 y fija `Riuryk90` como titular del aviso de copyright. `LICENSE` pasa a ser versionable. Quedan sin cubrir tipografías, fotografías, logotipos y datos. | [APROBADO] | 2026-12-24 |
 | MIG-01 | Alcance original: solo preflight y planificación. Migración física **ejecutada y verificada** en PATH-01-M1 bajo autorización expresa y separada (619/619 archivos con SHA-256; manifiesto histórico en `experiments\05B1\env\migration-manifest-sha256.txt`, **no modificar**). Carpetas de origen (obsoletas, **no operativas**): `C:\Proyectos\Corporate_Editorial_Reports` y `C:\Proyectos\Corporate_Editorial_Reports_Experiments`; **no eliminadas**, retiro sujeto a autorización. | [APROBADO] · ejecutada | 2026-12-17 |
 | M2-DOC | Saneamiento documental autorizado (PATH-01-M2): corregir rutas, gobernanza y estado sin reconstruir información no verificada. | [APROBADO] · ejecutada | 2026-12-17 |
 | GIT-01A-EXCL | **Exclusiones del repositorio (primer commit y siguientes)**: `LICENSE` (provisional), `HANDOFF.md`, `PROJECT_STATUS.md`, `TASKS.md`, `docs/publication-dossier/` (completo), `experiments/` (evidencia, caché y artefactos), `_private/`, `.claude/`. Se conservan localmente; quedan en `.gitignore`. `AGENTS.md`, `CLAUDE.md` y `DECISIONS.md` **no** se excluyen. | [APROBADO] | 2026-12-17 |
@@ -93,7 +94,6 @@ Autorizado por el propietario: commit local de FUNC-04-R2 y FUNC-05.6 (`64b5879`
 
 - Motor PDF definitivo. [PENDIENTE]
 - Identidad gráfica definitiva. [PENDIENTE]
-- Licencia Community definitiva y titular legal del copyright (LIC-01). [PENDIENTE]
 - Licencia propietaria de Professional. [PENDIENTE]
 - Cada push posterior al inicial requiere autorización explícita (GIT-02); el remoto y el primer push ya se ejecutaron. [PENDIENTE por operación]
 - Ratificación formal del contrato `report-input` v0.1 y alcance de FUNC-03 (evidencia y trazabilidad). [PENDIENTE]

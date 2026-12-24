@@ -4,6 +4,10 @@
 Lee el SVG del informe (sin navegador). Cada marca de datos lleva en `data-t` la cifra que se lee a su lado; se interpreta
 esa cifra escrita, no el número interno del motor, y se compara con el largo o la posición dibujados, admitiendo el
 redondeo de lo escrito. Un informe anterior a estas marcas queda sin comprobar, no aprobado.
+
+Dos controles de código, sin navegador (RA-04): `geometry` (coordenadas declaradas contra cifras escritas, dentro del lienzo)
+y `structure`/`css_hides` (el SVG y las hojas de estilo no usan mecanismos conocidos para ocultar o tapar). Ninguno prueba lo
+que se ve: eso es el control visual de `layout_probe`, en el navegador.
 """
 
 from __future__ import annotations
@@ -91,8 +95,153 @@ def charts_of(page) -> list:
                                  if "data-x" in node.attrs else {})})
         out.append({"type": svg.attrs.get("data-chart") or "", "attrs": svg.attrs, "marks": marks, "keys": keys,
                     "texts": texts, "refs": refs, "paths": paths, "row": row, "ticks": ticks, "hl": hl, "diffs": diffs,
-                    "words": words, "lkeys": lkeys, "moved": moved})
+                    "words": words, "lkeys": lkeys, "moved": moved, "hidden": _structure(svg)})
     return out
+
+
+# ------------------------------------------------------------------------------------------------ control estructural
+_FAINT = 0.35                          # opacidad por debajo de la cual una marca se da por no visible
+_SOLID = 0.6                           # opacidad desde la cual una forma tapa lo que hay debajo
+_BLANK = ("none", "transparent")
+_WHITE = ("#fff", "#ffffff", "white", "rgb(255,255,255)")        # el papel del motor es blanco fijo
+_BANNED = ("style", "script", "image", "mask", "clippath", "filter", "animate", "set")
+
+
+def _share(value, default: float = 1.0) -> float:
+    text = str(value if value is not None else "").strip()
+    try:
+        return float(text[:-1]) / 100 if text.endswith("%") else float(text)
+    except ValueError:
+        return default
+
+
+def _declared(attrs) -> dict:
+    """Atributos de presentación y, por encima, lo que diga `style`."""
+    out = {k: str(v if v is not None else "").strip().lower() for k, v in attrs.items()}
+    for item in str(attrs.get("style") or "").split(";"):
+        key, sep, value = item.partition(":")
+        if sep:
+            out[key.strip().lower()] = value.replace("!important", "").strip().lower()
+    return out
+
+
+def _hiding(decl: dict) -> list:
+    out = [key for key in ("clip-path", "mask", "mask-image", "-webkit-mask-image", "filter")
+           if decl.get(key) not in (None, "", "none")]
+    out += [key for key in ("opacity", "fill-opacity", "stroke-opacity") if key in decl and _share(decl[key]) < _FAINT]
+    if decl.get("display") == "none" or decl.get("visibility") in ("hidden", "collapse"):
+        out.append("display/visibility")
+    return out
+
+
+def _box(node, decl, width: float, height: float):
+    """(x0, y0, x1, y1) de un rectángulo, un círculo o una línea, en unidades del lienzo."""
+    def at(key, whole):
+        text = decl.get(key) or "0"
+        return _share(text, 0.0) * (whole if text.endswith("%") else 1.0)
+    if node.tag == "rect":
+        x, y = at("x", width), at("y", height)
+        return x, y, x + at("width", width), y + at("height", height)
+    if node.tag == "circle":
+        r = at("r", width)
+        return at("cx", width) - r, at("cy", height) - r, at("cx", width) + r, at("cy", height) + r
+    w = _share(decl.get("stroke-width"), 1.0) / 2
+    xs, ys = (at("x1", width), at("x2", width)), (at("y1", height), at("y2", height))
+    flat = ys[0] == ys[1]
+    return min(xs) - (0 if flat else w), min(ys) - (w if flat else 0), max(xs) + (0 if flat else w), max(ys) + (w if flat else 0)
+
+
+def _structure(svg) -> list:
+    """Mecanismos del propio SVG que impiden ver una marca, una línea o una clave. [] si no hay ninguno conocido."""
+    size = str(svg.attrs.get("viewbox") or "").replace(",", " ").split()
+    width, height = (_share(size[2], 0.0), _share(size[3], 0.0)) if len(size) == 4 else (0.0, 0.0)
+    opacity = {}                                                     # degradado → su mayor opacidad
+    for node in svg.walk():
+        if node.tag in ("lineargradient", "radialgradient"):
+            opacity[node.attrs.get("id")] = max((_share(_declared(k.attrs).get("stop-opacity")) for k in node.walk()
+                                                 if k.tag == "stop"), default=0.0)
+    out, shown = [], []                                              # shown: (caja, nombre) de las marcas ya pintadas
+
+    def walk(node, above: float):
+        decl = _declared(node.attrs)
+        if node.tag in _BANNED:
+            out.append(f"el gráfico contiene <{node.tag}>, que puede ocultar lo dibujado")
+            return
+        if node.tag == "defs":
+            return
+        level = above * _share(decl.get("opacity"))
+        data = "data-t" in node.attrs or "data-key" in node.attrs or node.tag == "polyline"
+        name = f"la marca «{node.attrs['data-t']}»" if "data-t" in node.attrs else \
+            "una clave de la leyenda" if "data-key" in node.attrs else "una línea" if node.tag == "polyline" else \
+            f"<{node.tag}>"
+        if (data or node.tag in ("svg", "g", "text")) and (_hiding(decl) or level < _FAINT):
+            out.append(f"{name}: oculto por {', '.join(_hiding(decl) or ['opacidad heredada'])}")
+        if node.tag in ("rect", "circle", "line", "polyline"):
+            fill = "none" if node.tag in ("line",) else decl.get("fill", "#000")
+            stroke = decl.get("stroke", "none")
+            if stroke in _BLANK or _share(decl.get("stroke-width"), 1.0) == 0:
+                stroke = "none"
+            if data and stroke == "none" and (fill in _BLANK or node.tag == "polyline"):
+                out.append(f"{name}: sin relleno ni trazo que se vean")
+            elif data and fill.replace(" ", "") in _WHITE and stroke in ("none",) + _WHITE:
+                out.append(f"{name}: blanco sobre el papel blanco")
+            elif data and fill == "none" and stroke.replace(" ", "") in _WHITE:
+                out.append(f"{name}: trazo blanco sobre el papel blanco")
+            if "data-t" in node.attrs and "data-key" not in node.attrs:
+                own = _box(node, decl, width, height)
+                if own[2] - own[0] > 0.05 and own[3] - own[1] > 0.05:
+                    shown.append((own, name))
+            elif not data and node.tag != "polyline":
+                if fill.startswith("url("):
+                    ink = opacity.get(fill[fill.find("#") + 1:].strip("\"') "), 0.0)
+                else:
+                    ink = 0.0 if fill in _BLANK else _share(decl.get("fill-opacity"))
+                if node.tag == "line" and stroke != "none" and _share(decl.get("stroke-width"), 1.0) > 5:
+                    ink = _share(decl.get("stroke-opacity"))
+                if ink * level >= _SOLID:
+                    x0, y0, x1, y1 = _box(node, decl, width, height)
+                    out.extend(f"una forma pintada después tapa {n}" for b, n in shown
+                               if x0 <= b[0] + .05 and y0 <= b[1] + .05 and x1 >= b[2] - .05 and y1 >= b[3] - .05)
+        for kid in node.kids:
+            if not isinstance(kid, str):
+                walk(kid, level)
+
+    walk(svg, 1.0)
+    return list(dict.fromkeys(out))
+
+
+_SUBJECT = re.compile(r"(?:^|[\s>+~])(\*|svg|g|rect|circle|polyline|path|line|text|\.chart|\[data-[\w-]+(?:=[^\]]*)?\])"
+                      r"(?:[.#:\[][^\s>+~]*)?$", re.I)
+
+
+def css_hides(css: str) -> list:
+    """Reglas de las hojas de estilo que apuntan a un gráfico (su último selector es un elemento SVG, `.chart`, `[data-…]`
+    o `*`) y ocultan lo que alcanzan. Incluye las de impresión, que son las del PDF. No sustituye al control visual."""
+    out = []
+    text = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+    for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", text):
+        decl = _declared({"style": body})
+        for selector in selectors.split(","):
+            selector = selector.split(";")[-1].strip()
+            found = _SUBJECT.search(selector)
+            if not found or selector.startswith("@"):
+                continue
+            target = found[1].lower()
+            why = _hiding(decl)
+            if decl.get("fill") in _BLANK and (target in ("rect", "circle") or target.startswith("[data-")):
+                why.append("fill:none")
+            if decl.get("stroke") in _BLANK and target in ("polyline", "line"):
+                why.append("stroke:none")
+            if decl.get("transform") not in (None, "", "none"):
+                why.append("transform")
+            if why:
+                out.append(f"la regla «{selector[:40]}» aplica {', '.join(why)} a un gráfico")
+    return list(dict.fromkeys(out))
+
+
+def structure(chart) -> list:
+    """Problemas estructurales de un gráfico leído con `charts_of`."""
+    return chart.get("hidden") or []
 
 
 def scale_of(chart) -> float | None:
@@ -121,10 +270,30 @@ def _linear(points, rising: bool, label: str) -> list:
     return out
 
 
+def _canvas(chart) -> list:
+    """El lienzo (`viewBox`) es el tamaño impreso en mm, desde el origen, y las marcas caen dentro. Otro lienzo cambia dónde
+    y a qué tamaño se ve cada coordenada aunque las coordenadas sean correctas."""
+    box = str(chart["attrs"].get("viewbox") or "").replace(",", " ").split()
+    sizes = [re.fullmatch(r"\s*(\d+(?:\.\d+)?)mm\s*", str(chart["attrs"].get(k) or "")) for k in ("width", "height")]
+    if not all(sizes) or len(box) != 4:
+        return ["el lienzo del gráfico no se puede comprobar: faltan viewBox o tamaño en milímetros"]
+    width, height = float(sizes[0][1]), float(sizes[1][1])
+    if any(abs(_share(a, -1.0) - b) > SLACK_MM for a, b in zip(box, (0.0, 0.0, width, height))):
+        return ["el lienzo (viewBox) no corresponde al tamaño con que se imprime el gráfico"]
+    out = []
+    for m in chart["marks"]:
+        x0, y0, x1, y1 = (m["x"], m["y"], m["x"] + m["w"], m["y"] + m["h"]) if m["w"] or m["h"] else \
+            (m["cx"], m["cy"], m["cx"], m["cy"])
+        if x0 < -0.5 or y0 < -0.5 or x1 > width + 0.5 or y1 > height + 0.5:
+            out.append(f"la marca «{m['t']}» queda fuera del lienzo")
+    return out
+
+
 def geometry(chart) -> list:
     """Discrepancias entre lo dibujado y lo escrito. [] si todo corresponde."""
     kind, marks = chart["type"], [m for m in chart["marks"] if m["value"]]
     out = [f"marca sin cifra legible «{m['t']}»" for m in chart["marks"] if not m["value"]]
+    out += _canvas(chart) if chart["marks"] else []
     if chart.get("moved"):                  # el motor no desplaza ni oculta marcas: una transformación no se puede comprobar
         out.append(f"el gráfico contiene transformaciones u ocultamientos no admitidos ({', '.join(sorted(set(chart['moved'])))})")
     if not marks:

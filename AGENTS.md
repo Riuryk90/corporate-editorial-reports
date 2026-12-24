@@ -7,7 +7,7 @@ Ningún asistente debe depender solo de su historial de conversación: el estado
 
 - Nombre comercial: **Corporate Editorial Reports**. Nombre técnico provisional: `editorial-report-build`.
 - Objetivo: una Skill/Agent Skill para producir informes editoriales corporativos (PDF/HTML) con control de calidad verificable.
-- Este repositorio es la edición **Community** (gratuita; propietario `Riuryk90`, rama `main`). **No está licenciada oficialmente bajo MIT ni bajo ninguna otra licencia**: la licencia definitiva está pendiente de revisión (LIC-01).
+- Este repositorio es la edición **Community** (gratuita; propietario `Riuryk90`, rama `main`). Licencia **MIT**, ratificada por el propietario el 2026-12-24 (LIC-01).
 - Desarrollo alternado entre Claude Code y Codex.
 
 ## 2. Leyenda de estado (usar siempre en documentos)
@@ -30,16 +30,23 @@ Resultados de verificación: solo **PASS / FAIL / BLOCKED / NOT TESTED / N/A**. 
 | **PATH-01** | La **única raíz oficial** es `C:\Proyectos\Corporate Editorial Reports Skill`. Ningún agente crea nuevas raíces de trabajo, repositorios paralelos ni directorios experimentales externos sin autorización explícita del propietario. Experimentos: `experiments\` dentro de la raíz. Contenido privado futuro: `_private\` dentro de la raíz. | [APROBADO] |
 | **GIT-01** | Identidad de commits: autor y committer **`Riuryk90`**; correo **privado `noreply` de GitHub** de la cuenta del propietario, **confirmado por el propietario** y configurado **solo a nivel local** del repositorio (la configuración global de Git no se modifica). **Prohibido añadir trailers `Co-Authored-By`** (de ningún asistente) o cualquier otro trailer automático. | [APROBADO] · configurada y comprobada |
 | **GIT-02** | **Estado:** repositorio Git inicializado (rama `main`, SHA-1); primer commit local `daa10d2e141daf78937922470d4f4594ce893d15`. El remoto `origin` está configurado y ya se realizó un push inicial (GIT-03B y GIT-03C). Cada commit nuevo, cualquier cambio de remoto y cualquier push **requieren autorización explícita y separada del propietario**. Nunca `git add .`: listas explícitas de archivos. | [APROBADO] · cada operación nueva [PENDIENTE] de autorización |
-| **LIC-01** | La licencia Community está **pendiente de revisión**. El archivo `LICENSE` es un borrador provisional, **no autoriza** publicar bajo MIT ni bajo otra licencia y **permanece excluido del repositorio** (ignorado en `.gitignore`; no está en el primer commit). No modificarlo sin autorización. | [APROBADO] regla · licencia [PENDIENTE] |
+| **LIC-01** | Community se licencia bajo **MIT** (ratificado por el propietario el 2026-12-24; titular del aviso: `Riuryk90`). `LICENSE` es versionable. No modificarlo sin autorización. No alcanza a Professional ni concede derechos sobre recursos de terceros. Publicar sigue requiriendo autorización aparte. | [APROBADO] |
 | **MIG-01** | Migración física a la raíz oficial: **completada** (bloque PATH-01-M1, 619 archivos verificados con SHA-256, manifiesto histórico en `experiments\05B1\env\migration-manifest-sha256.txt`, no modificar). Las carpetas de origen **no se eliminaron** ni se retiran sin autorización. | [APROBADO] · ejecutada |
 
 ### 3.1 Exclusiones del repositorio (decisión del propietario, bloque GIT-01A; vigentes tras el primer commit)
 
 Se **conservan localmente** pero no se versionan (están en `.gitignore`):
-`LICENSE` (provisional) · `HANDOFF.md` · `PROJECT_STATUS.md` · `TASKS.md` · `docs/publication-dossier/` · `experiments/` (evidencia, caché y artefactos generados) · `_private/` · `.claude/`.
+`HANDOFF.md` · `PROJECT_STATUS.md` · `TASKS.md` · `docs/publication-dossier/` · `experiments/` (evidencia, caché y artefactos generados) · `_private/` · `.claude/`.
 Los asistentes siguen usando `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` como estado operativo **local**; no dependen de que existan en el repositorio. `AGENTS.md`, `CLAUDE.md` y `DECISIONS.md` **sí** son candidatos a versionarse.
 
 **Visibilidad del remoto** (`Riuryk90/corporate-editorial-reports`): **Private, confirmada directamente por el propietario.** La verificación técnica mediante API autenticada **todavía no se ha realizado** y los permisos de escritura **no están verificados**. El remoto `origin` está configurado, lo cual no demuestra la visibilidad; cada push nuevo requiere autorización (GIT-02).
+
+### 3.2 Revisión separada de la construcción — REVIEW-01 [PROPUESTO]
+
+- Revisar en un **contexto de solo lectura**, distinto del que construyó; quien construye no aprueba su propio trabajo.
+- Tomar **huellas del árbol** (SHA-256 de los archivos revisados) antes y después; si difieren, la revisión no vale.
+- Ante una **denegación** o un modo de solo lectura: **detener todas las escrituras** (incluidos guiones y comandos del mismo lote) e informar; no escribir por otra vía.
+- Tras corregir, **repetir la revisión sobre la versión final**.
 
 ## 4. Decisiones aprobadas (por identificador)
 

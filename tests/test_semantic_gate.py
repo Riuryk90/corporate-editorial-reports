@@ -16,12 +16,13 @@ import premium  # noqa: E402
 import question_report  # noqa: E402
 import request_brief  # noqa: E402
 import review  # noqa: E402
-from test_planned import BRIEF, COMPETITIVE, DATA, codes, plan  # noqa: E402
+from test_planned import BRIEF, COMPETITIVE, DATA, all_visible, codes, plan  # noqa: E402
 from test_planned import build as build_unmeasured  # noqa: E402
 
 
 def build(doc=None, **kw):
     kw.setdefault("measure", lambda _doc: {"tight": [], "gaps": {}, "boxes": {}, "fitted": {}})   # medición fija, sin navegador
+    kw.setdefault("see", all_visible)
     return build_unmeasured(doc, **kw)
 
 

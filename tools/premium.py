@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sistema editorial A4 horizontal del informe por preguntas: arquetipos y estilo (**[EXPERIMENTAL]**, CER-MACRO-05).
+"""Sistema editorial horizontal (A4 y carta) del informe por preguntas: arquetipos y estilo (**[EXPERIMENTAL]**, CER-MACRO-05).
 
 Recibe el plan de páginas ya decidido (`pageplan`) y solo lo dibuja: cada cifra llega formateada desde `Figures`, que la
 registra para la revisión. La composición depende de la forma de los datos y del hueco disponible; la fotografía se usa
@@ -13,13 +13,11 @@ import re
 import statistics
 
 import charts
+import geometry
 import identity as identity_mod
 import pageplan
 import photo_library
 
-PAGE_W, PAGE_H = 297.0, 210.0
-MARGIN = 14.0
-SIDE_W, WIDE_W, BAND_H, STRIP_W = 104.0, 132.0, 62.0, 88.0
 PHOTO_LIMIT_PCT = 50.0
 SERIF = "'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif"
 SANS = "'Noto Sans','DejaVu Sans',sans-serif"
@@ -47,8 +45,10 @@ def palette(identity) -> dict:
             "style": "classic"}           # lenguaje gráfico: classic | editorial | premium (ver charts_pro.py)
 
 
-def _css(p: dict, fonts: tuple) -> str:
+def _css(p: dict, fonts: tuple, g: geometry.Geometry) -> str:
     body, serif = fonts
+    PAGE_W, PAGE_H, MARGIN = g.page_w, g.page_h, g.margin                     # ver geometry.py
+    SIDE_W, WIDE_W, BAND_H, STRIP_W = g.side_w, g.wide_w, g.band_h, g.strip_w
     return f"""
 @page{{size:{PAGE_W}mm {PAGE_H}mm;margin:0}}
 *{{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -250,6 +250,7 @@ class Renderer:
         self.gaps, self.levels = gaps, levels
         self.p = palette(identity)
         self.p["style"] = brief.get("chart_style") or "classic"
+        self.g = geometry.from_brief(brief)
         heading = SERIF
         if identity is not None and identity.fonts.get("heading", {}).get("status") == "available":
             heading = identity.font_stack("heading")
@@ -275,8 +276,8 @@ class Renderer:
         if photo is None:
             self.needed.append({"page": where, "concepts": list(concepts)})
             return None
-        width, height = photo_library.SLOTS[slot]
-        pct = 100.0 if exception else round(100 * width * height / (PAGE_W * PAGE_H), 1)
+        width, height = photo_library.slot_size(slot)
+        pct = 100.0 if exception else round(100 * width * height / (self.g.page_w * self.g.page_h), 1)
         self.placements.append({"page": where, "photo": photo["id"], "slot": slot, "surface_pct": pct,
                                 "distribution": photo["distribution"], "license": photo["license"],
                                 "category": photo["category"], **({"exception": exception} if exception else {})})
@@ -584,8 +585,8 @@ class Renderer:
                   + _lines(page["headline"], width, head) * head * 0.39 + (1.4 if band else 2.6)
                   + _lines(page["answer"], min(width, 200), answer) * answer * 0.5
                   + (1.4 + _lines(detail, width, 9) * 4.6 if detail else 0))
-        top = BAND_H + 5 if band else 9
-        return max(48.0, PAGE_H - top - 6 - 7 - titles - 8 - (5 if band else 8))
+        top = self.g.band_h + 5 if band else 9
+        return max(48.0, self.g.page_h - top - 6 - 7 - titles - 8 - (5 if band else 8))
 
     def question_page(self, page, index, total, previous, side):
         level = self.levels.get(page["number"], 0)
@@ -593,15 +594,16 @@ class Renderer:
         photo = self.place(page["concepts"], page["number"], slot, wanted=page.get("photo_id")) if slot else None
         slot = slot if photo else None
         figure, layout_class = "", ""
-        width = PAGE_W - 2 * MARGIN
+        g = self.g
+        width = g.page_w - 2 * g.margin
         if slot == "band":
             figure, layout_class = self.figure(photo, "band", "band"), " has-band"
         elif slot == "wide":
-            figure, layout_class, width = self.figure(photo, "wide-right", "wide"), " has-wide-right", PAGE_W - WIDE_W - 11 - MARGIN
+            figure, layout_class, width = self.figure(photo, "wide-right", "wide"), " has-wide-right", g.page_w - g.wide_w - 11 - g.margin
         elif slot == "side":
             where = "right" if side % 2 == 0 else "left"
             figure, layout_class = self.figure(photo, f"side-{where}", "side"), f" has-side-{where}"
-            width = PAGE_W - SIDE_W - 11 - MARGIN
+            width = g.page_w - g.side_w - 11 - g.margin
         stacked = slot in ("side", "wide")
         layout = page["layout"]
         detail = page["detail"] if layout in ("matrix", "diverging", "bridge", "hero", "conclusions", "duo") else ""
@@ -635,15 +637,15 @@ class Renderer:
         arcs = "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{self.p["focus"]}" stroke-width="{w}" '
                        f'opacity="{o}"/>' for r, w, o in ((17, 9, 1), (34, .9, .8), (48, .6, .55), (64, .5, .4), (82, .4, .25),
                                                           (102, .4, .16)))
-        lines = "".join(f'<line x1="0" y1="{y + d}" x2="{PAGE_W}" y2="{y + d}" stroke="#ffffff" stroke-width=".3" '
+        lines = "".join(f'<line x1="0" y1="{y + d}" x2="{self.g.page_w}" y2="{y + d}" stroke="#ffffff" stroke-width=".3" '
                         f'opacity="{o}"/>' for d, o in ((0, .3), (7, .18), (16, .1)))
-        return (f'<div class="plainbg"></div><svg class="motif" viewBox="0 0 {PAGE_W} {PAGE_H}" aria-hidden="true">'
+        return (f'<div class="plainbg"></div><svg class="motif" viewBox="0 0 {self.g.page_w} {self.g.page_h}" aria-hidden="true">'
                 f'{lines}{arcs}</svg>')
 
     def cover(self):
         photo = self.place(("portada", "panorama", "horizonte", "vision"), 1, "cover",
                            "portada a sangre con texto sobre degradado opaco")
-        back = self.figure(photo, "full", "cover") if photo else self.motif(232, 78)
+        back = self.figure(photo, "full", "cover") if photo else self.motif(*self.g.cover_motif)
         brand = _logo_img(self.identity) if self.identity is not None and self.identity.logo is not None else \
             f'<div class="wordmark">{esc(self.meta["organization"])}</div>'
         compared = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
@@ -680,7 +682,7 @@ class Renderer:
     def back_page(self, total):
         photo = self.place(("cierre", "orientacion", "horizonte", "logro", "camino"), total, "back",
                            "contraportada a sangre con panel opaco para el texto")
-        back = self.figure(photo, "full", "back") if photo else self.motif(218, 105)
+        back = self.figure(photo, "full", "back") if photo else self.motif(*self.g.back_motif)
         kind = ("comparación entre entidades declaradas y entre períodos" if self.intake["benchmark"] == "competitive"
                 else "evolución de una misma entidad a lo largo de la serie; no hay comparadores externos"
                 if self.intake.get("series_periods") else
@@ -718,5 +720,5 @@ class Renderer:
         if back:
             out.append(self.back_page(total))
         doc = (f'<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><title>{esc(self.meta["title"])}</title>\n'
-               f'<style>{_css(self.p, self.fonts)}</style></head>\n<body>\n' + "\n".join(out) + "\n</body></html>\n")
+               f'<style>{_css(self.p, self.fonts, self.g)}</style></head>\n<body>\n' + "\n".join(out) + "\n</body></html>\n")
         return doc, self.placements, self.needed, total

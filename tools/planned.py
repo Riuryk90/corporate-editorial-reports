@@ -21,6 +21,7 @@ import claims
 import claims_stats
 import evidence_map
 import findings as findings_mod
+import geometry
 import compose
 import facts as facts_mod
 import identity as identity_mod
@@ -31,7 +32,9 @@ import pdf_inspect
 import photo as photo_mod
 import photo_library
 import premium
+import quality
 import review as review_mod
+import series as series_mod
 import style
 import txt_intake
 import variants
@@ -72,6 +75,10 @@ def _computed(model: dict, ident: str):
 def prepare(ctx: dict) -> dict | None:
     """Hechos y brechas calculadas por las etapas oficiales; None (con pregunta) si no se pudieron registrar."""
     intake, table, fig = ctx["intake"], ctx["table"], ctx["fig"]
+    for rows in table.values():              # pp y puntos básicos se comparan por diferencia, como «%»: sin variación relativa
+        for row in rows.values():
+            if series_mod.is_percent_like(row["new"]["unit"]):
+                row["pct"] = None
     derivations, ids = _derivations(intake, table)
     pair_gaps = {}
     if derivations:
@@ -179,7 +186,7 @@ def photo_resolution(renderer, photos: list) -> list:
         if not uri:
             continue
         _mime, pixels, _clean, _stripped = photo_mod.read_image(base64.b64decode(uri.split(",", 1)[1]))
-        width, height = photo_library.SLOTS[place["slot"]]
+        width, height = photo_library.slot_size(place["slot"])
         out.append({"page": place["page"], "photo": place["photo"], "slot": place["slot"],
                     "source_px": list(source[place["photo"]]),
                     "ppi_after_crop": round(photo_library.effective_ppi(source[place["photo"]], place["slot"])),
@@ -234,7 +241,8 @@ def evaluate_claims(plan_doc, ctx: dict, facts: dict) -> tuple:
     try:
         declared = review_mod.declarations(ctx.get("approvals"))
         evaluated = claims.evaluate(specs, intake, ctx["table"], ctx["fig"], facts_mod.indicator_ids(intake, ctx["table"]),
-                                    facts_mod.entity_ids(intake), declared)
+                                    facts_mod.entity_ids(intake), declared, ctx.get("texts") or (),
+                                    ctx["meta"]["organization"])
     except claims.SpecError as exc:
         return [], [{"code": "CLAIM-SPEC", "severity": "ERROR", "where": "claims", "message": f"claims: {exc}"}]
     body = json.dumps({k: v for k, v in plan_doc.items() if k != "claims"}, ensure_ascii=False) if specs else ""
@@ -261,10 +269,16 @@ def evaluate_claims(plan_doc, ctx: dict, facts: dict) -> tuple:
     for item in evaluated:
         given = declared.get(item["id"])
         wanted = item.get("assumption")
-        if given and (not wanted or wanted["declared"] is None):
-            findings.append({"code": "REVIEW-DECLARATION", "severity": "WARNING", "where": item["id"], "message":
-                             f"la declaración de {item['id']} ya no vale: cambiaron las cifras o el cálculo, o la afirmación "
-                             "ya no la admite"})
+        if not given or (wanted and wanted["declared"] is not None):
+            continue
+        why = (f"la declaración de {item['id']} se selló con un formato anterior, que no identificaba los conceptos, el "
+               "universo ni la fuente: no se aplica; vuelva a declararla en la hoja de revisión"
+               if not given["digest"].startswith(claims_stats.SEAL + "-") else
+               f"la declaración de {item['id']} ya no vale: cambiaron los conceptos, el universo, las cifras, la fuente o el "
+               "cálculo, o la afirmación ya no la admite")
+        if wanted:
+            wanted["stale"] = why                       # la hoja también lo dice: no se arrastra en silencio
+        findings.append({"code": "REVIEW-DECLARATION", "severity": "WARNING", "where": item["id"], "message": why})
     return evaluated, findings
 
 
@@ -469,7 +483,8 @@ def review(doc: str, ctx: dict, plan: dict, facts: dict, placements: list, total
     wanted_pages = brief.get("content_pages") or len(plan["pages"])
     add("PAGES-CONTENT", len(content) == wanted_pages, f"{len(content)} páginas de contenido; pedidas {wanted_pages}")
     add("PAGES-TOTAL", len(sections) == total, f"{len(sections)} páginas en total")
-    add("ORIENTATION", f"size:{premium.PAGE_W}mm {premium.PAGE_H}mm" in doc, "todas las páginas en A4 horizontal")
+    page_format = geometry.from_brief(brief)
+    add("ORIENTATION", f"size:{page_format.css_size}" in doc, f"todas las páginas en {page_format.label}")
     warnings = [f["message"] for f in findings if f["severity"] == "WARNING" and not f["code"].startswith("REVIEW")]
     add("NARRATIVE-RULES", not warnings, "sin infracciones detectables por reglas léxicas y de cifras; no demuestra que las "
         "frases sean ciertas" if not warnings else f"sin errores; {len(warnings)} aviso(s): {'; '.join(warnings[:6])}", "WARN")
@@ -679,7 +694,20 @@ def write_record(out_dir: str, inputs: list, extra: tuple = ()) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ construcción
-def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> None:
+def visual_of(document: str, see) -> dict:
+    """Qué se ve de los gráficos en el documento dibujado; sin `see`, o sin respuesta suya, queda NOT_TESTED."""
+    pages = quality.pages_of(document)
+    model = see(document) if see else None
+    found = quality.visual_check(model if model is not None and len(model) == len(pages) else None, pages)
+    return {key: found[key] for key in ("id", "result", "detail")}
+
+
+def unsound(checks: list) -> bool:
+    """Un FAIL, o gráficos que nadie ha visto dibujados: no hay validación técnica completa ni versión aprobable."""
+    return any(c["result"] == "FAIL" or (c["id"] == "QE-CHART-VISIBLE" and c["result"] == "NOT_TESTED") for c in checks)
+
+
+def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure, see=None) -> None:
     result, intake, table, fig, brief = ctx["result"], ctx["intake"], ctx["table"], ctx["fig"], ctx["brief"]
     ask = result["questions_for_user"]
     ready = prepare(ctx)
@@ -879,6 +907,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
         result["photo_coverage"] = wanted
         if art_direction.coverage_check(wanted):
             found.append(art_direction.coverage_check(wanted))
+        found.append(visual_of(document, see))
         lost = unseen_calculations(document, plan, facts)
         found.append({"id": "METHOD-NOTE", "result": "FAIL" if lost else "PASS",
                       "detail": (f"cálculos usados cuyo resultado y cautelas no aparecen en el documento: {', '.join(lost)}"
@@ -904,11 +933,16 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
     version = review_mod.version_digest(intake, doc, pages_review, items, warnings)
     result["findings"] += review_mod.apply_pages(pages_review, ctx.get("approvals"))
     approval = review_mod.approval_state(ctx.get("approvals"), version)
+    attribution = ctx.get("attribution")                # emisor que no es ninguna entidad analizada (RA-07)
+    confirmed = review_mod.attribution_confirmed(ctx.get("approvals"), attribution)
+    unconfirmed = bool(attribution) and not confirmed
+    if attribution:
+        result["attribution"] = {**attribution, "confirmed": confirmed}
 
     fits = measured is not None and not measured["tight"] and not errors
-    sound = fits and not any(c["result"] == "FAIL" for c in neutral_checks)
+    sound = fits and not unsound(neutral_checks)
     accepted = {i["key"] for i in items if i["state"] == review_mod.ACCEPTED}
-    approved = review_mod.editorial_state(items, sound, pages_review, approval)["approved"]
+    approved = review_mod.editorial_state(items, sound, pages_review, approval, unconfirmed)["approved"]
     marks = review_mod.marks(items)
     review_mod.untag(plan, tagged & accepted)
 
@@ -924,7 +958,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
         del fig.emitted[emitted:]
         renderer, doc, layout = final()
     checks = assess(doc, layout, pages_review, approval)
-    if approved and any(c["result"] == "FAIL" for c in checks):     # sin validación técnica no hay versión aprobada
+    if approved and unsound(checks):                                # sin validación técnica no hay versión aprobada
         approved = False
         del fig.emitted[emitted:]
         renderer, doc, layout = final()
@@ -946,7 +980,12 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
                                   if c["type"] in ("interpretation", "recommendation")])
     result["status"] = ("ready_for_review" if not failed and layout is not None and not layout["tight"]
                         else "needs_information")
-    state = review_mod.editorial_state(items, result["status"] == "ready_for_review", pages_review, approval)
+    state = review_mod.editorial_state(items, result["status"] == "ready_for_review" and not unsound(checks),
+                                       pages_review, approval, unconfirmed)
+    seen = next(c for c in checks if c["id"] == "QE-CHART-VISIBLE")
+    result["visual_measurement"] = {"result": seen["result"], "detail": seen["detail"]}
+    if seen["result"] == "NOT_TESTED":
+        state["technical"] = "validación técnica incompleta: falta comprobar en el navegador qué se ve de los gráficos"
     result["review"] = state
     result["approval_version"] = version
     physical = {n: p["number"] for n, p in enumerate(plan["pages"], 1)}
@@ -959,7 +998,8 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure) -> Non
                                               list(brief.get("user_questions") or []), ctx.get("approvals"),
                                               ctx.get("review_notes"), evidence_map.notes_by_key(evidence),
                                               pages_review, version, warnings,
-                                              [e["assumption"] for e in evaluated if e.get("assumption")])
+                                              [e["assumption"] for e in evaluated if e.get("assumption")],
+                                              result.get("attribution"))
 
 
 def sheet(ctx: dict, photos_path) -> None:

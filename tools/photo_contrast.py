@@ -15,6 +15,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,7 @@ import pdf_build  # noqa: E402
 import photo_library  # noqa: E402
 
 PX = 96 / 25.4                      # milímetros a píxeles CSS
+SHOT_GRACE_S = 20                   # espera a la captura después de que el navegador devuelva el control
 METHOD = "medido sobre captura del navegador local con el texto oculto"
 _HIDE = ("<style>*{{color:transparent!important;text-shadow:none!important;caret-color:transparent!important}}"
          "svg text{{fill:transparent!important}}html,body{{margin:0!important;padding:0!important;background:#fff}}"
@@ -63,10 +65,10 @@ def _screenshot(edge: str, doc: str, index: int, size_mm, tmp: str):
                f"--window-size={round(size_mm[0] * PX)},{round(size_mm[1] * PX)}",
                "--user-data-dir=" + os.path.join(tmp, f"profile{index}"), f"--screenshot={shot}", pathlib.Path(source).as_uri()]
     try:
-        subprocess.run(command, capture_output=True, timeout=layout_probe.TIMEOUT_S, check=False)
+        subprocess.run(command, capture_output=True, timeout=layout_probe.TIMEOUT_S, check=False, env=pdf_build.browser_env())
     except (OSError, subprocess.TimeoutExpired):
         return None
-    if not os.path.isfile(shot):
+    if not pdf_build.wait_for_file(shot, b"IEND", SHOT_GRACE_S):     # el lanzador puede volver antes que la captura
         return None
     with open(shot, "rb") as fh:
         return photo_library.PILImage.open(io.BytesIO(fh.read())).convert("RGB")
@@ -83,13 +85,16 @@ def measure(doc: str, pages=None) -> dict:
     edge = pdf_build.find_edge()
     if photo_library.PILImage is None or edge is None:
         return untested("falta Pillow o el navegador local")
-    pages = pages if pages is not None else layout_probe.measure(doc)
     if pages is None:
-        return untested("no se pudo medir la maquetación")
+        found = layout_probe.measure_detail(doc)
+        pages = found["model"]
+        if pages is None:
+            return untested("no se pudo medir la maquetación: " + found["reason"])
     over = [(n, p, [el for el in p["els"] if el["bg"] is None and el["fg"]]) for n, p in enumerate(pages)]
     over = [item for item in over if item[2]]
     low, measured = [], 0
-    with tempfile.TemporaryDirectory(prefix="contrast-", ignore_cleanup_errors=True) as tmp:
+    tmp = tempfile.mkdtemp(prefix="contrast-")
+    try:
         for index, page, elements in over:
             image = _screenshot(edge, doc, index, page["size"], tmp)
             if image is None:
@@ -110,6 +115,8 @@ def measure(doc: str, pages=None) -> dict:
                 if min(ratios) < required - 0.05:
                     low.append({"page": index + 1, "text": element["text"][:40], "ratio": round(min(ratios), 2),
                                 "required": required})
+    finally:        # Python 3.12.3: TemporaryDirectory aún puede fallar si el navegador retiene el perfil
+        shutil.rmtree(tmp, ignore_errors=True)
     expected = sum(len(elements) for _index, _page, elements in over)
     if not expected:
         status, detail = "N_A", "ningún texto sobre imagen o degradado: no hay nada que medir"

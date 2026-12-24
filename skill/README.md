@@ -1,8 +1,8 @@
 # Corporate Editorial Reports
 
-**Candidato preliminar y experimental. No es la versión 1.0 y no tiene licencia concedida** (ver `NOTICE.md`).
+**Candidato preliminar y experimental, sin publicar.** Licencia MIT (ver `LICENSE` y `NOTICE.md`).
 
-Skill que convierte los datos de una persona y una solicitud en lenguaje natural en un informe corporativo editorial A4 horizontal (HTML y PDF), con cifras calculadas y trazables y una hoja de revisión humana (`review.html`). Funciona en local, sin red, con la biblioteca estándar de Python.
+Skill que convierte los datos de una persona y una solicitud en lenguaje natural en un informe corporativo editorial horizontal, A4 o carta (HTML y PDF), con cifras calculadas y trazables y una hoja de revisión humana (`review.html`). Funciona en local, sin red, con la biblioteca estándar de Python.
 
 | Documento | Para qué |
 |---|---|

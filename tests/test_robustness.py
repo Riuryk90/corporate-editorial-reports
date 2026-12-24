@@ -148,9 +148,19 @@ class FragileAssociations(unittest.TestCase):
         self.assertNotIn("p_cambios", item["stat"]["params"])
 
 
+def declaration(item, **extra):
+    """Lo que exportaría la hoja si alguien declarara exactamente lo que se le muestra (archivo de PRUEBA)."""
+    return {"review_version": "2", "data_digest": "", "decisions": {}, "declarations": {"A1": {
+        "digest": item["assumption"]["digest"], "population": "proceso ficticio", "trial": "una observación",
+        "source": "prueba", "confirmed": True, **extra}}}
+
+
 class Independence(unittest.TestCase):
     TREND = {"op": "series", "indicator": "I01", "what": "trend"}
-    NOISY = [12, 11, 15, 17, 16, 18, 22, 21, 23, 27, 26, 29]
+    # ruido independiente sembrado sobre una recta (n = 60): el control que sí puede recibir un valor p
+    LONG = [108, 111, 104, 101, 101, 110, 106, 105, 117, 119, 123, 117, 124, 126, 119, 133, 134, 148, 137, 137, 147, 143,
+            149, 144, 149, 156, 156, 155, 150, 161, 160, 166, 165, 173, 168, 171, 176, 167, 174, 175, 192, 181, 188, 190,
+            186, 181, 198, 192, 200, 190, 197, 210, 213, 198, 200, 210, 216, 215, 218, 212]
 
     def test_a_total_of_units_is_not_a_declared_sample(self):                                   # IA-05
         files = data(("Lotes", "unidades", [50, 50]), ("Pedidos", "unidades", [4, 6]))
@@ -168,17 +178,131 @@ class Independence(unittest.TestCase):
             self.assertIn("depende de los anteriores", item["text"], pattern)
 
     def test_a_trend_test_needs_a_declaration_and_then_is_reported(self):
-        files = data(("Carga", "casos", self.NOISY))
+        # RA-05: antes usaba 12 períodos con un ciclo de 3, que el diagnóstico ampliado (Ljung–Box) sí ve; con menos de 50
+        # no hay diagnóstico informativo, así que el control pasa a una serie de 60 sin estructura
+        files = data(("Carga", "casos", self.LONG))
         first = build(files, self.TREND)["by_id"]["A1"]
         self.assertIn("pendiente media", first["text"])
         self.assertNotIn("p <", first["text"])
         self.assertNotIn("p =", first["text"])
-        given = {"review_version": "2", "data_digest": "", "decisions": {}, "declarations": {"A1": {
-            "digest": first["assumption"]["digest"], "population": "proceso ficticio", "trial": "un año",
-            "source": "prueba", "confirmed": True}}}
-        result = build(files, self.TREND, approvals=given)
-        self.assertRegex(result["by_id"]["A1"]["text"], r"Mann–Kendall exacta, p [<=]")
+        result = build(files, self.TREND, approvals=declaration(first))
+        self.assertRegex(result["by_id"]["A1"]["text"], r"Mann–Kendall[^,]*, p [<=]")     # con empates no es «exacta»
         self.assertIn('data-assumption', result["review_sheet"])
+
+    def test_cycles_of_three_four_six_or_twelve_never_get_a_p_value(self):                       # RA-05
+        for period in (3, 4, 6, 12):
+            x = [100 + 5 * i + ([11] + [0] * (period - 1))[i % period] for i in range(36)]
+            result = build(data(("Carga", "casos", x)), self.TREND)
+            item = result["by_id"]["A1"]
+            self.assertIn("depende de los anteriores", item["text"], period)
+            self.assertNotIn("assumption", item, period)
+            forced = build(data(("Carga", "casos", x)), self.TREND, approvals={
+                "review_version": "2", "data_digest": "", "decisions": {}, "declarations": {"A1": {
+                    "digest": "d2-0000000000000000", "population": "x", "trial": "x", "source": "x", "confirmed": True}}})
+            self.assertNotRegex(forced["by_id"]["A1"]["text"], r"p [<=]", period)
+            self.assertIn("REVIEW-DECLARATION", codes(forced, "WARNING"), period)
+
+    def test_short_or_gappy_series_explain_why_there_is_no_test(self):                           # RA-05
+        for files, why in ((data(("Carga", "casos", self.LONG[:12])), "con menos de 50 períodos"),
+                           (data(("Carga", "casos", self.LONG[:36])), "con menos de 50 períodos"),
+                           (data(("Carga", "casos", self.LONG[:55]),
+                                 periods=[str(1900 + i + (i > 20)) for i in range(55)]), "faltan períodos")):
+            item = build(files, self.TREND)["by_id"]["A1"]
+            self.assertIn(why, item["text"])
+            self.assertNotIn("assumption", item)
+            self.assertNotRegex(item["text"], r"p [<=]")
+
+
+class DeclarationsIdentifyWhatIsDeclared(unittest.TestCase):                                     # RA-01
+    RATE = {"op": "rate", "success": "I02", "total": "I01", "sample": "independent"}
+
+    @staticmethod
+    def files(names=("Pedidos", "A tiempo"), source="Ficha A", values=([50, 50], [4, 6])):
+        lines = ["Entidad foco: Uno", f"Fuente: {source}", "Indicador | Unidad | Mejor | Entidad | 2000 | 2001"]
+        lines += [f"{n} | casos | mayor | Uno | {v[0]} | {v[1]}" for n, v in zip(names, values)]
+        return [("datos.txt", "\n".join(lines).encode())]
+
+    def test_equal_figures_from_another_concept_or_source_need_a_new_declaration(self):
+        first = build(self.files(), self.RATE)["by_id"]["A1"]
+        given = declaration(first)
+        self.assertIn("intervalo del", build(self.files(), self.RATE, approvals=given)["by_id"]["A1"]["text"])
+        for other in (self.files(source="Otra ficha"), self.files(names=("Pacientes", "Reingresos")),
+                      self.files(names=("Pacientes", "Reingresos"), source="Otra ficha")):
+            result = build(other, self.RATE, approvals=given)
+            item = result["by_id"]["A1"]
+            self.assertNotEqual(item["assumption"]["digest"], first["assumption"]["digest"])
+            self.assertNotIn("intervalo del", item["text"])
+            self.assertIn("REVIEW-DECLARATION", codes(result, "WARNING"))
+
+    def test_the_review_sheet_shows_what_is_being_declared(self):
+        result = build(self.files(), self.RATE)
+        shown = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', result["review_sheet"],
+                                     re.S)[1])["assumptions"][0]["scope"]
+        shown = {label: value for label, value in shown}
+        self.assertIn("A tiempo", shown["Éxito (numerador)"])
+        self.assertIn("Pedidos", shown["Total (denominador y universo)"])
+        self.assertEqual(shown["Entidad"], "Uno")
+        self.assertEqual(shown["Períodos"], "2000, 2001")
+        self.assertIn("Ficha A", shown["Fuente"])
+        self.assertIn("datos.txt", shown["Fuente"])
+
+    def test_a_declaration_in_the_old_format_is_not_carried_over_silently(self):
+        given = declaration(build(self.files(), self.RATE)["by_id"]["A1"], digest="f8956be5a3579a6e")
+        result = build(self.files(), self.RATE, approvals=given)
+        self.assertNotIn("intervalo del", result["by_id"]["A1"]["text"])
+        message = [f["message"] for f in result["findings"] if f["code"] == "REVIEW-DECLARATION"]
+        self.assertTrue(message and "formato anterior" in message[0], result["findings"])
+
+
+class UnitsDecideTheScale(unittest.TestCase):                                                    # RA-02
+    OP = {"op": "decompose", "total": "I01", "volume": "I02", "price": "I03"}
+
+    def run_case(self, units, total, volume=(1000, 2000), price=(1000, 1000), names=("Ingresos", "Unidades", "Precio")):
+        result = build(data((names[0], units[0], total), (names[1], units[1], list(volume)), (names[2], units[2], list(price))),
+                       self.OP)
+        item = result["by_id"]["A1"]
+        return result, item
+
+    def test_an_ambiguous_or_undeclared_scale_is_never_taken_from_the_figures(self):
+        for unit in ("MUSD", "M$", "MMUS", "$", "billones de USD"):
+            result, item = self.run_case((unit, "unidades", "USD"), [1, 2])
+            self.assertEqual(item["status"], "insufficient", unit)
+            self.assertIn("escala o moneda desconocida" if unit != "MMUS" else "no es un importe", item["reason"], unit)
+            self.assertIn("CLAIM-INSUFFICIENT", codes(result), unit)
+
+    def test_declared_units_must_reproduce_the_figures(self):
+        _result, item = self.run_case(("USD", "unidades", "USD"), [1, 2])
+        self.assertEqual(item["status"], "insufficient")
+        self.assertIn("según las unidades declaradas", item["reason"])
+        for units, total, factor in ((("millones de USD", "unidades", "USD"), [1, 2], "0.000001"),
+                                     (("miles de USD", "miles", "USD"), [1000000, 2000000], "1"),
+                                     (("millones de USD", "miles de unidades", "USD"), [1000, 2000], "0.001"),
+                                     (("USD", "envíos", "USD por envío"), [1000000, 2000000], "1")):
+            names = ("Ingresos", "Envíos", "Precio") if units[1] == "envíos" else ("Ingresos", "Unidades", "Precio")
+            _result, item = self.run_case(units, total, names=names)
+            self.assertEqual(item["status"], "verified", (units, item.get("reason")))
+            self.assertEqual(item["stat"]["params"]["escala"], factor, units)
+            self.assertIn("según las unidades declaradas", item["stat"]["assumptions"][0])
+
+    def test_other_currency_percent_price_or_foreign_denominator_abstain(self):
+        for units, why in ((("USD", "unidades", "EUR"), "misma moneda"), (("USD", "unidades", "%"), "no es un precio"),
+                           (("casos", "unidades", "USD"), "no es un importe"), (("USD", "%", "USD"), "no es un recuento"),
+                           (("USD", "unidades", "USD por hora"), "misma unidad"), (("USD", "toneladas", "USD"), "por qué unidad")):
+            _result, item = self.run_case(units, [1000000, 2000000])
+            self.assertEqual(item["status"], "insufficient", units)
+            self.assertIn(why, item["reason"], units)
+
+    def test_zero_or_negative_volume_or_price_abstain(self):
+        for volume, price in (((0, 2000), (1000, 1000)), ((1000, 2000), (1000, 0)), ((1000, -2000), (1000, 1000))):
+            _result, item = self.run_case(("USD", "unidades", "USD"), [1000000, 2000000], volume, price)
+            self.assertEqual(item["status"], "insufficient", (volume, price))
+
+    def test_basis_points_change_in_points_and_never_as_a_percentage(self):
+        for values, claim in (([200, 250], {"op": "change", "indicator": "I01"}),
+                              ([180, 200, 250], {"op": "series", "indicator": "I01", "what": "cumulative"})):
+            item = build(data(("Margen", "pb", values)), claim)["by_id"]["A1"]
+            self.assertNotIn("\u202f%", item["text"], claim)
+            self.assertIn("pb", item["text"], claim)
 
 
 class IdentitiesAndProportions(unittest.TestCase):

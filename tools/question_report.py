@@ -17,6 +17,8 @@ Salida 0 = borrador listo para revisión humana (**nunca** aprobado); 1 = falta 
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import html
 import json
 import os
@@ -30,6 +32,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import art_direction  # noqa: E402
 import compose  # noqa: E402
 import evidence_map  # noqa: E402
+import geometry  # noqa: E402
 import identity as identity_mod  # noqa: E402
 import inputs  # noqa: E402
 import pageplan  # noqa: E402
@@ -39,15 +42,17 @@ import photo_contrast  # noqa: E402
 import photo_library  # noqa: E402
 import planned  # noqa: E402
 import premium  # noqa: E402
+import layout_probe  # noqa: E402
 import quality  # noqa: E402
 import request_brief  # noqa: E402
+import review as review_mod  # noqa: E402
 import statements  # noqa: E402
 import txt_intake  # noqa: E402
 from pageplan import Figures, QuestionError, comparable, shown_in  # noqa: E402
 
 VERSION = "0.2"
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAGE_W, PAGE_H, PHOTO_LIMIT_PCT = premium.PAGE_W, premium.PAGE_H, premium.PHOTO_LIMIT_PCT
+PHOTO_LIMIT_PCT = premium.PHOTO_LIMIT_PCT
 MAX_ENTITIES = pageplan.MAX_ENTITIES
 esc = lambda v: html.escape(str(v), quote=True)
 pick_photo = photo_library.pick
@@ -116,7 +121,8 @@ def review(doc: str, brief: dict, intake: dict, pages: list, fig: Figures, table
     content = sum(k == "question" for k, _q, _s in sections)
     add("PAGES-CONTENT", content == brief["content_pages"], f"{content} páginas de contenido; pedidas {brief['content_pages']}")
     add("PAGES-TOTAL", len(sections) == total, f"{len(sections)} páginas en total (portada, índice, contenido, contraportada)")
-    add("ORIENTATION", f"size:{PAGE_W}mm {PAGE_H}mm" in doc, "todas las páginas declaradas en A4 horizontal")
+    page_format = geometry.from_brief(brief)
+    add("ORIENTATION", f"size:{page_format.css_size}" in doc, f"todas las páginas declaradas en {page_format.label}")
     index = dict(re.findall(r'<td class="a" data-answer="(\d+)">(.*?)</td>', doc))
     body = dict(re.findall(r'<p class="answer" data-answer="(\d+)">(.*?)</p>', doc))
     add("ANSWERS-MATCH", not brief["executive_index"] or index == body, "el índice repite literalmente las respuestas")
@@ -187,33 +193,65 @@ def review(doc: str, brief: dict, intake: dict, pages: list, fig: Figures, table
     return checks
 
 
-def check_pdf(data: bytes, total: int) -> list:
+def check_pdf(data: bytes, total: int, page_format: geometry.Geometry = geometry.A4_LANDSCAPE) -> list:
     info = pdf_inspect.inspect_pdf(data)
-    land = all(p["width_pt"] > p["height_pt"] for p in info["pages"])
-    a4 = all(abs(p["width_pt"] - 841.9) < 1.5 and abs(p["height_pt"] - 595.3) < 1.5 for p in info["pages"])
+    width, height = page_format.size_pt      # el tamaño exacto incluye la orientación
+    sized = all(abs(p["width_pt"] - width) < 1.5 and abs(p["height_pt"] - height) < 1.5 for p in info["pages"])
     fonts = all(f.get("embedded") for f in info["fonts"])
     smallest = min((r["size"] for p in info["pages"] for r in p["runs"] if r["text"].strip()), default=0)
     return [{"id": "PDF-PAGES", "result": "PASS" if info["page_count"] == total else "FAIL",
              "detail": f"{info['page_count']} páginas en el PDF; esperadas {total}"},
-            {"id": "PDF-LANDSCAPE-A4", "result": "PASS" if land and a4 else "FAIL", "detail": "tamaño de cada página del PDF"},
+            {"id": page_format.pdf_check, "result": "PASS" if sized else "FAIL", "detail": "tamaño de cada página del PDF"},
             {"id": "PDF-FONTS", "result": "PASS" if fonts else "FAIL", "detail": "tipografías incrustadas"},
             {"id": "PDF-MIN-TYPE", "result": "PASS" if smallest >= 7.95 else "WARN",
              "detail": f"cuerpo más pequeño del PDF: {round(smallest, 2)} pt (piso experimental de 8 pt)"}]
 
 
-def check_photo_resolution(data: bytes, photos: list) -> list:
-    """¿Lleva el PDF cada fotografía con los píxeles que se incrustaron en el documento? Anota `in_pdf` en cada una."""
+def check_photo_resolution(data: bytes, photos: list, document: str) -> list:
+    """¿Dibuja cada página del PDF la fotografía que el documento le incrustó? Se compara por página, por contenido (los
+    bytes incrustados, cuando el navegador los conserva) y se mide la escala a la que se dibuja. Anota en cada fotografía
+    `in_pdf` (True, False o None si la identidad no se pudo comprobar) y `ppi_drawn`."""
     if not photos:
         return []
-    sizes = pdf_inspect.image_sizes(data)
+
+    def result(state, detail):
+        return [{"id": "PDF-PHOTO-RESOLUTION", "result": state, "detail": detail}]
+
+    try:
+        pages = pdf_inspect.page_images(data)
+    except pdf_inspect.PdfInspectError as exc:
+        return result("NOT_TESTED", f"no se pudieron leer las imágenes de cada página del PDF: {exc}")
+    sections = re.findall(r'<section class="page.*?</section>', document, re.S)
+    lost, unproven, enlarged, scales = [], [], [], []
     for item in photos:
-        item["in_pdf"] = tuple(item["embedded_px"]) in sizes
-    lost = [f"p.{i['page']} {i['photo']}" for i in photos if not i["in_pdf"]]
-    lowest = min(i["ppi_embedded"] for i in photos)
-    return [{"id": "PDF-PHOTO-RESOLUTION", "result": "WARN" if lost else "PASS",
-             "detail": (f"el PDF no conserva los píxeles incrustados en: {', '.join(lost)}" if lost else
-                        f"{len(photos)} fotografía(s) con los píxeles incrustados; la de menor resolución, {lowest} ppp "
-                        f"(pedida {photos[0]['ppi_requested']})")}]
+        number, where = item["page"], f"p.{item['page']} {item['photo']}"
+        inside = lambda seq: seq[number - 1] if 0 < number <= len(seq) else []
+        figure = re.search(r'data-photo="' + re.escape(html.escape(item["photo"])) + r'"(?:(?!</figure>).)*?'
+                           r"data:image/[\w+.-]+;base64,([A-Za-z0-9+/=]+)", "".join(inside(sections)), re.S)
+        digest = hashlib.sha256(base64.b64decode(figure[1])).hexdigest() if figure else None
+        same = [d for d in inside(pages) if d["sha256"] == digest]
+        item["in_pdf"] = bool(same) or None
+        if not same:      # recodificada (PNG o recorte del navegador): un JPEG con otros bytes es otra imagen
+            same = [d for d in inside(pages)
+                    if (d["width"], d["height"]) == tuple(item["embedded_px"]) and not (figure and d["jpeg"])]
+            (unproven if same else lost).append(where)
+            item["in_pdf"] = None if same else False
+        if same:
+            ppi = min(min(d["width"] / (d["draw_w_pt"] / 72), d["height"] / (d["draw_h_pt"] / 72))
+                      for d in same if d["draw_w_pt"] and d["draw_h_pt"])
+            item["ppi_drawn"] = round(ppi)
+            scales.append(item["ppi_drawn"])
+            if ppi < 0.9 * item["ppi_embedded"]:
+                enlarged.append(f"{where} ({item['ppi_drawn']} ppp)")
+    if lost:
+        return result("WARN", f"el PDF no dibuja en su página la imagen incrustada en: {', '.join(lost)}")
+    if enlarged:
+        return result("WARN", f"dibujadas más grandes que su hueco, con menos resolución de la declarada: {', '.join(enlarged)}")
+    if unproven:
+        return result("NOT_TESTED", f"identidad por contenido no comprobable en: {', '.join(unproven)} (el PDF lleva la imagen "
+                                    "recodificada); en su página hay una de las dimensiones incrustadas")
+    return result("PASS", f"{len(photos)} fotografía(s): cada página dibuja la imagen que se le incrustó (mismos bytes); a la "
+                          f"escala dibujada, la de menor resolución queda en {min(scales)} ppp (pedida {photos[0]['ppi_requested']})")
 
 
 # ------------------------------------------------------------------------------------------------ etapas oficiales
@@ -265,8 +303,17 @@ def _claims(pages: list, table: dict, gaps: list) -> dict:
 def build(brief_result: dict, files: list, identity_path: str | None = None, photos_path: str | None = None,
           draft: bool = False, measure=measure_with_browser, originals: list | None = None, plan: dict | None = None,
           facts_only: bool = False, approvals: dict | None = None, review_notes: dict | None = None,
-          default_chart_style: str | None = None) -> dict:
+          default_chart_style: str | None = None, see=None) -> dict:
     """Construye en memoria (la medición usa una copia temporal). `status`: ready_for_review | needs_information | invalid."""
+    wanted = brief_result["brief"]
+    page_format = geometry.get(wanted.get("page_size") or "A4", wanted.get("orientation") or "landscape")
+    with photo_library.page_slots(page_format.slots if page_format else None):      # los huecos de foto de ese formato
+        return _build(brief_result, files, identity_path, photos_path, draft, measure, originals, plan, facts_only,
+                      approvals, review_notes, default_chart_style, see)
+
+
+def _build(brief_result, files, identity_path, photos_path, draft, measure, originals, plan, facts_only, approvals,
+           review_notes, default_chart_style, see) -> dict:
     brief = dict(brief_result["brief"])
     result = {"version": VERSION, "status": "invalid", "brief": brief_result, "findings": [], "questions_for_user": [],
               "html": None, "benchmark": None}
@@ -330,6 +377,13 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
         result["status"] = "needs_information"
         return result
     organization = organization or "Organización"
+    # RA-07: el emisor pedido no es ninguna entidad analizada. Se compara con lo que se pidió, no con el foco deducido de los
+    # datos; el aviso es el mismo confirmado o no (la confirmación la da una persona en la hoja y no cambia lo aprobado).
+    requested = brief_result["brief"]
+    attribution = review_mod.attribution(requested.get("organization"), requested.get("focus_entity"), intake["entities"])
+    if attribution:
+        result["findings"].append({"code": "ORG-MISMATCH", "severity": "WARNING", "where": "emisor",
+                                   "message": attribution["message"]})
     old, new = (p[2] for p in intake["periods"])
     kind = "Benchmark comercial" if intake["benchmark"] == "competitive" else "Revisión comparativa"
     meta = {"title": brief.get("title") or f"{kind} {old}–{new}", "organization": organization,
@@ -359,11 +413,14 @@ def build(brief_result: dict, files: list, identity_path: str | None = None, pho
     if authored:
         ctx = {"result": result, "brief": brief, "intake": intake, "meta": meta, "table": table, "fig": fig,
                "official": _official, "approvals": approvals, "review_notes": review_notes, "texts": files,
-               "default_chart_style": default_chart_style}
+               "default_chart_style": default_chart_style, "attribution": attribution}
         if facts_only:
             planned.sheet(ctx, photos_path)
         else:
-            planned.build(ctx, plan, identity_path, photos_path, compose.measure if measure else None)
+            if see is None and measure is measure_with_browser:      # una medición ajena trae también su propia vista
+                see = layout_probe.measure
+            planned.build(ctx, plan, identity_path, photos_path, compose.measure if measure else None,
+                          see if measure else None)
         return result
     result["review"] = {"draft": "borrador de planificación", "technical": "sin control semántico",
                         "editorial": "no aprobable: sin plan editorial ni hoja de revisión", "approved": False}
@@ -470,6 +527,7 @@ def _inspect(out: str) -> dict:
     return {"status": found["status"], "cycle": found["cycle"], "cycle_limit_reached": found["cycle_limit_reached"],
             "technical_score": found["technical"]["score"], "coverage_pct": found["technical"]["coverage_pct"],
             "controls_executed": controls["executed"], "confirmed_defects": controls["confirmed_defects"],
+            "visual_measurement": found["visual_measurement"],
             "not_tested": controls["not_tested"], "without_automatic_control": len(controls["not_implemented"]),
             "human_review": controls["human_review"],
             "open": [{"id": c["id"], "result": c["result"], "detail": c["detail"][:300]} for c in found["checks"]
@@ -494,6 +552,8 @@ def main(argv=None) -> int:
     parser.add_argument("--photography", choices=request_brief.PHOTOGRAPHY,
                         help="Preferencia fotográfica (prevalece sobre la solicitud).")
     parser.add_argument("--pages", type=int, help="Número de páginas de contenido (prevalece sobre la solicitud).")
+    parser.add_argument("--page-size", help="Tamaño de página, siempre horizontal: A4 (predeterminado) o carta/Letter "
+                        "(prevalece sobre la solicitud; repítalo en --verify).")
     parser.add_argument("--out", required=True, metavar="DIR")
     parser.add_argument("--facts", action="store_true",
                         help="Solo escribe la hoja de hechos citables (facts.json) y un borrador de plan.")
@@ -511,7 +571,8 @@ def main(argv=None) -> int:
             raw = fh.read(txt_intake.MAX_BYTES).decode("utf-8-sig")
         brief_result = request_brief.interpret(raw) if args.request else request_brief.from_object(json.loads(raw))
         overrides = {k: v for k, v in (("organization", args.organization), ("content_pages", args.pages),
-                                       ("photography", args.photography), ("chart_style", args.chart_style))
+                                       ("photography", args.photography), ("chart_style", args.chart_style),
+                                       ("page_size", args.page_size))
                      if v is not None}
         if overrides:
             merged = {**brief_result["brief"], **overrides}
@@ -577,8 +638,9 @@ def main(argv=None) -> int:
                     pdf_build.print_to_pdf(edge, os.path.abspath(os.path.join(args.out, "report.html")), target)
                     with open(target, "rb") as fh:
                         printed = fh.read()
-                    result["checks"] += check_pdf(printed, result["total_pages"])
-                    result["checks"] += check_photo_resolution(printed, result.get("photo_resolution") or [])
+                    result["checks"] += check_pdf(printed, result["total_pages"],
+                                                  geometry.from_brief(brief_result["brief"]))
+                    result["checks"] += check_photo_resolution(printed, result.get("photo_resolution") or [], result["html"])
                     if any(c["result"] == "FAIL" for c in result["checks"]):
                         result["status"] = "needs_information"
         if args.plan and result["html"]:

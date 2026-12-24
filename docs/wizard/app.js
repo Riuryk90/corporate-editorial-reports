@@ -16,6 +16,7 @@
     periods: ["unknown", "2", "3-4", "5-7", "8", "9-35", "36+"],
     entities: ["unknown", "one", "several", "many"],
     style: ["premium", "editorial", "classic"],
+    pageSize: ["a4", "letter"],   // landscape only: the combinations the engine has tested
     pages: ["auto", "4", "6", "8", "10", "12", "16", "other"],
     cover: ["auto", "full", "split", "type"],
     structure: ["cover", "summary", "contents", "analysis", "recommendations", "back"],
@@ -30,13 +31,16 @@
     navy: ["#0d3352", "#3f6b8a", "#b4752b"], forest: ["#23403a", "#5d7f73", "#b3672f"],
     indigo: ["#1d2b53", "#51689c", "#0f7c78"], slate: ["#14323f", "#4d7a78", "#a8622d"]
   };
-  const TEXT_LIMITS = { industryOther: 80, audienceOther: 80, organisation: 120, pagesOther: 120, title: 70, comments: 4000, sampleNotes: 1000, manual: 2000 };
+  const TEXT_LIMITS = { industryOther: 80, audienceOther: 80, organisation: 120, entity: 120, pagesOther: 120, title: 70, comments: 4000, sampleNotes: 1000, manual: 2000 };
   const HEX = /^#[0-9a-fA-F]{6}$/;
+  // First bytes of each raster type; a file is listed only if they match its declared type and the browser decodes it.
+  const SIGNATURES = { "image/png": /^\x89PNG\r\n\x1a\n/, "image/jpeg": /^\xff\xd8\xff/, "image/webp": /^RIFF[\s\S]{4}WEBP/ };
+  const MAX_FILE = 20 * 1024 * 1024;
 
   function fresh() {
     return {
-      industry: "", industryOther: "", audience: "", audienceOther: "", organisation: "", inputs: [], periods: "unknown", entities: "unknown",
-      style: "premium", pages: "auto", pagesOther: "", cover: "auto",
+      industry: "", industryOther: "", audience: "", audienceOther: "", organisation: "", entity: "", inputs: [], periods: "unknown", entities: "unknown",
+      style: "premium", pageSize: "a4", pages: "auto", pagesOther: "", cover: "auto",
       structure: ["cover", "summary", "contents", "analysis", "recommendations", "back"], analytics: ["quality", "comparison", "findings"],
       photography: "none", photoPreference: "premium", deliverables: ["pdf", "html", "review"], sampleNotes: "",
       useColors: false, primary: "#0d3352", secondary: "#3f6b8a", accent: "#b4752b", manual: "",
@@ -44,8 +48,11 @@
     };
   }
 
+  const noFiles = () => ({ samples: [], logo: null, logoRejected: "", skipped: false });
   let config = fresh();
-  let files = { samples: [], logo: null, skipped: false };
+  let files = noFiles();
+  let pending = Promise.resolve();   // one queue for sample images: the check is asynchronous, the attach order is kept
+  let logoTurn = 0;
   let suggested = [];
   const ui = { template: "", lang: (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en", mode: "advanced", step: "context", theme: "auto" };
 
@@ -146,6 +153,7 @@
         select("audience", OPTIONS.audience, "audience"),
         config.audience === "other" ? textField("audienceOther", t("specify"), { required: true }) : null,
         textField("organisation", `${t("organisation")} (${t("optional")})`, { help: t("organisationHelp") }),
+        textField("entity", t("entity"), { help: t("entityHelp") }),
         checks("inputs", OPTIONS.inputs, "inputs"),
         select("periods", OPTIONS.periods, "periods"),
         select("entities", OPTIONS.entities, "entities"),
@@ -161,8 +169,9 @@
           choice("radio", "orientation", "landscape", true, t("orientation.landscape"), ""),
           choice("radio", "orientation", "portrait", false, t("orientation.portrait"), t("orientation.portraitHelp"), { disabled: true }))),
         h("fieldset", {}, h("legend", { text: t("pageSize.label") }), h("div", { class: "options" },
-          choice("radio", "pageSize", "a4", true, t("pageSize.a4"), ""),
-          choice("radio", "pageSize", "letter", false, t("pageSize.letter"), t("pageSize.letterHelp"), { disabled: true }))),
+          OPTIONS.pageSize.map((value) => choice("radio", "pageSize", value, config.pageSize === value, t(`pageSize.${value}`), "",
+            { onchange: () => change("pageSize", value) })),
+          choice("radio", "pageSize", "a3", false, t("pageSize.a3"), t("pageSize.a3Help"), { disabled: true }))),
         radios("pages", OPTIONS.pages, "pages", {
           label: (v) => (v === "auto" || v === "other" ? t(`pages.${v}`) : v), help: (v) => (v === "auto" ? t("pages.autoHelp") : ""), note: t("pages.help")
         }),
@@ -190,11 +199,12 @@
         dropZone("samples", t("samples.drop"), t("samples.formats"), "image/png,image/jpeg,image/webp", true, addSamples),
         h("ul", { class: "thumbs" }, files.samples.map((item, index) => h("li", {},
           h("img", { src: item.url, alt: "" }),
-          h("div", {}, h("div", { class: "name", text: item.name }),
-            h("label", {}, h("span", { class: "sr-only", text: `${t("samples.purpose")}: ${item.name}` }),
+          h("div", {}, h("b", { class: "ref", text: imageId(index) }), h("div", { class: "name", text: item.name }),
+            h("label", {}, h("span", { class: "sr-only", text: `${t("samples.purpose")}: ${imageId(index)}, ${item.name}` }),
               h("select", { id: `purpose-${index}`, onchange: (event) => { item.purpose = event.target.value; update(); } },
                 OPTIONS.purpose.map((p) => h("option", { value: p, text: t(`samples.${p}`), selected: item.purpose === p }))))),
-          h("button", { type: "button", text: t("samples.remove"), "aria-label": `${t("samples.remove")}: ${item.name}`, onclick: () => removeSample(index) })))),
+          h("button", { type: "button", text: t("samples.remove"), "aria-label": `${t("samples.remove")}: ${imageId(index)}, ${item.name}`, onclick: () => removeSample(index) })))),
+        files.samples.length ? h("p", { class: "help", text: t("samples.order") }) : null,
         textField("sampleNotes", `${t("samples.notes")} (${t("optional")})`, { area: true })
       ];
     },
@@ -247,7 +257,7 @@
   }
 
   function mock() {
-    const el = h("div", { class: "mock", id: "mock", "aria-hidden": "true" },
+    const el = h("div", { class: "mock", id: "mock", "data-size": config.pageSize, "aria-hidden": "true" },
       h("div", { class: "rule" }), h("div", { class: "title", text: config.title || "Informe de gestión" }),
       h("div", { class: "bars" }, [40, 55, 48, 70, 86].map((height, index) => {
         const bar = h("span", {});
@@ -280,13 +290,52 @@
     }, h("b", { text: label }), h("div", { class: "help", text: help }), input);
   }
 
-  function addSamples(list) {
-    files.skipped = false;
-    for (const file of list) {
-      if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 20 * 1024 * 1024 || files.samples.length >= 20) { files.skipped = true; continue; }
-      files.samples.push({ name: file.name, url: URL.createObjectURL(file), purpose: "inspiration" });
+  /* The prompt names attached images by their position, never by file name. */
+  const imageId = (index) => t("samples.ref", { n: index + 1 });
+
+  /* Resolves to the size of the image, or null when the content is not the declared type or cannot be decoded. */
+  async function imageSize(file, type) {
+    try {
+      if (type === "image/svg+xml") {                    // the <img> decoder never runs scripts or loads references
+        return await new Promise((resolve) => {
+          const url = URL.createObjectURL(new Blob([file], { type }));
+          const image = new Image();
+          const end = (size) => { URL.revokeObjectURL(url); resolve(size); };
+          image.onload = () => end({ width: image.naturalWidth, height: image.naturalHeight });
+          image.onerror = () => end(null);
+          image.src = url;
+        });
+      }
+      const head = String.fromCharCode(...new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+      if (!SIGNATURES[type].test(head)) return null;
+      const bitmap = await createImageBitmap(file);      // unlike <img>, it also rejects truncated files
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      return size;
+    } catch (error) {
+      return null;
     }
-    render();
+  }
+
+  /* While a file is being checked the body says so (the tests wait for it). */
+  function checking(delta) {
+    const count = Number(document.body.dataset.checking || 0) + delta;
+    if (count) document.body.dataset.checking = count; else delete document.body.dataset.checking;
+  }
+
+  function addSamples(list) {
+    const target = files;
+    checking(1);
+    pending = pending.then(async () => {
+      target.skipped = false;
+      for (const file of list) {
+        const readable = Object.prototype.hasOwnProperty.call(SIGNATURES, file.type) && file.size <= MAX_FILE && await imageSize(file, file.type);
+        if (files !== target) return;                    // reset while checking
+        if (!readable || target.samples.length >= 20) { target.skipped = true; continue; }
+        target.samples.push({ name: file.name, url: URL.createObjectURL(file), purpose: "inspiration" });
+      }
+      render();
+    }).catch(() => { target.skipped = true; render(); }).finally(() => checking(-1));   // the queue must not stay broken
   }
 
   function removeSample(index) {
@@ -299,27 +348,34 @@
   function removeLogo() {
     if (files.logo) URL.revokeObjectURL(files.logo.url);
     files.logo = null;
+    files.logoRejected = "";
+    logoTurn += 1;                                       // a logo still being checked is dropped
     suggested = [];
     render();
   }
 
-  function setLogo(list) {
+  async function setLogo(list) {
     const file = list[0];
     if (!file) return;
     removeLogo();
-    const kind = /\.svg$/i.test(file.name) ? "svg" : /\.png$/i.test(file.name) ? "png" : "other";
-    const logo = { name: file.name, url: URL.createObjectURL(file), kind, size: file.size, ratio: 1, active: false };
-    files.logo = logo;
-    const probe = new Image();
-    probe.onload = () => { if (probe.naturalHeight) logo.ratio = probe.naturalWidth / probe.naturalHeight; update(); };
-    probe.src = logo.url;
-    if (kind === "svg" && file.size <= CAP.limits.logoSvgKiB * 1024) {
-      file.text().then((body) => {
-        logo.active = /<(script|text|style|foreignObject|image|use|a)\b|<!ENTITY|<!\[CDATA|\son\w+\s*=|href\s*=|url\((?!#)/i.test(body);
-        update();
-      });
+    const target = files;
+    const turn = logoTurn;
+    const kind = /\.svg$/i.test(file.name) ? "svg" : /\.png$/i.test(file.name) ? "png" : "";
+    if (!kind) { target.logoRejected = "logoFormat"; render(); return; }
+    const type = kind === "svg" ? "image/svg+xml" : "image/png";
+    checking(1);
+    try {
+      const size = file.size <= MAX_FILE && await imageSize(file, type);
+      const active = size && kind === "svg" && file.size <= CAP.limits.logoSvgKiB * 1024
+        && /<(script|text|style|foreignObject|image|use|a)\b|<!ENTITY|<!\[CDATA|\son\w+\s*=|href\s*=|url\((?!#)/i.test(await file.text());
+      if (files !== target || turn !== logoTurn) return;
+      if (!size) target.logoRejected = "logoContent";
+      else target.logo = { name: file.name, url: URL.createObjectURL(new Blob([file], { type })), kind, size: file.size,
+                           ratio: size.width && size.height ? size.width / size.height : 1, active: !!active };
+      render();
+    } finally {
+      checking(-1);
     }
-    render();
   }
 
   function suggestColours() {
@@ -422,11 +478,11 @@
         if (accent < 3) add("warning", "colors", "contrastAccent", { ratio: accent.toFixed(1) });
       }
     }
+    if (files.logoRejected) add("warning", "logo", files.logoRejected);
     const logo = files.logo;
     if (logo) {
-      if (logo.kind === "other") add("error", "logo", "logoFormat");
       if (/[<>"|?*%]|^[A-Za-z][A-Za-z0-9+.-]*:/.test(logo.name)) add("error", "logo", "logoName");   // the engine refuses these
-      if (logo.kind !== "other" && logo.size > (logo.kind === "png" ? CAP.limits.logoPngKiB : CAP.limits.logoSvgKiB) * 1024) add("error", "logo", "logoBig");
+      if (logo.size > (logo.kind === "png" ? CAP.limits.logoPngKiB : CAP.limits.logoSvgKiB) * 1024) add("error", "logo", "logoBig");
       if (logo.ratio > CAP.limits.maxLogoRatio || logo.ratio < 1 / CAP.limits.maxLogoRatio) add("error", "logo", "logoRatio");
       if (logo.active) add("warning", "logo", "logoActive");
       if (!has(c.structure, "cover") && !has(c.structure, "back")) add("warning", "logo", "logoCover");
@@ -445,23 +501,28 @@
                         committee: "el comité de administración", investors: "inversionistas" };
     let first = "Necesito un informe";
     if (audiences[c.audience]) first += ` para ${audiences[c.audience]}`;
-    first += ", en A4 horizontal";
+    first += c.pageSize === "letter" ? ", en tamaño carta horizontal" : ", en A4 horizontal";
     const pages = c.pages === "other" ? (/^\s*\d+\s*$/.test(c.pagesOther) ? c.pagesOther.trim() : "") : c.pages === "auto" ? "" : c.pages;
     if (pages) first += `, con ${pages} páginas de contenido`;
     const part = (name, word) => (has(c.structure, name) ? `Con ${word}.` : `Sin ${word}.`);
     const style = { premium: "Gráficos premium.", editorial: "Gráficos sobrios.", classic: "Gráficos clásicos." }[c.style];
     const images = c.photography === "none" ? "Sin fotografías."
       : { institucional: "Fotografía institucional.", premium: "Fotografías en la mayoría de las páginas.", visual: "Fotografías en todas las páginas." }[c.photoPreference];
-    const title = c.title.replace(/[."«»]/g, " ").replace(/\s+/g, " ").trim();
+    // Free text travels between «…», without inner quotes or line breaks: the engine never reads it as an order.
+    const delimited = (label, value) => {
+      const clean = value.replace(/[«»]/g, " ").replace(/\s+/g, " ").trim();
+      return clean ? `${label}: «${clean}».` : "";
+    };
     return [`${first}.`, part("cover", "portada"), part("contents", "índice"), part("back", "contraportada"), style, images,
-            title ? `Titulo: ${title}.` : ""].filter(Boolean).join(" ");   // without accent: the engine only reads "Titulo:"
+            delimited("Titulo", c.title),   // without accent: earlier engines only read "Titulo:"
+            delimited("Organización emisora", c.organisation), delimited("Entidad foco", c.entity)].filter(Boolean).join(" ");
   }
 
   function identityProfile() {
     const c = config;
     const profile = { identity_version: "0.1" };
     if (c.organisation.trim()) profile.organization = { name: c.organisation.trim() };
-    if (files.logo && files.logo.kind !== "other") profile.logo = { path: files.logo.name, alt: c.organisation.trim() || "Logotipo" };
+    if (files.logo) profile.logo = { path: files.logo.name, alt: c.organisation.trim() || "Logotipo" };
     if (c.useColors) profile.colors = { primary: c.primary, secondary: c.secondary, accent: c.accent };
     if (!profile.logo && !profile.colors) return null;
     profile.brand = { treatment: "restrained" };
@@ -481,12 +542,14 @@
     if (c.industry) item(p.industry, oneLine(named("industry", c.industry, c.industryOther)));
     if (c.audience) item(p.audience, oneLine(named("audience", c.audience, c.audienceOther)));
     item(p.organisation, oneLine(c.organisation) || p.askMe);
+    if (oneLine(c.entity)) item(p.entity, oneLine(c.entity));
+    if (oneLine(c.organisation) || oneLine(c.entity)) out.push(`- ${p.confirmNames}`);
     if (c.inputs.length) item(p.data, c.inputs.map((v) => t(`inputs.${v}`)).join("; "));
     if (c.periods !== "unknown") item(p.periods, t("periods")[c.periods]);
     if (c.entities !== "unknown") item(p.entities, t(`entities.${c.entities}`));
 
     section(p.build);
-    out.push(`- ${p.language}`, `- ${p.format}`);
+    out.push(`- ${p.language}`, `- ${c.pageSize === "letter" ? p.formatLetter : p.format}`);
     item(p.style, t(`style.${c.style}`));
     out.push(`- ${c.pages === "auto" ? p.pagesAuto : t("prompt.pages", { value: c.pages === "other" ? oneLine(c.pagesOther) : c.pages })}`);
     item(p.parts, c.structure.map((v) => t(`structure.${v}`)).join(", "));
@@ -514,7 +577,7 @@
 
     if (files.samples.length) {
       section(p.samples);
-      out.push(...files.samples.map((s) => `- ${oneLine(s.name)} — ${t(`samples.${s.purpose}`)}`), p.samplesNote);
+      out.push(...files.samples.map((s, index) => `- ${imageId(index)} — ${t(`samples.${s.purpose}`)}`), p.samplesNote);
       if (c.sampleNotes.trim()) out.push(quote(c.sampleNotes));
     }
 
@@ -629,7 +692,7 @@
     check.push(config.inputs.length ? t("checklist.data", { formats: config.inputs.map((v) => t(`inputs.${v}`)).join(", ") }) : t("checklist.dataAny"));
     if (files.logo) check.push(t("checklist.logo", { name: files.logo.name }));
     else if (config.logoPlacement !== "auto") check.push(t("checklist.logoNamed"));
-    for (const s of files.samples) check.push(t("checklist.sample", { name: s.name, purpose: t(`samples.${s.purpose}`) }));
+    files.samples.forEach((s, index) => check.push(t("checklist.sample", { id: imageId(index), name: s.name, purpose: t(`samples.${s.purpose}`) })));
     if (config.photography === "library") check.push(t("checklist.images"));
     if (config.manual.trim()) check.push(t("checklist.manual"));
     check.push(t("checklist.privacy"));
@@ -687,7 +750,7 @@
     for (const s of files.samples) URL.revokeObjectURL(s.url);
     if (files.logo) URL.revokeObjectURL(files.logo.url);
     config = fresh();
-    files = { samples: [], logo: null, skipped: false };
+    files = noFiles();
     suggested = [];
     ui.step = "context";
     ui.template = "";

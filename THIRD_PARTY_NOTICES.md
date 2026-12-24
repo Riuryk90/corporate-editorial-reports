@@ -1,10 +1,43 @@
 # Avisos de terceros
 
-**Estado:** este repositorio **no incorpora ni redistribuye** código, fuentes tipográficas, cachés ni binarios de terceros. Todo lo listado se **usó o se evaluó solo en un experimento local** (`docs/EXPERIMENTS.md`); sus archivos no se versionan (el caché y los artefactos generados quedan en `experiments/`, excluido de Git).
+**Estado:** ni el paquete de la Skill ni el repositorio **incorporan o redistribuyen** código, tipografías, fotografías, cachés o binarios de terceros (búsqueda acotada de cabeceras, identificadores SPDX, importaciones y tipos de archivo; análisis de similitud de código: NOT TESTED). La licencia MIT del proyecto (`LICENSE`) no se extiende a lo que aquí se lista.
 
-Las licencias **no han sido verificadas** y no se afirman aquí. Esta tabla no concede ningún permiso. Antes de cualquier redistribución habrá que verificar la licencia de cada componente, registrar su versión y hash SHA-256 y revisar los avisos requeridos.
+## Requisitos que instala cada persona (no se distribuyen)
 
-## Uso experimental (no redistribuido)
+| Componente | Para qué | Licencia |
+|---|---|---|
+| Python 3.12 o superior y su biblioteca estándar | Motor, instalador y pruebas | Python Software Foundation License |
+| Microsoft Edge | PDF, medición de cabida y comprobación visual, en local | Software propietario, con los términos de Microsoft |
+| Pillow (opcional) | Reducir y recortar imágenes | HPND, según los metadatos de la versión 10.3.0 usada en las pruebas |
+
+## Tipografías (se usan las instaladas; no se incluye ninguna)
+
+Los PDF incrustan subconjuntos de las fuentes del equipo donde se generan.
+
+| Familia | Licencia |
+|---|---|
+| Linux Libertine | GPL con excepción tipográfica, u OFL 1.1 |
+| Noto Sans y Noto Serif | OFL 1.1 |
+| Liberation Sans y Liberation Serif | OFL 1.1 |
+| DejaVu Sans y DejaVu Serif | Bitstream Vera y Arev (permisiva; no trata la incrustación de forma expresa) |
+| Carlito | OFL 1.1 (según el catálogo del proyecto; no comprobado en línea) |
+| Caladea | Apache 2.0 (según el catálogo del proyecto; no comprobado en línea) |
+
+Si falta alguna, el navegador usa la siguiente o una del sistema, cuya licencia es la suya. El control `PDF-FONTS-LICENSE` avisa cuando un PDF incrusta una familia sin licencia registrada.
+
+## Datos de referencia en las pruebas
+
+National Institute of Standards and Technology (NIST): *Statistical Reference Datasets* (NIST Standard Reference Database 140) y *e-Handbook of Statistical Methods*. Son cifras factuales, citadas con atribución. NIST indica que sobre sus bases de referencia puede asegurarse copyright: **su situación fuera de EE. UU. no está resuelta**. NIST no certifica ni respalda este producto.
+
+## Métodos consultados
+
+[`docs/RESEARCH-ADOPTION-MATRIX.md`](docs/RESEARCH-ADOPTION-MATRIX.md) registra las metodologías revisadas; declara que no se copió código ni texto.
+
+## Histórico: herramientas usadas solo en experimentos locales
+
+Nada de esto se distribuye. Sus licencias **no se han verificado** y no se afirman aquí; los experimentos y sus archivos quedan fuera de Git (`docs/EXPERIMENTS.md`).
+
+### Uso experimental (no redistribuido)
 
 | Componente | Rol en el experimento | Versión observada | Licencia |
 |---|---|---|---|
@@ -20,7 +53,7 @@ Las licencias **no han sido verificadas** y no se afirman aquí. Esta tabla no c
 
 Nota: los PDF de prueba generados incrustan subconjuntos de Noto Sans y DejaVu Sans. Esos PDF **no se versionan ni se distribuyen**.
 
-## Candidatos y referencias (no incluidos)
+### Candidatos y referencias (no incluidos)
 
 | Componente | Rol | Estado | Licencia |
 |---|---|---|---|
@@ -30,4 +63,4 @@ Nota: los PDF de prueba generados incrustan subconjuntos de Noto Sans y DejaVu S
 | Chromium / Playwright | referencia experimental y QA | herramienta externa del entorno; no usado | [PENDIENTE verificar] |
 | Diagram Design | referencia técnica; adaptador opcional futuro | no incorporado | [PENDIENTE verificar] |
 
-Toda fuente tipográfica o recurso que se incorpore en el futuro deberá registrarse aquí con su licencia y hash SHA-256.
+Toda tipografía, imagen, biblioteca o dato que se incorpore en adelante se registra aquí, con su licencia y su huella SHA-256, antes de distribuirlo.

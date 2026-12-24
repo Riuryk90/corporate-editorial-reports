@@ -257,6 +257,28 @@ class Trend(unittest.TestCase):
         self.assertRaises(s.NotApplicable, s.mann_kendall, [2] * 12)
 
 
+class Portmanteau(unittest.TestCase):                                                          # RA-05
+    def test_chi_square_tail_matches_tables_and_numerical_integration(self):
+        # NIST/SEMATECH e-Handbook 1.3.6.7.4, valores críticos de ji-cuadrado (cola 0,05 y 0,10)
+        for x, df, p in ((3.841, 1, 0.05), (2.706, 1, 0.10), (18.307, 10, 0.05), (21.026, 12, 0.05), (36.415, 24, 0.05)):
+            self.assertAlmostEqual(s.chi2_sf(x, df), p, places=3)
+        for x, df in ((3.0, 4), (12.5, 7), (40.0, 12)):
+            density = lambda t: math.exp((df / 2 - 1) * math.log(t) - t / 2 - math.lgamma(df / 2) - df / 2 * math.log(2))
+            self.assertAlmostEqual(s.chi2_sf(x, df), 1 - simpson(density, 1e-9, x), places=6)
+        self.assertEqual(s.chi2_sf(0, 3), 1.0)
+
+    def test_ljung_box_follows_its_definition(self):
+        mu = statistics.fmean(SAMPLE)
+        base = sum((x - mu) ** 2 for x in SAMPLE)
+        r = [sum((a - mu) * (b - mu) for a, b in zip(SAMPLE, SAMPLE[k:])) / base for k in (1, 2, 3)]
+        n = len(SAMPLE)
+        q = n * (n + 2) * sum(v * v / (n - k) for k, v in enumerate(r, 1))
+        out = s.ljung_box(SAMPLE, 3)
+        self.assertAlmostEqual(out["q"], q)
+        self.assertAlmostEqual(out["p_value"], s.chi2_sf(q, 3))
+        self.assertRaises(s.NotApplicable, s.ljung_box, SAMPLE, n - 2)
+
+
 class Decomposition(unittest.TestCase):
     def test_price_volume_adds_up(self):
         out = s.price_volume(100, 10, 110, 12)

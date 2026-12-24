@@ -56,8 +56,8 @@ def _parse_objects(data: bytes) -> dict[int, tuple[bytes, bytes | None]]:
                     raw = zlib.decompress(raw)
                 except zlib.error as exc:
                     raise PdfInspectError(f"objeto {num}: flujo Flate dañado") from exc
-            elif re.search(rb"/Filter\s*(\[|/)", dict_part) and b"/Filter" in dict_part:
-                raw = None  # filtro no soportado (p. ej. DCT): no se usa
+            elif re.search(rb"/Filter\s*(\[|/)", dict_part) and not re.search(rb"/Filter\s*/DCTDecode\b", dict_part):
+                raw = None  # filtro no soportado: no se usa (un JPEG se conserva tal cual para identificarlo por contenido)
             objs[num] = (dict_part, raw)
             pos = data.find(b"endobj", end) + 6
         else:
@@ -238,22 +238,8 @@ def _runs(content: bytes, fonts: dict[str, dict], height: float) -> list[dict]:
 
 
 # ------------------------------------------------------------------ documento
-def image_sizes(data: bytes) -> list:
-    """(ancho, alto) en píxeles de cada imagen incrustada, sin contar las máscaras de transparencia."""
-    objs = _parse_objects(data)
-    masks = {_ref(body, b"SMask") for body, _stream in objs.values()}
-    out = []
-    for num, (body, _stream) in objs.items():
-        if num not in masks and re.search(rb"/Subtype\s*/Image\b", body):
-            width, height = re.search(rb"/Width\s+(\d+)", body), re.search(rb"/Height\s+(\d+)", body)
-            if width and height:
-                out.append((int(width[1]), int(height[1])))
-    return sorted(out)
-
-
-def inspect_pdf(data: bytes) -> dict:
-    """Hechos medidos de un PDF de Chromium. Lanza `PdfInspectError` si no se puede leer."""
-    objs = _parse_objects(data)
+def _page_order(objs) -> tuple:
+    """(número del catálogo, números de las páginas en orden)."""
     cat = next((n for n, (b, _) in objs.items() if re.search(rb"/Type\s*/Catalog", b)), None)
     if cat is None:
         raise PdfInspectError("sin catálogo")
@@ -277,6 +263,65 @@ def inspect_pdf(data: bytes) -> dict:
             order.append(n)
 
     walk(root)
+    return cat, order
+
+
+def _resources(objs, body: bytes) -> bytes:
+    ref = re.search(rb"/Resources\s+(\d+) 0 R", body)
+    return objs[int(ref[1])][0] if ref and int(ref[1]) in objs else body
+
+
+def _draws(objs, content: bytes, resources: bytes, ctm: tuple, out: list, depth: int = 0) -> None:
+    """Imágenes que un flujo de contenido dibuja de verdad (operador `Do`), entrando en los formularios que use."""
+    table = re.search(rb"/XObject\s*<<([^<>]*)>>", resources)
+    names = {name: int(num) for name, num in re.findall(rb"/([^\s/<>]+)\s+(\d+) 0 R", table[1] if table else b"")}
+    stack, operands = [], []
+    for m in _TOK.finditer(content):
+        t = m.group(0)
+        if t[:1] in (b"<", b"(", b"/", b"[", b"]") or re.fullmatch(rb"[-+]?\d*\.?\d+", t):
+            operands.append(t)
+            continue
+        if t == b"q":
+            stack.append(ctm)
+        elif t == b"Q":
+            ctm = stack.pop() if stack else ctm
+        elif t == b"cm" and len(operands) >= 6:
+            ctm = _mul(tuple(float(x) for x in operands[-6:]), ctm)
+        elif t == b"Do" and operands:
+            body, stream = objs.get(names.get(operands[-1][1:]), (b"", None))
+            if re.search(rb"/Subtype\s*/Image\b", body):
+                size = [re.search(rb"/" + k + rb"\s+(\d+)", body) for k in (b"Width", b"Height")]
+                if all(size) and stream is not None:
+                    out.append({"width": int(size[0][1]), "height": int(size[1][1]),
+                                "sha256": hashlib.sha256(stream).hexdigest(), "jpeg": b"/DCTDecode" in body,
+                                "draw_w_pt": math.hypot(ctm[0], ctm[1]), "draw_h_pt": math.hypot(ctm[2], ctm[3])})
+            elif re.search(rb"/Subtype\s*/Form\b", body) and stream is not None and depth < 8:
+                matrix = _num_list(body, b"Matrix")
+                _draws(objs, stream, _resources(objs, body), _mul(tuple(matrix), ctm) if matrix else ctm, out, depth + 1)
+        operands = []
+
+
+def page_images(data: bytes) -> list:
+    """Por página, cada imagen dibujada: píxeles, huella del flujo almacenado (los bytes del JPEG, o los píxeles ya
+    descomprimidos) y tamaño de dibujo en puntos. Una imagen reutilizada figura en cada página que la dibuja."""
+    objs = _parse_objects(data)
+    pages = []
+    for number in _page_order(objs)[1]:
+        body = objs[number][0]
+        content = objs.get(_ref(body, b"Contents"), (b"", b""))[1] or b""
+        found: list = []
+        try:
+            _draws(objs, content, _resources(objs, body), (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), found)
+        except (ValueError, IndexError) as exc:
+            raise PdfInspectError("contenido no interpretable (imágenes)") from exc
+        pages.append(found)
+    return pages
+
+
+def inspect_pdf(data: bytes) -> dict:
+    """Hechos medidos de un PDF de Chromium. Lanza `PdfInspectError` si no se puede leer."""
+    objs = _parse_objects(data)
+    cat, order = _page_order(objs)
     info_obj = re.search(rb"/Info\s+(\d+) 0 R", data[data.rfind(b"trailer"):] if b"trailer" in data else data)
     info_body = objs[int(info_obj.group(1))][0] if info_obj and int(info_obj.group(1)) in objs else b""
     pages = []

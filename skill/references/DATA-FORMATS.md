@@ -61,5 +61,6 @@ Huella en Windows: `Get-FileHash -Algorithm SHA256 archivo`. Ese registro permit
 | Serie con períodos ausentes | se informa el hueco; no se interpola |
 | Indicador con un solo período | no se compara; se informa |
 | Unidad que cambia entre períodos o entre entidades | no se compara ni se convierte |
+| Escala o moneda abreviadas (`M$`, `MUSD`, `$`, `billones`) | la cifra se usa, pero no los cálculos que necesitan la escala: escribe «miles de USD», «millones de pesos» |
 | Base cero o negativa | cambio absoluto, sin porcentaje |
 | Total que no cuadra con sus partes | aviso; no se descompone |

@@ -90,7 +90,7 @@ def retention(pixels, slot: str, box, focal) -> float:
     """Parte de la caja del sujeto que queda dentro del recorte que hará `photo_library.data_uri`."""
     if not box:
         return 1.0
-    width, height = photo_library.SLOTS[slot]
+    width, height = photo_library.slot_size(slot)
     image, hole = pixels[0] / pixels[1], width / height
     cw, ch = (hole / image, 1.0) if image > hole else (1.0, image / hole)
     left, top = min(1 - cw, max(0.0, focal[0] - cw / 2)), min(1 - ch, max(0.0, focal[1] - ch / 2))
@@ -117,7 +117,7 @@ def kept_regions(photo: dict, slot: str, focal) -> float:
 
 def _edge_focals(pixels, slot: str, boxes) -> list:
     """Encuadres que hacen coincidir un borde del recorte con el borde de una región: los únicos en que puede caber justo."""
-    width, height = photo_library.SLOTS[slot]
+    width, height = photo_library.slot_size(slot)
     image, hole = pixels[0] / pixels[1], width / height
     cw, ch = (hole / image, 1.0) if image > hole else (1.0, image / hole)
     axes = []

@@ -1,29 +1,34 @@
 # Avisos
 
-Candidato preliminar y experimental del proyecto «Corporate Editorial Reports Skill». **Licencia pendiente de decisión del propietario: este paquete no concede ninguna** y no debe redistribuirse.
+Corporate Editorial Reports, edición Community. Candidato preliminar y experimental.
 
-## Inventario
-| Componente | Titularidad y origen | Estado |
-|---|---|---|
-| Motor (`engine/tools`), instalador y `scripts/cer.py` | código propio del proyecto | licencia pendiente |
-| Instrucciones y documentación | propias del proyecto | licencia pendiente |
-| Pruebas | propias; cifras de referencia públicas de NIST | licencia pendiente |
-| Ejemplos | datos ficticios propios | licencia pendiente |
-| Contribuciones | un solo autor registrado en el historial; parte del trabajo se escribió con asistencia de agentes de IA | alcance de la protección de ese material: pendiente de criterio jurídico |
-| Python y su biblioteca estándar | instalación del usuario | no se distribuye |
-| Microsoft Edge | instalación del usuario | no se distribuye; solo se invoca en local |
-| Pillow (opcional) | instalación del usuario | no se distribuye |
-| Tipografías | las del equipo local; el paquete no incluye ninguna | los PDF las incrustan; sus licencias no están verificadas |
-| Fotografías y logotipos | los aporta la persona | ninguno incluido; `report.html` y `report.pdf` los incrustan |
-| Recursos incrustados en el paquete | ninguno (sin imágenes, fuentes ni binarios; lo comprueba el armado) | — |
+## Licencia
 
-## Derechos pendientes antes de publicar
-- Elegir y aprobar la licencia del núcleo Community (se prepara para una posible licencia MIT; **hoy no se concede ninguna**).
-- Criterio sobre el material escrito con asistencia de IA.
-- Permisos de las tipografías que incrustan los informes y de cualquier fotografía que aporte una persona: la licencia del motor no los cubre.
-- Cualquier edición distinta de Community queda fuera de este paquete.
+Copyright (c) 2026 Riuryk90.
 
-## Código y metodologías de terceros
-No se incorpora código, texto ni recurso de terceros. Los métodos estadísticos son de dominio matemático común; las pruebas usan cifras de referencia publicadas por NIST (e-Handbook y Statistical Reference Datasets, obra del Gobierno de EE. UU.). NIST no certifica, aprueba ni respalda este producto. Las fuentes consultadas figuran en la documentación del proyecto.
+El motor, las instrucciones, la documentación, las pruebas y los ejemplos se publican bajo la licencia MIT (ver `LICENSE`). Se entregan sin garantía de ningún tipo.
 
-Los informes en PDF generados incrustan las tipografías que use el equipo: antes de distribuirlos, compruebe que esas fuentes lo permiten.
+## Lo que esta licencia no cubre
+
+| Elemento | Situación |
+|---|---|
+| Tipografías | El paquete no incluye ninguna. Los PDF incrustan las que haya en su equipo (por ejemplo, Linux Libertine, Noto o DejaVu), cada una con su propia licencia: compruébela antes de distribuir un informe |
+| Fotografías y logotipos | Los aporta usted; ninguno viaja con el paquete. Compruebe que puede usarlos y distribuirlos |
+| Python y su biblioteca estándar, Microsoft Edge, Pillow (opcional) | Se instalan aparte, con sus propias licencias; no se distribuyen |
+| Nombres y marcas de terceros | Pertenecen a sus titulares |
+
+## Asistencia de inteligencia artificial
+
+Parte del código, la documentación y los ejemplos se escribió con asistencia de agentes de inteligencia artificial. La protección por derechos de autor de ese material puede ser limitada según la jurisdicción; la licencia concede los derechos que el titular tenga.
+
+## Datos y métodos de terceros
+
+No se incorpora código ni texto de terceros. Los métodos estadísticos son procedimientos matemáticos de uso común. Las pruebas citan cifras de referencia del National Institute of Standards and Technology (NIST): *e-Handbook of Statistical Methods* y *Statistical Reference Datasets*, NIST Standard Reference Database 140. NIST no certifica, aprueba ni respalda este producto.
+
+## Sin asesoramiento ni certificación
+
+Este software no presta asesoramiento financiero, contable, de inversión ni legal, y no aprueba ni certifica informes. Toda cifra y todo informe requieren revisión y aprobación humanas antes de usarse o difundirse.
+
+## English summary
+
+Copyright (c) 2026 Riuryk90. Released under the MIT License (see `LICENSE`), without warranty. Fonts, photographs, logos, data, Python, Microsoft Edge and Pillow are not covered and are not distributed here. Parts of the project were written with AI assistance. NIST reference values are used in the tests; NIST does not endorse this product. Not financial, accounting, investment or legal advice; every report needs human review.

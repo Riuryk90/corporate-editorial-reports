@@ -69,6 +69,12 @@ KNOWN_FONT_LICENSES = {
 }
 # ID-01: familias del catálogo de identidad (misma procedencia: tabla `name` de los archivos locales).
 KNOWN_FONT_LICENSES.update(layout_html.idn.FONT_LICENSES_BY_PDF_FAMILY)
+# Serif del estilo predeterminado (`premium`): los siete nombres PostScript de «Linux Libertine G» instalados. Doble licencia
+# declarada por su autor en la tabla `name` de cada archivo y en el LICENCE.txt de CTAN; Debian la anota como GPL-2+ con
+# excepción tipográfica y OFL-1.1.
+KNOWN_FONT_LICENSES.update(dict.fromkeys(
+    ("LinuxLibertineG", "LinuxLibertineGB", "LinuxLibertineGI", "LinuxLibertineGBI", "LinuxLibertineGZ",
+     "LinuxLibertineGZI", "LinuxLibertineDG"), "GPL-2+ con excepción tipográfica, o SIL Open Font License 1.1"))
 
 EDGE_CANDIDATES = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -190,6 +196,33 @@ def find_edge() -> str | None:
     return None
 
 
+# Con esta variable heredada, el ejecutable de Edge se relanza en otro proceso y termina al instante con código 0 y sin
+# escribir nada en su salida estándar (RA-03, reproducido con Edge 159): `--dump-dom` se pierde; los archivos sí se escriben.
+COMPAT_VARIABLE = "__COMPAT_LAYER"
+
+
+def browser_env() -> dict:
+    """Entorno del proceso hijo del navegador, sin la capa de compatibilidad de Windows. No cambia el entorno propio ni
+    ninguna configuración; no altera privilegios ni el aislamiento del navegador."""
+    return {name: value for name, value in os.environ.items() if name.upper() != COMPAT_VARIABLE}
+
+
+def wait_for_file(path: str, marker: bytes, timeout: float) -> bool:
+    """El navegador puede terminar antes de que su archivo esté escrito: espera a que exista, acabe en `marker` y no crezca."""
+    deadline, last = time.time() + timeout, -1
+    while True:
+        size = os.path.getsize(path) if os.path.isfile(path) else -1
+        if size > 0 and size == last:
+            with open(path, "rb") as fh:
+                fh.seek(max(0, size - 64))
+                if marker in fh.read():
+                    return True
+        if time.time() >= deadline:
+            return False
+        last = size
+        time.sleep(0.25)
+
+
 def print_to_pdf(edge: str, html_path: str, pdf_path: str, timeout: float = EDGE_TIMEOUT_S) -> None:
     """Imprime con Edge headless. El lanzador de Edge puede terminar antes de escribir el PDF:
     se espera a que el archivo exista, termine en %%EOF y su tamaño se estabilice."""
@@ -202,21 +235,11 @@ def print_to_pdf(edge: str, html_path: str, pdf_path: str, timeout: float = EDGE
            "--print-to-pdf=" + pdf_path, url]
     try:
         try:
-            subprocess.run(cmd, capture_output=True, timeout=timeout, check=False)
+            subprocess.run(cmd, capture_output=True, timeout=timeout, check=False, env=browser_env())
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise _Exit(3, f"Edge no respondió o no se pudo ejecutar ({type(exc).__name__})") from exc
-        deadline, last = time.time() + timeout, -1
-        while time.time() < deadline:
-            if os.path.isfile(pdf_path):
-                size = os.path.getsize(pdf_path)
-                if size > 0 and size == last:
-                    with open(pdf_path, "rb") as fh:
-                        fh.seek(max(0, size - 64))
-                        if b"%%EOF" in fh.read():
-                            return
-                last = size
-            time.sleep(0.5)
-        raise _Exit(3, "Edge no produjo un PDF completo dentro del plazo")
+        if not wait_for_file(pdf_path, b"%%EOF", timeout):
+            raise _Exit(3, "Edge no produjo un PDF completo dentro del plazo")
     finally:
         for _ in range(10):  # Edge puede seguir cerrándose unos instantes
             try:

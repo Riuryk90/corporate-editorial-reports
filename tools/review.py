@@ -32,7 +32,9 @@ import json
 import re
 
 import claims
+import geometry
 import narrative
+import txt_intake
 from txt_intake import plain
 
 REVIEW_VERSION = "2"
@@ -201,6 +203,7 @@ def _plain_text(fragment: str) -> str:
 def page_reviews(doc: str) -> list:
     """Una entrada por página del documento **neutro** (sin estado de aprobación): huella, partes y qué contiene."""
     pages = []
+    page_format = geometry.from_document(doc)
     for number, match in enumerate(_SECTION.finditer(doc), 1):
         kind, question, section = match[1], match[2], _FOLIO.sub(r"\1\2", match[0])
         key = f"page.c{question}" if kind == "question" else f"page.{kind}"
@@ -218,7 +221,10 @@ def page_reviews(doc: str) -> list:
         pages.append({"key": key, "number": number,
                       "label": f"Página de contenido {question}" if kind == "question" else _LABELS.get(kind, kind),
                       "headline": html.unescape(_plain_text(headline[1])) if headline else "", "contains": contents,
-                      "digest": _sha(section), "parts": parts, "state": PENDING, "comment": "", "changed": []})
+                      # fuera del predeterminado la huella liga el formato: una página aceptada en A4 no vale en otro
+                      "digest": _sha(section) if page_format is None or page_format.default
+                      else _sha([page_format.css_size, section]),
+                      "parts": parts, "state": PENDING, "comment": "", "changed": []})
     return pages
 
 
@@ -248,6 +254,8 @@ def _well_formed(document) -> bool:
     declared = document.get("declarations")
     if declared is not None and (not isinstance(declared, dict) or any(not isinstance(d, dict) for d in declared.values())):
         return False
+    if document.get("attribution") is not None and not isinstance(document["attribution"], dict):
+        return False
     return approval is None or (isinstance(approval, dict) and approval.get("decision") == "approve"
                                 and isinstance(approval.get("version_digest"), str))
 
@@ -263,6 +271,36 @@ def declarations(document) -> dict:
         if d.get("confirmed") is True and all(fields.values()):
             out[claim] = {**fields, "digest": str(d.get("digest") or "")}
     return out
+
+
+def attribution(organization, focus_entity, entities: list) -> dict | None:
+    """RA-07: el emisor declarado no es ninguna de las entidades analizadas. Puede ser un encargo de un tercero, pero solo
+    una persona puede decirlo. {digest, organization, entities, message}, o None si no hay nada que confirmar.
+
+    `focus_entity` (la del encargo) cuenta si los datos la nombran o si no nombran a ninguna entidad."""
+    def key(value):
+        return " ".join(plain(value).split())
+
+    named = sorted(e for e in entities if e != txt_intake.OWN)
+    known = {key(e) for e in named}
+    if focus_entity and (not named or key(focus_entity) in known):
+        known.add(key(focus_entity))
+    if not organization or not known or key(organization) in known:
+        return None
+    analysed = named or [focus_entity]
+    shown = ", ".join(f"«{e}»" for e in analysed[:6]) + (f" y {len(analysed) - 6} más" if len(analysed) > 6 else "")
+    return {"digest": _sha(["attribution", organization, named, focus_entity or ""])[:16], "organization": organization,
+            "entities": analysed,
+            "message": f"el informe se atribuye a «{organization}», que no es ninguna de las entidades analizadas ({shown}): "
+                       "la aprobación integral exige que una persona lo confirme en la hoja de revisión"}
+
+
+def attribution_confirmed(document, wanted: dict | None) -> bool:
+    """True solo si una persona marcó la confirmación para este emisor y estas entidades. Nada se confirma solo."""
+    if not wanted or document is None or not _well_formed(document) or document["review_version"] != REVIEW_VERSION:
+        return False
+    given = document.get("attribution") or {}
+    return given.get("confirmed") is True and given.get("digest") == wanted["digest"]
 
 
 def apply(items: list, document) -> list:
@@ -355,15 +393,17 @@ def exclude(plan: dict, facts: dict, items: list) -> None:
                 block[field] = ""
 
 
-def editorial_state(items: list, technical_ok: bool, pages: list | None = None, approval: str = APPROVAL[2]) -> dict:
-    """Aprobado solo si los tres niveles están completos sobre esta versión y la validación técnica se superó."""
+def editorial_state(items: list, technical_ok: bool, pages: list | None = None, approval: str = APPROVAL[2],
+                    blocked: bool = False) -> dict:
+    """Aprobado solo si los tres niveles están completos sobre esta versión y la validación técnica se superó. `blocked`:
+    queda una confirmación que solo una persona puede dar (el emisor del informe)."""
     states = (PENDING, ACCEPTED, CORRECT, EXCLUDED, STALE)
     count = {s: sum(i["state"] == s for i in items) for s in states}
     seen = {s: sum(p["state"] == s for p in pages or []) for s in states}
     if count[CORRECT] or seen[CORRECT]:
         editorial = EDITORIAL[1]
     elif (count[PENDING] or count[STALE] or not pages or seen[PENDING] or seen[STALE] or approval != APPROVAL[0]
-          or not technical_ok or not items):
+          or not technical_ok or not items or blocked):
         editorial = EDITORIAL[0]
     else:
         editorial = EDITORIAL[2]
@@ -532,6 +572,24 @@ function card(i) {
   return box;
 }
 
+// ---- emisor que no es ninguna entidad analizada: solo una persona puede confirmarlo --------------------------------
+let attributed = !!data.attribution && data.attribution.confirmed;
+const attributionOk = () => !data.attribution || attributed;
+
+function attribution() {
+  const main = document.getElementById('attribution');
+  main.textContent = '';
+  if (!data.attribution) return;
+  const ok = el('input', {type: 'checkbox', id: 'attributed'});
+  ok.checked = attributed;
+  ok.addEventListener('change', () => { attributed = ok.checked; approved = false; closing(); summary(); });
+  main.append(el('h2', {}, 'Emisor del informe'), el('article', {class: 'page', 'data-attribution': ''},
+    el('p', {class: 'text'}, 'El informe se presenta como de «' + data.attribution.organization + '».'),
+    el('p', {}, 'Entidades analizadas: ' + data.attribution.entities.join(', ') + '.'),
+    el('p', {class: 'warn'}, 'No coinciden. Puede ser un encargo legítimo; confírmelo solo si lo sabe.'),
+    el('label', {}, ok, ' Confirmo que este emisor corresponde a un informe sobre estas entidades')));
+}
+
 // ---- supuestos que el motor no puede comprobar: sin declaración no hay intervalos ni valores p --------------------
 const declared = {};
 data.assumptions.forEach(a => { declared[a.claim] = a.declared ? Object.assign({confirmed: true}, a.declared)
@@ -550,6 +608,9 @@ function assumptions() {
   data.assumptions.forEach(a => {
     const d = declared[a.claim], box = el('article', {class: 'page', 'data-assumption': a.claim},
       el('p', {class: 'text'}, a.claim + ': ' + a.about));
+    if (a.stale) box.append(el('p', {class: 'warn'}, a.stale + '.'));
+    if ((a.scope || []).length) box.append(el('p', {}, 'Lo que usted declara se refiere exactamente a esto; si algo cambia, '
+      + 'la declaración deja de valer:'), table(['Qué', 'Detalle'], a.scope));
     FIELDS.forEach(([k, label]) => {
       const field = el('input', {type: 'text', maxlength: '300', 'aria-label': label, placeholder: label});
       field.value = d[k];
@@ -571,7 +632,7 @@ const open_ = list => list.filter(i => !chosen[i.key].decision).length;
 
 // ---- nivel 2: cada página tal como se ve; nivel 3: la versión completa ----------------------------------------------
 const pagesLeft = () => data.page_reviews.filter(g => !pages[g.key].decision).length;
-const everythingDecided = () => !open_(data.items) && !pagesLeft()
+const everythingDecided = () => !open_(data.items) && !pagesLeft() && attributionOk()
   && data.items.every(i => chosen[i.key].decision !== 'correct' && chosen[i.key].decision !== 'exclude' || i.state === 'excluida')
   && data.page_reviews.every(g => pages[g.key].decision === 'accept');
 
@@ -629,7 +690,8 @@ function summary() {
     box.disabled = !ready;
     if (!ready) { box.checked = false; approved = false; }
     document.getElementById('why').textContent = ready ? '' : 'Podrá aprobar cuando todos los textos y páginas estén '
-      + 'aceptados. Si pide corregir o excluye algo, primero hay que reconstruir el informe.';
+      + 'aceptados' + (attributionOk() ? '' : ' y confirme el emisor del informe') + '. Si pide corregir o excluye algo, '
+      + 'primero hay que reconstruir el informe.';
   }
   document.querySelectorAll('h2[data-group]').forEach(h => {
     const name = h.getAttribute('data-group'), left = open_(data.items.filter(i => section(i) === name));
@@ -670,7 +732,8 @@ document.getElementById('export').addEventListener('click', () => {
     if (complete(d)) stated[a.claim] = {digest: a.digest, population: d.population, trial: d.trial, source: d.source,
       confirmed: true}; });
   const out = JSON.stringify({review_version: data.version, data_digest: data.data_digest, decisions: decisions,
-    declarations: stated, pages: reviewed, approval: approved && everythingDecided() ? {decision: 'approve', version_digest: data.version_digest}
+    declarations: stated, attribution: data.attribution && attributed ? {digest: data.attribution.digest, confirmed: true} : null,
+    pages: reviewed, approval: approved && everythingDecided() ? {decision: 'approve', version_digest: data.version_digest}
     : null}, null, 1);
   const link = el('a', {download: 'decisiones.json'});
   link.href = URL.createObjectURL(new Blob([out], {type: 'application/json'}));
@@ -689,24 +752,35 @@ document.getElementById('load').addEventListener('change', event => {
       if (!d) return;
       if (d.digest !== g.digest) { stale++; return; }
       pages[g.key] = {decision: d.decision, comment: d.comment || ''}; });
+    let lost = 0;
     data.assumptions.forEach(a => { const d = (doc.declarations || {})[a.claim];
       if (d && d.digest === a.digest) declared[a.claim] = {population: d.population || '', trial: d.trial || '',
-        source: d.source || '', confirmed: d.confirmed === true}; });
+        source: d.source || '', confirmed: d.confirmed === true};
+      else if (d) lost++; });
     assumptions();
+    if (data.attribution && doc.attribution) {
+      if (doc.attribution.digest === data.attribution.digest) attributed = doc.attribution.confirmed === true;
+      else stale++;
+    }
+    attribution();
     approved = !!doc.approval && doc.approval.version_digest === data.version_digest;
     draw();
+    if (lost) alert(lost + ' declaraciones de independencia no se cargaron: cambió lo declarado (conceptos, universo, cifras '
+      + 'o fuente) o se sellaron con un formato anterior. Vuelva a declararlas.');
     if (stale) alert(stale + ' decisiones no se cargaron: cambió el texto, la evidencia o la página.');
     if (confirm) alert(confirm + ' aceptaciones del formato anterior deben confirmarse.'); })
     .catch(() => alert('No es un archivo de decisiones válido.'));
 });
 if (data.differential) document.getElementById('filter').value = 'changed';
+attribution();
 assumptions();
 draw();
 """
 
 
 def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, physical: dict, questions: list,
-          previous=None, notes=None, evidence=None, pages=None, version="", warnings=(), assumptions=()) -> str:
+          previous=None, notes=None, evidence=None, pages=None, version="", warnings=(), assumptions=(),
+          attributed=None) -> str:
     """HTML autónomo, sin red ni dependencias. Todo el contenido llega como datos y se escribe con textContent."""
     used = {o["id"] for i in items for o in i["operations"]}
     for item in items:                  # objeciones del mapa de evidencias junto al texto que se decide
@@ -715,7 +789,7 @@ def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, p
     gone = differences(items, previous, notes)
     payload = {"differential": previous is not None, "version": REVIEW_VERSION, "data_digest": data_digest(intake), "items": items, "channels": CHANNELS,
                "page_reviews": pages or [], "version_digest": version, "approval": state.get("approval", APPROVAL[2]),
-               "warnings": list(warnings), "assumptions": list(assumptions),
+               "warnings": list(warnings), "assumptions": list(assumptions), "attribution": attributed,
                "kinds": {k: v[0] for k, v in narrative.KINDS.items()},
                "pages": {i["key"]: f"página impresa {physical[where]}" for i in items
                          for where in [i["content_page"] or i["key"].split(".")[0]] if where in physical}}
@@ -752,5 +826,5 @@ def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, p
             f'<option value="label">Rótulos</option></select><button id="bulk-factual">Aceptar lo factual sin avisos</button>'
             f'<button id="bulk-label">Aceptar rótulos sin avisos</button><button id="export">Exportar decisiones</button>'
             f'<label class="file">Cargar decisiones <input type="file" id="load" accept=".json"></label></div></header>\n'
-            f'<main>{intro}{asked}<div id="assumptions"></div><div id="list"></div><div id="closing"></div>{rest}</main>\n<script type="application/json" id="data">{blob}</script>\n'
+            f'<main>{intro}{asked}<div id="attribution"></div><div id="assumptions"></div><div id="list"></div><div id="closing"></div>{rest}</main>\n<script type="application/json" id="data">{blob}</script>\n'
             f'<script>{_SCRIPT}</script>\n</body></html>\n')

@@ -33,7 +33,7 @@ Antes de aceptar una foto, di a qué clase pertenece su vínculo con la conclusi
 - `subjects` = relación directa; `art_direction.subjects` = mundo del informe (en páginas interiores solo cuenta si además comparte una idea); `concepts` = metáfora. No inventes relaciones para que entre una foto.
 - Se descarta: menores, menos de 150 ppp, sujeto cortado, repetida o casi duplicada, cliché sin relación directa.
 - `output: "impresion"` incrusta hasta 300 ppp sin ampliar nunca (lo que dé el original tras el recorte). El archivo pesa más.
-- El resultado distingue en `photo_resolution`: píxeles del original, ppp tras recortar al hueco y ppp realmente incrustados; con `--pdf`, `PDF-PHOTO-RESOLUTION` comprueba que el PDF conserva esos píxeles. Comunica los incrustados, no los del original.
+- El resultado distingue en `photo_resolution`: píxeles del original, ppp tras recortar al hueco y ppp realmente incrustados; con `--pdf`, `PDF-PHOTO-RESOLUTION` comprueba página por página que el PDF conserva los mismos bytes de imagen y sus ppp al tamaño dibujado; si el navegador la recodifica (por ejemplo, un PNG), queda `NOT_TESTED`. Comunica los incrustados, no los del original.
 - `photo_coverage` dice si se cumplió la cantidad de fotografías pedida, por qué no en cada página y qué pasó con cada imagen del catálogo (`PHOTO-COVERAGE` en WARN si no se cumple). Díselo a la persona; no rellenes páginas para cumplirlo.
 - Revisa `photo-selection.json` y **mira cada página**: la coincidencia de etiquetas no prueba que la foto sirva.
 - Si hay búsqueda o generación de imágenes en tu entorno, **no la uses** salvo que la persona lo pida y confirme los derechos.

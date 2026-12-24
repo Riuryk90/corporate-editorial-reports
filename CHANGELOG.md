@@ -4,6 +4,13 @@ Formato basado en Keep a Changelog. Versionado semántico cuando exista una prim
 
 ## [Sin publicar]
 
+### Estabilización para Community 1.0 — 2026-12-24 [EXPERIMENTAL]
+- Licencia MIT (LIC-01-R).
+- Carta horizontal además de A4 (`--page-size`, o en la solicitud); el A4 no cambia. Vertical y A3 siguen desactivados.
+- Corregidos los 13 hallazgos de la reauditoría CER-INDEPENDENT-REAUDIT-01 (verificación del constructor; pendiente de revisión independiente). Detalle para la persona usuaria en `skill/CHANGELOG.md`.
+- Sin comprobar que los gráficos se ven no hay aprobación; valor p de tendencia solo con 50 períodos o más; escalas de moneda solo si se declaran.
+- Paquete reproducible (texto en LF, ZIP sin compresión) y verificación más estricta: `python -I -B -X utf8 packaging/verify_package.py ZIP --sha256 HUELLA --source`.
+
 Estado de Git: repositorio inicializado (rama `main`, SHA-1), con el primer commit `daa10d2e141daf78937922470d4f4594ce893d15`. El remoto `origin` está configurado y `main` se ha publicado en GitHub (visibilidad Private declarada por el propietario; sin verificación autenticada). Identidad local confirmada: autor `Riuryk90` y correo privado `noreply` de GitHub; sin trailers `Co-Authored-By`. No existe ninguna versión publicada.
 
 ### Añadido
@@ -43,4 +50,4 @@ Estado de Git: repositorio inicializado (rama `main`, SHA-1), con el primer comm
 - Selección del motor PDF; compatibilidad multiplataforma (NOT TESTED); validación técnica independiente del validador.
 - Deuda menor de FUNC-02: evidencia de mutaciones reproducible (H-8) y simplificación de lógica duplicada (H-10).
 - Verificación autenticada de la visibilidad y de los permisos de escritura en GitHub.
-- Licencia Community definitiva (LIC-01) y verificación de licencias de terceros.
+- Verificación de licencias de terceros de los componentes experimentales (la licencia Community ya es MIT, LIC-01-R).

@@ -11,9 +11,12 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
 
+import chart_check  # noqa: E402
 import charts  # noqa: E402
 import narrative  # noqa: E402
+import pdf_build  # noqa: E402
 import premium  # noqa: E402
+import quality  # noqa: E402
 import question_report  # noqa: E402
 import request_brief  # noqa: E402
 import statements  # noqa: E402
@@ -79,6 +82,12 @@ def plan():
              "composition": "stack", "exhibits": [{"chart": "dumbbell", "indicators": ["I04"]}], "basis": ["A903"],
              "statements": [{"kind": "strength", "text": "El índice mejora: {I04.old} antes.", "evidence": ["I04.delta"],
                              "basis": ["A903"]}]}]}
+
+
+def all_visible(document):
+    """Vista fingida para las pruebas sin navegador: dice que todo gráfico del documento se ve."""
+    return [{"charts": [{"seen": {"n": 1, "hidden": []}} for _ in chart_check.charts_of(page)]}
+            for page in quality.pages_of(document)]
 
 
 def build(doc=None, files=DATA, brief=BRIEF, **kw):
@@ -362,6 +371,31 @@ def income_plan(headline="El resultado llega a {I07.new}", chart="bridge"):
 
 def build_income(doc=None, files=None, **kw):
     return build(doc, files or income_files(), {"content_pages": 1, "synthetic": True}, **kw)
+
+
+EXAMPLES = [p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), *way) for way in
+                        (("..", "skill", "examples"), ("..", "..", "examples"))) if os.path.isdir(p)]
+
+
+@unittest.skipUnless(EXAMPLES and pdf_build.find_edge(), "NOT TESTED: faltan los ejemplos o el navegador local")
+class ShippedExamples(unittest.TestCase):
+    """Cada ejemplo distribuido sale listo para revisión, medido y visto en el navegador: es lo primero que prueba alguien."""
+
+    def test_every_shipped_example_is_ready_for_review(self):
+        for name in sorted(os.listdir(EXAMPLES[0])):
+            folder = os.path.join(EXAMPLES[0], name)
+
+            def read(file):
+                with open(os.path.join(folder, file), "rb") as fh:
+                    return fh.read()
+
+            data = sorted(f for f in os.listdir(folder) if f not in ("plan.json", "solicitud.txt"))
+            with self.subTest(name):
+                result = question_report.build(request_brief.interpret(read("solicitud.txt").decode("utf-8-sig")),
+                                               [(f, read(f)) for f in data], plan=json.loads(read("plan.json")))
+                self.assertEqual([c for c in result.get("checks", []) if c["result"] == "FAIL"], [])
+                self.assertEqual(result["status"], "ready_for_review", result.get("plan_errors"))
+                self.assertEqual(result["visual_measurement"]["result"], "PASS", result["visual_measurement"])
 
 
 class SignedRelations(unittest.TestCase):

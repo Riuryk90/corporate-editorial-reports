@@ -11,9 +11,9 @@
 </p>
 
 > [!IMPORTANT]
-> **Estado: candidata experimental. Sin publicar.** No hay versión publicada, todavía no se ha concedido ninguna licencia y nada de esto ha sido revisado por un tercero independiente. **Los informes se redactan en español**: es el único idioma de informe que admite hoy el motor. Lea [Limitaciones conocidas](#28-limitaciones-conocidas) antes de apoyarse en él.
+> **Estado: candidata experimental. Sin publicar.** No hay versión publicada y nada de esto ha sido revisado por un tercero independiente. El proyecto tiene licencia [MIT](LICENSE). **Los informes se redactan en español**: es el único idioma de informe que admite hoy el motor. Lea [Limitaciones conocidas](#28-limitaciones-conocidas) antes de apoyarse en él.
 
-Corporate Editorial Reports es una Skill para agentes de IA que convierte **sus propios datos** y una solicitud en lenguaje natural en un informe editorial A4 (HTML y PDF): resumen ejecutivo, titulares que concluyen, gráficos, imágenes opcionales y cifras recalculadas y trazables. Su agente redacta y compone; un motor local en Python pone todas las cifras, comprueba lo que se escribe, dibuja, mide y verifica. **El programa nunca marca nada como aprobado: la aprobación es suya.**
+Corporate Editorial Reports es una Skill para agentes de IA que convierte **sus propios datos** y una solicitud en lenguaje natural en un informe editorial en A4 o carta, horizontal (HTML y PDF): resumen ejecutivo, titulares que concluyen, gráficos, imágenes opcionales y cifras recalculadas y trazables. Su agente redacta y compone; un motor local en Python pone todas las cifras, comprueba lo que se escribe, dibuja, mide y verifica. **El programa nunca marca nada como aprobado: la aprobación es suya.**
 
 ## Índice
 
@@ -44,7 +44,7 @@ Corporate Editorial Reports es una Skill para agentes de IA que convierte **sus 
 
 Usted aporta una tabla de cifras (dos períodos o una serie de muchos) y dice para quién es el informe y qué quiere saber. Recibe:
 
-- `report.html` y `report.pdf`: informe A4 horizontal con portada, resumen ejecutivo, índice, una pregunta y una conclusión por página, y una página de método.
+- `report.html` y `report.pdf`: informe horizontal (A4 de forma predeterminada, o carta) con portada, resumen ejecutivo, índice, una pregunta y una conclusión por página, y una página de método.
 - `review.html`: hoja autónoma donde acepta, corrige o excluye cada frase y aprueba cada página y la versión.
 - Rastro de auditoría: `facts.json`, `evidence-map.md`, `quality-report.json`, `acceptance-report.json`.
 
@@ -88,17 +88,17 @@ Todas las imágenes las generó esta Skill con **datos sintéticos** de organiza
 | Recálculo | Cambios, posiciones, pesos, cocientes y composiciones, con aritmética decimal exacta | Implementado |
 | Análisis de series | Tendencia, rachas, cambios inusuales, estacionalidad, proyecciones condicionadas, relaciones | Implementado, con requisitos ([§16](#16-inteligencia-estadística)) |
 | Control de la redacción | Rechaza causas, tendencias y comparaciones sin respaldo y cifras a mano | Implementado (reglas léxicas) |
-| Maquetación | A4 horizontal, medida en un navegador real, elección automática de composición | Implementado |
+| Maquetación | A4 (predeterminado) o carta, horizontal, medida en un navegador real, elección automática de composición | Implementado |
 | Gráficos | 15 tipos dibujados como SVG incrustado | Implementado |
 | Imágenes | Selección desde **su** catálogo por concepto, resolución y encuadre | Implementado; la pertinencia la juzga usted |
 | Identidad | Nombre, colores, logotipo PNG o SVG restringido, tipografías de un catálogo | Implementado |
 | Revisión | Aprobación de texto, página y versión con huellas; nueva revisión solo de lo que cambió | Implementado |
 | Inspección de calidad | Superposiciones, contraste, huecos, fidelidad de gráficos, páginas y texto del PDF | Implementado, cobertura parcial |
-| Vertical, otros tamaños de página, otros idiomas de informe | — | Futuro |
+| Vertical, A3, otros idiomas de informe | — | Futuro |
 
 ## 5. Instalación
 
-**Requisitos:** Python 3.12 o posterior, solo la biblioteca estándar. Microsoft Edge para el PDF y la medición de cabida. [Pillow](https://pypi.org/project/pillow/) es opcional (reduce y recorta imágenes). Sin más dependencias, sin cuentas y sin servicios de pago.
+**Requisitos:** Python 3.12 o posterior, solo la biblioteca estándar. Microsoft Edge para el PDF, la medición de cabida y la comprobación de que los gráficos se ven; sin esa comprobación el informe se puede revisar, pero no aprobar. [Pillow](https://pypi.org/project/pillow/) es opcional (reduce y recorta imágenes). Sin más dependencias, sin cuentas y sin servicios de pago.
 
 Todavía no hay una versión publicada, así que el paquete se arma desde una copia local de este repositorio.
 
@@ -130,6 +130,12 @@ Si alguien le envía un ZIP, compare su huella SHA-256 con la que publique por u
 
 ```powershell
 Get-FileHash -Algorithm SHA256 corporate-editorial-reports.zip
+```
+
+Desde una copia de este repositorio puede además cotejar las entradas, el manifiesto y el contenido del ZIP con las fuentes, sin ejecutar nada de lo que trae:
+
+```powershell
+python -I -B -X utf8 packaging/verify_package.py corporate-editorial-reports.zip --sha256 HUELLA_PUBLICADA --source
 ```
 
 ## 6. Inicio rápido
@@ -249,7 +255,7 @@ Para aplicar su manual de marca, dé los valores a su agente; en esta ruta de in
 | Opción | Admitido |
 |---|---|
 | Orientación | **Solo horizontal** |
-| Tamaño de página | **Solo A4** |
+| Tamaño de página | **A4** (predeterminado) o **carta**: pídalo en la solicitud o pase `--page-size`; cambiarlo rehace las páginas y exige aprobar de nuevo |
 | Extensión | De 1 a 16 páginas de contenido (portada, resumen, índice y contraportada van aparte) |
 | Portada, índice, contraportada | Cada una se incluye u omite |
 | Resumen ejecutivo | Opcional; en página propia o compartida con el índice |
@@ -300,13 +306,13 @@ Disponible con tres períodos o más. Cada operación se abstiene si no se cumpl
 | Operación | Necesita | Lo que nunca afirma |
 |---|---|---|
 | Cambio acumulado, tasa anual compuesta, interanual | los períodos implicados; valores positivos para las tasas | — |
-| Tendencia (mínimos cuadrados) | 5 períodos o más | un valor p, salvo que **usted** declare independencia y no se detecte dependencia serial |
+| Tendencia (mínimos cuadrados) | 5 períodos o más | un valor p, salvo que **usted** declare independencia, no se detecte dependencia serial y haya 50 períodos o más (no disponible con más de 60 períodos sin valores repetidos) |
 | Cambios inusuales (z modificado con MAD) | 8 cambios o más | que sean errores |
 | Estacionalidad | 3 años completos o más | que se mantenga en el futuro |
 | Proyección de referencia, escenarios | 8 períodos o más | intervalos de predicción ni probabilidades |
 | Relación (Pearson, Spearman) | 8 pares o más | valores p ni causalidad; dice cuando un solo paso decide el resultado |
 | Proporciones y su diferencia | recuentos en la misma unidad | intervalos o significancia sin su declaración de que los casos son independientes |
-| Descomposición volumen × precio | una identidad declarada que concilie | que lo no explicado sea redondeo |
+| Descomposición volumen × precio | una identidad declarada que concilie con las unidades declaradas (escriba las escalas: `M$`, `MUSD` y `$` no se interpretan) | una potencia de diez deducida de las cifras |
 
 **La declaración.** El motor no puede comprobar la independencia. `review.html` le pide población, unidad de observación y fuente; solo entonces se añade la inferencia, y esa frase vuelve a quedar pendiente de revisión. Declararlo no lo hace cierto. **Su agente nunca debe rellenarla.**
 
@@ -348,7 +354,7 @@ Tres niveles, y la aprobación necesita los tres:
 2. **Página**: ligada a todo lo visible en ella.
 3. **Versión**: ligada al documento completo.
 
-Cambie algo visible y la aprobación afectada caduca; solo se vuelve a pedir lo que cambió. `decisiones.json` registra una decisión; **no es una firma** ni autentica a nadie. Un informe sin sus decisiones es un borrador, y el programa nunca las escribe.
+Si la organización emisora no es ninguna de las entidades analizadas, una persona debe además confirmarlo. No se aprueba cuando el navegador no pudo comprobar que los gráficos se ven. Cambie algo visible y la aprobación afectada caduca; solo se vuelve a pedir lo que cambió. `decisiones.json` registra una decisión; **no es una firma** ni autentica a nadie. Un informe sin sus decisiones es un borrador, y el programa nunca las escribe.
 
 ## 21. Biblioteca de prompts
 
@@ -411,7 +417,7 @@ Formatos del plan, resumen y catálogo: [PLAN.md](skill/references/PLAN.md), [BR
 | Inspección editorial | `quality-report.json`: superposiciones, signos sin leyenda, huecos, repeticiones |
 | `quality_diff.py`, `style.py` | Comparan dos versiones en busca de cifras, fuentes, avisos o sentido perdidos |
 
-Un control que no pudo ejecutarse dice `NOT TESTED`; nunca se informa como superado. Algunos de esos **no** impiden por sí solos la aprobación: mire cada página. Ninguna puntuación mide el gusto ni la pertinencia.
+Un control que no pudo ejecutarse dice `NOT TESTED`; nunca se informa como superado. Algunos de esos **no** impiden por sí solos la aprobación: mire cada página; el de visibilidad de los gráficos sí la impide. Ninguna puntuación mide el gusto ni la pertinencia.
 
 ## 26. Privacidad y tratamiento de datos
 
@@ -441,16 +447,16 @@ Detalle: [PRIVACY.md](skill/references/PRIVACY.md).
 
 **¿Puedo editar el HTML?** No lo haga: cambie el plan y reconstruya; si no, la verificación falla y las aprobaciones caducan.
 
-**¿Vertical o tamaño carta?** No se admite.
+**¿Carta, vertical o A3?** Se admite carta horizontal (`--page-size carta`). Vertical y A3 no: un prototipo de A4 vertical superó los controles automáticos pero no alcanzó la calidad editorial exigida, así que sigue desactivado.
 
-**¿Por qué no hay valor p?** Porque nadie declaró que las observaciones son independientes, o se detectó dependencia.
+**¿Por qué no hay valor p?** Porque nadie declaró que las observaciones son independientes, se detectó dependencia o la serie tiene menos de 50 períodos.
 
 Más: [TROUBLESHOOTING.md](skill/references/TROUBLESHOOTING.md).
 
 ## 28. Limitaciones conocidas
 
 - Experimental; sin validación independiente ni aprobación humana de la calidad editorial.
-- Solo español; solo A4 horizontal; como máximo 16 páginas de contenido y 10 entidades.
+- Solo español; solo A4 o carta, en horizontal; como máximo 16 páginas de contenido y 10 entidades.
 - Probado en un solo equipo (Windows 11, Edge 159).
 - Las reglas sobre el texto son léxicas: **una prosa falsa puede llegar a «listo para revisión»**.
 - El motor no verifica sus fuentes, las causas ni la relevancia.
@@ -469,7 +475,7 @@ El repositorio **todavía no** acepta contribuciones externas ([CONTRIBUTING.md]
 
 ## 30. Licencia, créditos y metodologías
 
-**No se ha concedido ninguna licencia.** Hasta que el propietario decida, rigen todos los derechos reservados: no puede reutilizar ni redistribuir este código ni las plantillas de sus salidas. Vea [skill/NOTICE.md](skill/NOTICE.md).
+**Licencia MIT**, copyright (c) 2026 Riuryk90: vea [LICENSE](LICENSE). Sin garantía. La licencia no cubre tipografías, fotografías, logotipos ni los datos que usted aporte; vea [skill/NOTICE.md](skill/NOTICE.md).
 
 - No se incluye código, texto ni recursos de terceros. Python, Microsoft Edge y Pillow son los suyos; los informes incrustan las tipografías instaladas en su equipo, cuyas licencias debe comprobar antes de distribuir.
 - Los métodos estadísticos son estándar: mínimos cuadrados, Mann–Kendall, z modificado con MAD, Pearson, Spearman, prueba exacta de Fisher, intervalos de Newcombe. Las pruebas usan valores de referencia publicados por NIST; NIST no certifica ni respalda este proyecto.

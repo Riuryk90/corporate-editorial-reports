@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import base64
+import contextlib
+import contextvars
 import hashlib
 import io
 import json
@@ -37,8 +39,24 @@ MAX_PHOTO_BYTES, MAX_SOURCE_BYTES, MAX_PHOTOS_TOTAL = 6 * 1024 * 1024, 60 * 1024
 AVOID_TAGS = {"oficina", "traje", "corporativa generica", "generica"}
 # huecos de la composición (ancho × alto en mm) y lado mayor al que se reduce el derivado de cada uno
 SLOTS = {"cover": (297.0, 210.0), "back": (297.0, 210.0), "side": (104.0, 210.0), "wide": (132.0, 210.0),
-         "band": (297.0, 62.0), "strip": (88.0, 210.0)}
+         "band": (297.0, 62.0), "strip": (88.0, 210.0)}                                  # A4 horizontal (predeterminado)
 TARGET_PPI = 150
+_PAGE_SLOTS = contextvars.ContextVar("cer_photo_slots", default=None)
+
+
+def slot_size(slot: str) -> tuple:
+    """Tamaño del hueco en el formato de página que se está componiendo (ver `page_slots`)."""
+    return (_PAGE_SLOTS.get() or SLOTS)[slot]
+
+
+@contextlib.contextmanager
+def page_slots(slots: dict | None):
+    """Huecos de otro formato mientras dura una construcción: idoneidad, resolución y recorte usan sus proporciones."""
+    token = _PAGE_SLOTS.set(slots)
+    try:
+        yield
+    finally:
+        _PAGE_SLOTS.reset(token)
 _HINTS = {"ballet": ("ballet", "disciplina", "tiempo", "precision"), "dancer": ("disciplina", "movimiento"),
           "road": ("camino", "futuro", "vision", "horizonte"), "mountain": ("montana", "resiliencia", "solidez"),
           "peak": ("cumbre", "desafio"), "snow": ("montana",), "lake": ("agua", "estabilidad"), "chess": ("estrategia", "competencia"),
@@ -156,13 +174,13 @@ def load(path: str | None) -> tuple:
 
 def visible_fraction(pixels, slot: str) -> float:
     """Parte de la imagen que sobrevive al recorte «cubrir» en el hueco."""
-    w, h = SLOTS[slot]
+    w, h = slot_size(slot)
     image, box = pixels[0] / pixels[1], w / h
     return min(image / box, box / image)
 
 
 def effective_ppi(pixels, slot: str) -> float:
-    w, h = SLOTS[slot]
+    w, h = slot_size(slot)
     return 25.4 * min(pixels[0] / w, pixels[1] / h)
 
 
@@ -216,7 +234,7 @@ def data_uri(photo: dict, slot: str, cache: dict, ppi: int = TARGET_PPI) -> str:
     if PILImage is not None:
         with PILImage.open(io.BytesIO(data)) as source:
             image = PILImageOps.exif_transpose(source).convert("RGB")
-        width, height = SLOTS[slot]
+        width, height = slot_size(slot)
         ratio = width / height
         w, h = image.size
         cw, ch = (round(h * ratio), h) if w / h > ratio else (w, round(w / ratio))

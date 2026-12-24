@@ -13,6 +13,7 @@ from decimal import Decimal
 
 import number_policy
 import pageplan
+import series
 import txt_intake
 
 OPERATIONS = ("value", "change", "judgement", "compare_change", "compare_level", "gap", "rank", "extreme", "largest_change",
@@ -46,9 +47,10 @@ def _join(names: list) -> str:
 
 
 class _Context:
-    def __init__(self, intake, table, fig, indicators, entities, declared=None, pairs=0):
+    def __init__(self, intake, table, fig, indicators, entities, declared=None, pairs=0, texts=(), organization=None):
         self.intake, self.table, self.fig = intake, table, fig
         self.declared, self.pairs = declared or {}, pairs      # supuestos declarados por una persona; relaciones pedidas
+        self.texts, self.organization = texts or (), organization      # archivos y emisor: identifican lo que se declara
         self.indicators, self.entities = indicators, entities                 # {I01: nombre}, {E0: nombre}
         self.focus = pageplan.focus_of(intake)
         self.old, self.new = (p[2] for p in intake["periods"])
@@ -480,17 +482,32 @@ def _extreme_change(c, spec, out, name, end):
 
 
 # ---- cocientes entre indicadores (CER-QUALITY-01) ---------------------------------------------------------------------
-_MAGNITUDE = {"miles": 1000, "millones": 1000000}                  # palabras sin ambigüedad; otras unidades no se convierten
-_MONEY = re.compile(r"(?i)^[A-Z]{0,3}(USD|EUR|CLP|\$|€)$")
-_TIME = {"horas", "días", "dias", "minutos", "segundos", "meses", "años"}
+_TIME = frozenset(("horas", "días", "dias", "minutos", "segundos", "meses", "años"))    # la unidad entera es tiempo
 
 
 def unit_kind(unit: str) -> str:
-    """rate (no se divide), time (no se divide), money o count."""
-    low = (unit or "").strip().casefold()
-    if low in ("%", "pp", "veces", "índice", "indice", "puntos"):
-        return "rate"
-    return "time" if low in _TIME else "money" if _MONEY.match(low) else "count"
+    """rate (no se divide), time (no se divide), money o count (medidas físicas y «horas trabajadas» se tratan como
+    recuentos)."""
+    if (unit or "").strip().casefold() in _TIME:
+        return "time"
+    kind = series.parse_unit(unit)["kind"]
+    return "count" if kind in ("measure", "time") else kind
+
+
+def magnitude(unit: str) -> int:
+    """Por cuánto multiplica la escala **escrita** en una unidad de recuento («miles», «millones de casos»). El dinero no se
+    convierte: se muestra en su unidad."""
+    found = series.parse_unit(unit)
+    return 1 if found["kind"] == "money" or found["problem"] else 10 ** found["scale"]
+
+
+def scale_unknown(unit: str, per_unit: str) -> str | None:
+    """Motivo por el que dos recuentos con unidades distintas no se pueden dividir: una escala que no se sabe."""
+    for value in (unit, per_unit):
+        found = series.parse_unit(value)
+        if found["kind"] != "money" and found["problem"] and unit != per_unit:
+            return f"la escala de «{value}» es ambigua ({found['problem']}): escríbala como «miles de…» o «millones de…»"
+    return None
 
 
 def ratio_kind(unit: str, per_unit: str):
@@ -548,17 +565,21 @@ def _ratio(c, spec, out):
     if base["old"]["value"] <= 0 or base["new"]["value"] <= 0:
         raise Insufficient(f"{per} vale cero o es negativo: el cociente no se puede leer")
     money = unit_kind(unit) == "money"
-    low, per_low = unit.strip().casefold(), per_unit.strip().casefold()
+    low = unit.strip().casefold()
+    if kind == "por_unidad" and (why := scale_unknown(unit, per_unit)):
+        raise Insufficient(why)
+    top_mag, per_mag = magnitude(unit), magnitude(per_unit)          # escalas escritas en la unidad, nunca deducidas
+    scales = {1000: "cada mil", 10 ** 6: "cada millón de", 10 ** 9: "cada mil millones de"}
     values = []
     for side in ("old", "new"):
         value = top[side]["value"] / base[side]["value"]
         if kind == "proporcion":
             value *= 100
         elif not money:
-            value *= Decimal(_MAGNITUDE.get(low, 1)) / Decimal(_MAGNITUDE.get(per_low, 1))
+            value *= Decimal(top_mag) / Decimal(per_mag)
         values.append(value)
     group = None
-    if kind == "por_unidad" and per_low not in _MAGNITUDE:          # «0,000 MUSD por kilómetro» no dice nada
+    if kind == "por_unidad" and per_mag == 1:          # «0,000 MUSD por kilómetro» no dice nada
         least = min((abs(v) for v in values if v), default=Decimal(1))
         if least < Decimal("0.01"):
             factor, group = (Decimal(1000), "cada mil") if least * 1000 >= Decimal("0.01") \
@@ -575,12 +596,11 @@ def _ratio(c, spec, out):
     else:
         if money:
             shown = [number_policy.join_unit(s, unit) for s in shown]
-            scale = {"miles": "cada mil", "millones": "cada millón de"}.get(per_low, "unidad de")
+            scale = scales.get(per_mag, "unidad de")
         else:
-            scale = {"miles": "cada mil", "millones": "cada millón de"}.get(per_low, "unidad de") \
-                if _MAGNITUDE.get(low, 1) == 1 else "unidad de"
+            scale = scales.get(per_mag, "unidad de") if top_mag == 1 else "unidad de"
             if scale != "unidad de":
-                fine, fine_step = tuple(v * _MAGNITUDE[per_low] for v in values), Decimal("0.1")
+                fine, fine_step = tuple(v * per_mag for v in values), Decimal("0.1")
                 shown = [number_policy.present_number(format(v, "f"), 1) for v in fine]
             stem = low[:-1] if low.endswith("s") else low
             if _MEASURE.fullmatch(low) and (len(stem) < 3 or stem not in c.name(name).casefold()):   # «de 4,29» ¿qué?
@@ -686,7 +706,8 @@ def _agree(text: str) -> str:
     return _ONE.sub(one, text)
 
 
-def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: dict, declared: dict | None = None) -> list:
+def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: dict, declared: dict | None = None,
+             texts=(), organization: str | None = None) -> list:
     """[{id, op, status, kind, text, reason, indicator, entity, period, unit, operation, comparators, polarity, result,
     scope, data, derivations}] en el orden pedido. SpecError si una afirmación está mal formada."""
     if specs is None:
@@ -695,7 +716,7 @@ def evaluate(specs, intake: dict, table: dict, fig, indicators: dict, entities: 
         raise SpecError("`claims` debe ser una lista de como mucho 80 afirmaciones")
     import claims_stats                                  # importa este módulo: se carga al usarlo
     context = _Context(intake, table, fig, indicators, entities, declared,
-                       sum(1 for s in specs if isinstance(s, dict) and s.get("op") == "relation"))
+                       sum(1 for s in specs if isinstance(s, dict) and s.get("op") == "relation"), texts, organization)
     out, seen = [], set()
     for spec in specs:
         if not isinstance(spec, dict) or not _ID.fullmatch(str(spec.get("id", ""))) or spec["id"] in seen:

@@ -56,6 +56,8 @@ No confundas saldo y cambio: «las reservas suman {I15.delta_abs}» se rechaza (
 2. **página**: ligada a lo que se ve en ella (gráficos, tablas, fotografías, textos y composición);
 3. **versión**: aprobación integral ligada al documento completo; caduca con cualquier cambio.
 
+Si el emisor declarado no es ninguna de las entidades analizadas (`ORG-MISMATCH`), la hoja pide además que una persona lo confirme; sin esa marca no hay aprobación.
+
 Un archivo del formato anterior (`review_version` 1) conserva las decisiones de texto cuyas huellas coinciden, nunca las de página ni la integral (`REVIEW-LEGACY`). Los supuestos de independencia se declaran en la misma hoja (ver `STATISTICS.md`). No es una firma. **No la escribas tú.**
 
 Escribir que algo «explica», «origina», «provoca» o «causa» otra cosa solo se admite como hipótesis; una pregunta («¿Qué explica…?», «identificar qué productos explican…») no atribuye causa.
@@ -174,4 +176,4 @@ Anchos: `dumbbell` y `slope` necesitan unos 100 mm; si no caben, el motor lo dic
 ## Fotografía
 `"index": {"photo": "IMG-09"}` fija la foto del índice; `false` la quita; sin la clave, la elige el motor.
 
-`placement`: `side-right`, `side-left`, `wide` (132 mm, máximo), `band`. `photo: null` en portada o contraportada las deja sin foto. `why` es obligatorio.
+`placement`: `side-right`, `side-left`, `wide` (máximo: 132 mm en A4, 122 mm en carta), `band`. `photo: null` en portada o contraportada las deja sin foto. `why` es obligatorio.

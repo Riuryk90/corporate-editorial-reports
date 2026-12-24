@@ -17,7 +17,7 @@ sys.path.insert(0, HERE)
 import claims_stats  # noqa: E402
 import photo_library  # noqa: E402
 import review  # noqa: E402
-from test_planned import build as build_plan  # noqa: E402
+from test_planned import all_visible, build as build_plan  # noqa: E402
 
 FIXED = {"tight": [], "gaps": {}, "boxes": {}, "fitted": {}}
 BRIEF = {"content_pages": 1, "organization": "Uno", "synthetic": True}
@@ -41,6 +41,7 @@ def relation_plan(chart="series", indicator="I01", statement="{A1}.", kind="fact
 
 def build(plan, files, approvals=None, brief=BRIEF, **kw):
     kw.setdefault("measure", lambda _doc: copy.deepcopy(FIXED))
+    kw.setdefault("see", all_visible)
     result = build_plan(copy.deepcopy(plan), files=files, brief=brief, approvals=approvals, **kw)
     if result.get("html") is None:
         raise AssertionError(f"no se construyó: {[f['message'] for f in result['findings']]}")
@@ -257,6 +258,86 @@ class LegacyFiles(unittest.TestCase):
         x, y = S9
         result = build(self.plan, data(x, y[:-1] + [y[-1] + 2]), self.old)
         self.assertEqual(states(result)["p1.question"], "invalidada")
+
+
+class IssuerIsConfirmed(unittest.TestCase):                                                      # RA-07
+    OTHER = dict(BRIEF, organization="Otra Entidad")
+
+    @staticmethod
+    def confirmed(result):
+        out = accept_all(result)
+        out["attribution"] = {"digest": payload(result)["attribution"]["digest"], "confirmed": True}
+        return out
+
+    def codes(self, result):
+        return [f["code"] for f in result["findings"]]
+
+    def test_a_third_party_issuer_blocks_approval_until_a_person_confirms_it(self):
+        plan, files = relation_plan(), data(*S9)
+        first = build(plan, files, brief=self.OTHER)
+        self.assertIn("ORG-MISMATCH", self.codes(first))
+        self.assertEqual(payload(first)["attribution"]["confirmed"], False)
+        self.assertEqual(payload(first)["attribution"]["entities"], ["Uno"])
+        everything = build(plan, files, accept_all(first), brief=self.OTHER)
+        self.assertFalse(everything["review"]["approved"], everything["review"])
+        self.assertEqual(payload(everything)["attribution"]["confirmed"], False)            # nada se confirma solo
+        done = build(plan, files, self.confirmed(first), brief=self.OTHER)
+        self.assertTrue(done["review"]["approved"], done["review"])
+        self.assertEqual(done["approval_version"], first["approval_version"])
+
+    def test_the_confirmation_is_sealed_to_the_issuer_and_the_entities(self):
+        plan, files = relation_plan(), data(*S9)
+        given = self.confirmed(build(plan, files, brief=self.OTHER))
+        moved = build(plan, files, given, brief=dict(BRIEF, organization="Tercera Entidad"))
+        self.assertFalse(moved["review"]["approved"])
+        self.assertEqual(payload(moved)["attribution"]["confirmed"], False)
+
+    def test_the_same_entity_written_differently_needs_nothing(self):
+        for organization in ("Uno", "  UNO ", "uno"):
+            result = build(relation_plan(), data(*S9), brief=dict(BRIEF, organization=organization))
+            self.assertNotIn("ORG-MISMATCH", self.codes(result), organization)
+            self.assertIsNone(payload(result)["attribution"])
+
+    def test_a_focus_the_data_do_not_contain_does_not_silence_the_check(self):
+        entities = ["Banco Álamo", "Banco Boldo"]
+        self.assertIsNone(review.attribution("banco  alamo", None, entities))
+        self.assertIsNone(review.attribution("Consultora", "Consultora", ["__organizacion__"]))
+        self.assertIsNotNone(review.attribution("Consultora", "Consultora", entities))
+        self.assertIsNotNone(review.attribution("Consultora", "Banco Álamo", entities))
+
+
+class NothingIsApprovedUnseen(unittest.TestCase):
+    """Gate A: que falte la medición visual nunca vale como validación técnica completa."""
+
+    def setUp(self):
+        self.decided = accept_all(build(relation_plan(), data(*S9)))
+
+    def seen(self, result):
+        return next(c["result"] for c in result["checks"] if c["id"] == "QE-CHART-VISIBLE")
+
+    def test_the_same_decisions_approve_only_when_the_charts_were_seen(self):
+        done = build(relation_plan(), data(*S9), self.decided)
+        self.assertEqual(self.seen(done), "PASS")
+        self.assertTrue(done["review"]["approved"], done["review"])
+        for see in (None, lambda _doc: None, lambda _doc: []):
+            blind = build(relation_plan(), data(*S9), self.decided, see=see)
+            self.assertEqual(self.seen(blind), "NOT_TESTED")
+            self.assertFalse(blind["review"]["approved"])
+            self.assertIn("incompleta", blind["review"]["technical"])
+            self.assertEqual(blind["status"], "ready_for_review", "se puede revisar, no aprobar")
+
+    def test_a_chart_that_does_not_show_stops_the_report(self):
+        def hidden(document):
+            model = all_visible(document)
+            for page in model:
+                for chart in page["charts"]:
+                    chart["seen"]["hidden"] = ["una marca tapada"]
+            return model
+
+        result = build(relation_plan(), data(*S9), self.decided, see=hidden)
+        self.assertEqual(self.seen(result), "FAIL")
+        self.assertEqual(result["status"], "needs_information")
+        self.assertFalse(result["review"]["approved"])
 
 
 class FreeProseIsNeverVerified(unittest.TestCase):

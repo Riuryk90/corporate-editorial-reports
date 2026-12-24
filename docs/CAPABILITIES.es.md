@@ -40,7 +40,8 @@ De 1 a 16 páginas de contenido; hasta 10 organizaciones o unidades y 120 perío
 | Capacidad | Estado real | Evidencia | Asistente |
 |---|---|---|---|
 | A4 horizontal, de 1 a 16 páginas de contenido | Implementado | [`tools/request_brief.py`](../tools/request_brief.py) | Se ofrece |
-| Vertical, carta o A3 | No admitido | [`tools/request_brief.py`](../tools/request_brief.py) | Se muestra como no admitido |
+| Carta horizontal, de 1 a 16 páginas de contenido | Implementado | [`tests/test_formats.py`](../tests/test_formats.py) | Se ofrece |
+| Vertical (cualquier tamaño) o A3 | No admitido | [`tools/geometry.py`](../tools/geometry.py) | Se muestra como no admitido |
 | Portada, resumen ejecutivo, índice y contraportada opcionales | Implementado | [`docs/GALLERY.md`](GALLERY.md) | Se ofrece |
 | Estilos de gráficos Premium, Editorial y Classic | Implementado | [`docs/GALLERY.md`](GALLERY.md) | Se ofrece |
 | 15 tipos de gráfico | Implementado | [`skill/references/PLAN.md`](../skill/references/PLAN.md) | No se pregunta |

@@ -79,8 +79,8 @@ def chronology(periods: list) -> dict:
 
 
 def _rel(before: Decimal, after: Decimal, unit: str):
-    """Variación relativa en %, solo con base positiva y si el indicador no es ya un porcentaje."""
-    return None if unit == "%" or before <= 0 else (after - before) / before * 100
+    """Variación relativa en %, solo con base positiva y si el indicador no es ya un porcentaje, pp o puntos básicos."""
+    return None if is_percent_like(unit) or before <= 0 else (after - before) / before * 100
 
 
 def _step(a, b, unit):
@@ -107,7 +107,7 @@ def analyze(points: list, unit: str) -> dict:
 
     # ---- tasa anual compuesta y crecimiento medio (no son lo mismo y se informan por separado)
     years = Decimal(position(last["period"]) - position(first["period"])) / per_year
-    if unit == "%":
+    if is_percent_like(unit):
         skip["cagr"] = "un indicador en porcentaje se compara en puntos porcentuales, no con una tasa compuesta"
     elif years <= 1:
         skip["cagr"] = "la tasa anual compuesta necesita más de un año entre el primer y el último período"
@@ -157,14 +157,15 @@ def analyze(points: list, unit: str) -> dict:
             origin = position(first["period"])
             fit = stats.linear_fit([position(p["period"]) - origin for p in ordered], values)
             direction = "up" if test["s"] > 0 else "down" if test["s"] < 0 else "none"
-            out["trend"] = {"direction": direction if test["p_value"] < 0.05 else "none", "p_value": test["p_value"],
-                            "slope": fit["slope"], "r2": fit["r2"], "n": len(ordered), "method": test["method"],
-                            "per": UNIT_NAMES[kind]}
             # Mann–Kendall supone observaciones independientes: se mira lo que la recta no explica. Pasar esta revisión no
-            # demuestra independencia; no pasarla impide dar un valor p.
-            acf, limit = dependence(fit["residuals"], per_year)
-            out["trend"].update(r1=acf.get(1), acf=acf, r1_limit=limit,
-                                dependent=any(abs(v) > limit for v in acf.values()))
+            # demuestra independencia; no pasarla, o no poder hacerla, impide dar un valor p.
+            check = dependence_check(fit["residuals"], per_year, chrono["regular"])
+            informative = not check["dependent"] and check["abstain"] is None
+            out["trend"] = {"direction": direction if informative and test["p_value"] < 0.05 else "none",
+                            "p_value": test["p_value"], "slope": fit["slope"], "r2": fit["r2"], "n": len(ordered),
+                            "method": test["method"], "per": UNIT_NAMES[kind], "r1": check["acf"].get(1),
+                            "acf": check["acf"], "r1_limit": check["limit"], "dependent": check["dependent"],
+                            "abstain": check["abstain"], "check": check}
         except stats.NotApplicable as exc:
             skip["trend"] = str(exc)
 
@@ -328,28 +329,134 @@ def dependence(values, per_year: int = 1) -> tuple:
     return out, 2 / len(values) ** 0.5 if values else 0.0
 
 
-_CURRENCY = re.compile(r"(?i)(usd|us\$|eur|clp|cop|mxn|pen|brl|ars|gbp|\buf\b|\$|€|£)")
-_TIME_UNITS = ("horas", "días", "dias", "minutos", "segundos", "meses", "años")
+# NIST e-Handbook 6.4.4.5 (Chatfield): al menos 50 observaciones para estimar autocorrelaciones; con menos, no detectar
+# dependencia no informa nada. El horizonte largo alcanza ciclos de 12 períodos (tres ciclos caben de sobra).
+DEPENDENCE_MIN, LONG_CYCLE = 50, 12
+
+
+def dependence_check(residuals: list, per_year: int = 1, regular: bool = True) -> dict:
+    """¿Se puede dar un valor p sobre esta serie? Mira los residuos de la recta, con ambos signos: retardos 1, 2 y el
+    estacional (|r| > 2/√n); cada retardo hasta el horizonte largo (límite corregido por el número de retardos mirados); y
+    Ljung–Box con h = min(10, n/5), o min(2m, n/5) con estacionalidad (Hyndman y Athanasopoulos, FPP3), y con el horizonte
+    largo. `dependent`: hay señal. `abstain`: por qué no se puede juzgar, o None. Sin señal no queda probada la
+    independencia."""
+    n = len(residuals)
+    acf, limit = dependence(residuals, per_year)
+    out = {"n": n, "acf": acf, "limit": limit, "signals": [], "portmanteau": [], "dependent": False, "abstain": None}
+    if not regular:
+        out["abstain"] = "irregular"            # con huecos, «retardo» no significa nada: ni se diagnostica
+        return out
+    short = min(10 if per_year == 1 else 2 * per_year, n // 5)
+    long_ = max(short, min(n // 3, max(LONG_CYCLE, 2 * per_year)))
+    out["signals"] = [f"retardo {k}" for k, v in sorted(acf.items()) if abs(v) > limit]
+    try:
+        strict = stats.normal_ppf(1 - 0.025 / max(1, long_)) / n ** 0.5
+        for lag in range(3, long_ + 1):
+            value = stats.autocorrelation(residuals, lag)
+            if lag not in acf and abs(value) > strict:
+                out["signals"].append(f"retardo {lag}")
+                acf[lag] = value
+        for lags in sorted({short, long_} - {0}):
+            test = stats.ljung_box(residuals, lags)
+            out["portmanteau"].append(test)
+            if test["p_value"] < 0.05:
+                out["signals"].append(f"Ljung–Box hasta el retardo {lags}")
+    except stats.NotApplicable:
+        if len(set(residuals)) < 2:
+            out["abstain"] = "constante"        # la recta lo explica todo: no queda nada que diagnosticar
+    out["dependent"] = bool(out["signals"])
+    if not out["dependent"] and out["abstain"] is None and n < DEPENDENCE_MIN:
+        out["abstain"] = "corta"
+    return out
+
+
+# ---- unidades: solo se interpreta lo que está declarado sin ambigüedad -----------------------------------------------------
+_SCALE_WORDS = {"mil": 3, "miles": 3, "millar": 3, "millares": 3, "millón": 6, "millon": 6, "millones": 6}
+_CODES = {"usd": "USD", "us$": "USD", "u$s": "USD", "eur": "EUR", "€": "EUR", "gbp": "GBP", "£": "GBP", "clp": "CLP",
+          "cop": "COP", "mxn": "MXN", "pen": "PEN", "brl": "BRL", "r$": "BRL", "ars": "ARS", "uf": "UF", "utm": "UTM",
+          "jpy": "JPY", "cny": "CNY", "chf": "CHF", "cad": "CAD", "aud": "AUD"}
+_CURRENCY_WORDS = {"peso": "pesos", "pesos": "pesos", "dólar": "dólares", "dolar": "dólares", "dólares": "dólares",
+                   "dolares": "dólares", "euro": "EUR", "euros": "EUR", "sol": "soles", "soles": "soles", "real": "reales",
+                   "reales": "reales"}
+_PERCENT = frozenset(("%", "pp", "pb", "pbs", "bp", "bps", "‰", "puntos básicos", "puntos basicos",
+                      "puntos porcentuales", "por ciento", "porcentaje"))
+_PLAIN_RATES = frozenset(("veces", "índice", "indice", "puntos", "ratio", "x"))
+_TIME_WORDS = frozenset(("hora", "horas", "día", "días", "dia", "dias", "minuto", "minutos", "segundo", "segundos", "semana",
+                         "semanas", "mes", "meses", "año", "años"))
+_MEASURE_WORDS = frozenset(("m", "mm", "m2", "m²", "m3", "m³", "km", "kg", "g", "t", "tonelada", "toneladas", "litro",
+                            "litros", "l", "ha", "h", "kw", "mw", "gw", "kwh", "mwh", "gwh", "co2e", "tco2e", "metros",
+                            "kilómetros", "kilometros", "hectáreas", "hectareas", "barriles", "onzas", "quintales"))
+_GLUED = re.compile(r"(?<![\w$])(k|mm|m|bn|b)(us\$|u\$s|r\$|\$|€|£|usd|eur|clp|cop|mxn|pen|brl|ars|gbp|uf)(?![a-zá-ú])")
+_TOKEN = re.compile(r"us\$|u\$s|r\$|\$|€|£|[^\s()\[\],;$€£]+")
+
+
+def is_percent_like(unit: str) -> bool:
+    """Porcentajes, puntos porcentuales y puntos básicos: se comparan por diferencia, nunca con una variación relativa."""
+    return " ".join(str(unit or "").casefold().split()) in _PERCENT
+
+
+def parse_unit(unit: str) -> dict:
+    """{kind, currency, scale, noun, per, problem} de una unidad **declarada**. kind: rate, money, time, measure o count.
+    `scale` es el exponente de diez que la unidad escribe (miles 3, millones 6); `problem`, por qué la escala o la moneda no
+    se pueden saber («M$», «MUSD», «$», «billones»). Nada se deduce de las cifras."""
+    low = " ".join(str(unit or "").casefold().split())
+    out = {"kind": "rate", "currency": None, "scale": 0, "noun": "", "per": None, "problem": None}
+    if low in _PERCENT or low in _PLAIN_RATES or "%" in low or re.fullmatch(r"(puntos?|índice|indice|ratio|x)\s*\(.*\)", low):
+        return out
+    main, *per = re.split(r"\s+por\s+|\s*/\s*", low, maxsplit=1)
+    words = [w for w in _TOKEN.findall(_GLUED.sub(r"\1 \2 ", main)) if w not in ("de", "en")]
+    codes = [_CODES[w] for w in words if w in _CODES]
+    dollar = "$" in words
+    # un nombre de moneda solo cuenta si encabeza la unidad («millones de pesos»): «toneladas reales» no es dinero
+    head = next((w for w in words if w not in _SCALE_WORDS and w != "$"), "")
+    named = [_CURRENCY_WORDS[head]] if head in _CURRENCY_WORDS else []
+    currency = codes or named
+    rest, used = [], False
+    for word in words:
+        if word in _SCALE_WORDS:
+            out["scale"] += _SCALE_WORDS[word]
+        elif word in _CODES or word == "$":
+            continue
+        elif not codes and not used and named and word == head:
+            used = True
+        else:
+            rest.append(word)
+    money = bool(codes or dollar or named)
+    others = [w for w in rest if w not in ("k", "m", "mm", "b", "bn")]
+    if money or others:                                   # «m» o «mm» sueltos son metros o milímetros
+        if "k" in rest:
+            out["scale"] += 3
+        if "mm" in rest and money:
+            out["scale"] += 6
+        elif {"m", "mm", "b", "bn"} & set(rest):
+            out["problem"] = "«M», «MM» o «B» significan cosas distintas según el país y el sector"
+        rest = others
+    if {"billón", "billon", "billones"} & set(rest):
+        out["problem"] = "«billón» vale 10¹² en español y 10⁹ en inglés"
+    if len(set(currency)) > 1:
+        out["problem"] = "declara más de una moneda"
+    out.update(noun=" ".join(rest), per=per[0].strip() if per else None)
+    if money:
+        out["kind"], out["currency"] = "money", currency[0] if currency else None
+        if not currency:
+            out["problem"] = out["problem"] or "«$» no dice de qué moneda"
+    else:
+        first = rest[0] if rest else ""
+        out["kind"] = "time" if first in _TIME_WORDS else "measure" if first in _MEASURE_WORDS else "count"
+    return out
 
 
 def _unit_shape(unit: str) -> tuple:
-    """(dimensión, exponentes de escala posibles) de una unidad declarada; («», ()) si no se reconoce."""
-    low = (unit or "").strip().casefold()
-    if low == "%":
-        return "%", (-2,)
-    if low in ("pp", "veces", "índice", "indice", "puntos", ""):
+    """(dimensión, exponentes de escala declarados) de una unidad; sin exponente si es ambigua o no dice nada."""
+    if not str(unit or "").strip():
         return "", ()
-    scales = (6,) if re.search(r"\bmillones?\b", low) else (3,) if re.search(r"\bmil(es)?\b", low) else (0,)
-    money = _CURRENCY.search(low)
-    if money:
-        if scales == (0,) and re.search(r"(^|\s)mm\s?" + re.escape(money[0]), low):
-            scales = (6,)
-        elif scales == (0,) and re.search(r"(^|\s)[mk]\s?" + re.escape(money[0]), low):
-            scales = (3, 6)                       # «M$» y «MUSD» significan miles o millones según el país
-        return money[0], scales
-    if any(t in low for t in _TIME_UNITS):
-        return "tiempo", scales
-    return "cuenta", scales
+    u = parse_unit(unit)
+    if u["kind"] == "rate":
+        return ("%", (-2,)) if str(unit).strip() == "%" else ("", ())
+    scales = () if u["problem"] else (u["scale"],)
+    if u["kind"] == "money":
+        return (" ".join(filter(None, (u["currency"] or "$", u["noun"]))), scales)
+    return ("tiempo" if u["kind"] == "time" else "cuenta"), scales
 
 
 def product_factor(series: dict) -> str | None:

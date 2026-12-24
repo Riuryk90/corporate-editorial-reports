@@ -95,7 +95,10 @@ def read(folder: str, measure=layout_probe.measure) -> dict:
             found = re.search(r"Fuente: (.*?)\. (?:Cifras|$)", note)
             if found:
                 sources.update(s.strip() for s in found.group(1).split(";"))
-    return {"folder": folder, "pages": pages, "sources": sources, "subjects": subjects, "measured": model is not None}
+    css = chart_check.css_hides("\n".join(k for n in integrity.parse(doc).walk() if n.tag == "style"
+                                          for k in n.kids if isinstance(k, str))) if any(p["charts"] for p in pages) else []
+    return {"folder": folder, "pages": pages, "sources": sources, "subjects": subjects, "measured": model is not None,
+            "css_hides": css}
 
 
 def match(before: list, after: list) -> list:
@@ -235,6 +238,10 @@ def _content(a, b, add) -> None:
     wrong = lambda page: {w for c in page["charts"] if c["marks"] for w in chart_check.geometry(c)}
     for problem in sorted(wrong(b) - wrong(a))[:3]:
         add("D-GEOMETRY", REGRESSION, problem)
+    masked = lambda page: {w for c in page["charts"] for w in chart_check.structure(c)}
+    unseen = lambda page: {w for c in (page["model"] or {}).get("charts", []) for w in c.get("seen", {}).get("hidden", [])}
+    for problem in sorted((masked(b) - masked(a)) | (unseen(b) - unseen(a)))[:3]:
+        add("D-VISIBILITY", REGRESSION, problem)
 
     for ident in a["photos"]:
         if ident not in b["photos"]:
@@ -277,6 +284,8 @@ def compare(before: dict, after: dict, expected: list | None = None) -> dict:
             add("D-DATA", REGRESSION, f"la cifra «{figure}» ya no está en el informe")
     for source in sorted(before["sources"] - after["sources"]):
         add("D-SOURCE", REGRESSION, f"se pierde la fuente «{source}»")
+    for rule in sorted(set(after.get("css_hides") or []) - set(before.get("css_hides") or []))[:3]:
+        add("D-VISIBILITY", REGRESSION, rule)
     for key, kept in before["subjects"].items():
         now = after["subjects"].get(key)
         if now is not None and now < kept - SUBJECT_SHARE:
@@ -301,6 +310,8 @@ def compare(before: dict, after: dict, expected: list | None = None) -> dict:
             unused.append(wanted)
     totals = {kind: sum(1 for f in findings if f["class"] == kind) for kind in (REGRESSION, BETTER, INTENDED, HUMAN, INFO)}
     not_tested = [] if measured else ["D-TYPE", "D-HIERARCHY", "D-MARGINS", "D-OVERLAP", "D-OVERFLOW", "D-CONTRAST", "D-VOID"]
+    if not measured and any(page["charts"] for page in before["pages"] + after["pages"]):
+        not_tested.append("D-VISIBILITY (visual)")
     return {"before": os.path.basename(os.path.normpath(before["folder"])),
             "after": os.path.basename(os.path.normpath(after["folder"])), "totals": totals, "not_tested": not_tested,
             "unused_expected": unused, "findings": findings,

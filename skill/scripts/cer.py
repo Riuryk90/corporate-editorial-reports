@@ -7,12 +7,12 @@ import json
 import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
 sys.dont_write_bytecode = True      # no deja `__pycache__` dentro de la Skill instalada
 import tempfile
-import time
 
 for _stream in (sys.stdout, sys.stderr):       # con la salida canalizada Windows usaría cp1252 y se perderían las tildes
     if hasattr(_stream, "reconfigure"):
@@ -103,6 +103,7 @@ def propose(args) -> int:
 def preview(out: str) -> int:
     """Una imagen PNG por página de `out/report.html`, para revisarlas sin lector de PDF."""
     engine()
+    import geometry
     import pdf_build
     edge = pdf_build.find_edge()
     if edge is None:
@@ -112,9 +113,11 @@ def preview(out: str) -> int:
         doc = fh.read()
     head = doc[:doc.index("</head>")] + "<style>body{background:#fff}.page{margin:0}</style></head><body>"
     pages = re.findall(r'<section class="page.*?</section>', doc, re.S)
+    width, height = (geometry.from_document(doc) or geometry.A4_LANDSCAPE).size_px      # la ventana mide una página
     target = os.path.abspath(os.path.join(out, "preview"))
     os.makedirs(target, exist_ok=True)
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+    tmp = tempfile.mkdtemp(prefix="cer-preview-")
+    try:
         for i, page in enumerate(pages, 1):
             source = os.path.join(tmp, "page.html")
             with open(source, "w", encoding="utf-8") as fh:
@@ -122,16 +125,17 @@ def preview(out: str) -> int:
             image = os.path.join(target, f"p{i:02d}.png")
             if os.path.isfile(image):
                 os.remove(image)
-            subprocess.run([edge, "--headless=new", "--disable-gpu", "--no-first-run", "--hide-scrollbars", "--window-size=1123,794",
+            subprocess.run([edge, "--headless=new", "--disable-gpu", "--no-first-run", "--hide-scrollbars",
+                            f"--window-size={width},{height}",
                             f"--user-data-dir={os.path.join(tmp, 'profile')}", f"--screenshot={image}",
-                            pathlib.Path(source).as_uri()], capture_output=True, timeout=90, check=False)
-            for _wait in range(120):          # el lanzador puede terminar antes de que la imagen esté escrita
-                if os.path.isfile(image) and os.path.getsize(image):
-                    break
-                time.sleep(0.5)
-            if not os.path.isfile(image):
+                            pathlib.Path(source).as_uri()], capture_output=True, timeout=90, check=False,
+                           env=pdf_build.browser_env())
+            # el lanzador puede terminar antes de que la imagen esté escrita
+            if not pdf_build.wait_for_file(image, b"IEND", 60):
                 print(f"BLOCKED: el navegador no generó la imagen de la página {i}.")
                 return 1
+    finally:        # un perfil que el navegador aún retiene no convierte la vista previa en un error
+        shutil.rmtree(tmp, ignore_errors=True)
     print(f"{len(pages)} imágenes en {target}: ábralas y revise cada página.")
     return 0
 
@@ -171,11 +175,18 @@ def measurement_paths(edge) -> list:
     doc = ('<!DOCTYPE html><html><head><title>patron</title><style>@page{size:100mm 60mm;margin:0}body{margin:0}'
            'section.page{width:100mm;height:60mm;font:10pt sans-serif}p{margin:0}</style></head><body><section class="page">'
            '<p>PATRON</p></section></body></html>')
-    model = layout_probe.measure(doc, timeout=45)
+    detail = layout_probe.measure_detail(doc, timeout=45)
+    model = detail["model"]
     found = bool(model) and len(model) == 1 and any(e["text"] == "PATRON" for e in model[0]["els"])
-    out = [("PASS" if found else blocked, "Medición (DOM)", "el patrón se mide" if found else
-            "el navegador no devolvió el patrón: cabida, contraste, solapamientos y tipografía quedarán sin probar")]
-    with tempfile.TemporaryDirectory(prefix="cer-diag-", ignore_cleanup_errors=True) as tmp:
+    how = {"dump-dom": "vía salida de --dump-dom", "pdf": "vía PDF temporal de respaldo, porque " + detail["reason"]}
+    out = [("PASS" if found else blocked, "Medición (DOM)", f"el patrón se mide ({how[detail['via']]})" if found else
+            "NOT TESTED: no se midió por ninguna vía (" + (detail["reason"] or "el modelo no trae el patrón") + "); cabida, "
+            "contraste, solapamientos, tipografía y visibilidad de gráficos quedarán sin probar")]
+    if os.environ.get(pdf_build.COMPAT_VARIABLE):
+        out.append(("N/A", "Compatibilidad", f"{pdf_build.COMPAT_VARIABLE} está definida: el motor la retira solo para el "
+                    "navegador que abre; el entorno no se cambia"))
+    tmp = tempfile.mkdtemp(prefix="cer-diag-")
+    try:
         source, target = os.path.join(tmp, "patrón #1.html"), os.path.join(tmp, "patrón.pdf")
         with open(source, "w", encoding="utf-8") as fh:
             fh.write(doc)
@@ -185,23 +196,19 @@ def measurement_paths(edge) -> list:
                 printed = pdf_inspect.inspect_pdf(fh.read())["page_count"] == 1
         except Exception:           # cualquier fallo de impresión se informa como control bloqueado, no como error
             printed = False
-    out.append(("PASS" if printed else blocked, "Impresión PDF", "el patrón se imprime" if printed else
-                "el navegador no produjo el PDF del patrón"))
-    with tempfile.TemporaryDirectory(prefix="cer-diag-", ignore_cleanup_errors=True) as tmp:
-        source, image = os.path.join(tmp, "patron.html"), os.path.join(tmp, "patron.png")
-        with open(source, "w", encoding="utf-8") as fh:
-            fh.write(doc)
+        out.append(("PASS" if printed else blocked, "Impresión PDF", "el patrón se imprime" if printed else
+                    "el navegador no produjo el PDF del patrón"))
+        image = os.path.join(tmp, "patrón.png")
         try:
             subprocess.run([edge, "--headless=new", "--disable-gpu", "--no-first-run", "--window-size=378,227",
-                            f"--user-data-dir={os.path.join(tmp, 'profile')}", f"--screenshot={image}",
-                            pathlib.Path(source).as_uri()], capture_output=True, timeout=45, check=False)
+                            f"--user-data-dir={os.path.join(tmp, 'captura')}", f"--screenshot={image}",
+                            pathlib.Path(source).as_uri()], capture_output=True, timeout=45, check=False,
+                           env=pdf_build.browser_env())
         except (OSError, subprocess.TimeoutExpired):
             pass
-        for _wait in range(60):
-            if os.path.isfile(image) and os.path.getsize(image):
-                break
-            time.sleep(0.25)
-        shot = os.path.isfile(image) and os.path.getsize(image) > 0
+        shot = pdf_build.wait_for_file(image, b"IEND", 15)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     out.append(("PASS" if shot else blocked, "Captura", "el patrón se dibuja" if shot else
                 "el navegador no produjo la imagen: vista previa y contraste sobre fotografía quedarán sin probar"))
     return out

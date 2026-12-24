@@ -330,6 +330,15 @@ class NegativeControls(unittest.TestCase):
         self.assertEqual(res["PDF-FONTS-LICENSE"]["result"], "FAIL")
         self.assertFalse(res["PDF-FONTS-LICENSE"]["blocking"])
 
+    def test_la_serif_del_estilo_predeterminado_tiene_licencia_registrada(self):
+        # Con «Linux Libertine G» instalada el estilo premium la incrusta: sin registro, PDF-FONTS-LICENSE fallaba.
+        for name in ("LinuxLibertineG", "LinuxLibertineGB", "LinuxLibertineGI", "LinuxLibertineGBI", "LinuxLibertineGZ",
+                     "LinuxLibertineGZI", "LinuxLibertineDG"):
+            self.pdf["fonts"][0]["base_font"] = "ABCDEF+" + name
+            res = fx.results(self.doc, self.pdf)["PDF-FONTS-LICENSE"]
+            self.assertEqual(res["result"], "PASS", res)
+            self.assertIn("Open Font License", res["licenses"][name])
+
     def test_sin_fuentes(self):
         self.pdf["fonts"] = []
         self.assertTrue({"PDF-FONTS-EMBEDDED", "PDF-FONTS-LICENSE"} <= self.failing())

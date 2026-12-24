@@ -160,7 +160,7 @@ ni aprueba informes.
 
 ## `question_report.py` — informe comparativo por preguntas **[EXPERIMENTAL]**
 
-Solicitud en texto y datos de dos períodos o de una serie (TXT, CSV, XLSX, DOCX, JSON) → A4 horizontal, una pregunta por página, sobre las
+Solicitud en texto y datos de dos períodos o de una serie (TXT, CSV, XLSX, DOCX, JSON) → A4 o carta horizontal, una pregunta por página, sobre las
 mismas etapas de validación, evidencia y composición semántica. Ver `docs/QUESTION_REPORT.md` (módulos `request_brief.py`,
 `inputs.py`, `txt_intake.py`, `pageplan.py`, `premium.py`, `charts.py` y `photo_library.py`).
 

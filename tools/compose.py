@@ -22,7 +22,7 @@ import pdf_inspect
 import photo_library
 import premium
 import txt_intake
-from premium import BAND_H, MARGIN, PAGE_H, PAGE_W, SIDE_W, WIDE_W, esc
+from premium import esc
 
 PX_PER_MM = 96 / 25.4
 # con dirección artística la portada puede ser clara: el velo llega hasta los años para que el texto blanco se lea
@@ -68,7 +68,8 @@ def _exhibit_css(p: dict) -> str:
             "tbody th{padding-top:4mm;padding-bottom:4mm}")
 
 
-def _css(p: dict) -> str:
+def _css(p: dict, g) -> str:
+    MARGIN, WIDE_W = g.margin, g.wide_w
     return f"""
 .plan .headline{{font-size:25pt;padding-top:1.4mm;max-width:235mm}}
 .plan.has-band .headline{{font-size:21pt}}
@@ -272,9 +273,9 @@ class Composer(premium.Renderer):
                                   "message": f"página {where} impresa: la foto «{ident}» no sirve: {reason}"})
             return None
         self.used.add(ident)
-        width, height = photo_library.SLOTS[slot]
+        width, height = photo_library.slot_size(slot)
         self.placements.append({"page": where, "photo": ident, "slot": slot,
-                                "surface_pct": 100.0 if exception else round(100 * width * height / (PAGE_W * PAGE_H), 1),
+                                "surface_pct": 100.0 if exception else round(100 * width * height / (self.g.page_w * self.g.page_h), 1),
                                 "distribution": photo["distribution"], "license": photo["license"],
                                 "category": photo["category"], **({"exception": exception} if exception else {})})
         return photo
@@ -306,7 +307,8 @@ class Composer(premium.Renderer):
                         cells.append('<td class="gap">sin dato</td>')
                         continue
                     lead = len(self.table[n]) > 1 and pageplan.leader_of(self.table[n], pageplan.polarity_of(self.table[n])) == entity
-                    cells.append(f'<td{" class=\"lead\"" if lead else ""}>{esc(self.fig.value(row["new"]))}</td>')
+                    mark = ' class="lead"' if lead else ""        # fuera del f-string: 3.11 no admite «\» dentro
+                    cells.append(f'<td{mark}>{esc(self.fig.value(row["new"]))}</td>')
                 cls = ' class="focus"' if entity == self.intake["focus"] else ""
                 rows.append(f'<tr{cls}><th scope="row">{esc(entity)}</th>{"".join(cells)}</tr>')
             airy = " airy" if len(rows) <= 4 and len(names) <= 4 else ""
@@ -792,7 +794,7 @@ class Composer(premium.Renderer):
         where = str(index)
         spec = page["photo"]
         photo = self.chosen(spec["id"], SLOT_OF[spec["placement"]], index + self.offset - 1) if spec else None
-        figure, classes, width = "", f" comp-{page['composition']}", PAGE_W - 2 * MARGIN
+        figure, classes, width = "", f" comp-{page['composition']}", self.g.page_w - 2 * self.g.margin
         if photo:
             placement = spec["placement"]
             figure = self.figure(photo, {"band": "band", "side-right": "side-right", "side-left": "side-left",
@@ -935,10 +937,10 @@ class Composer(premium.Renderer):
             back = ""
         elif style == "split":
             back = self.full_page("cover", "wide", 1, ("portada", "panorama", "horizonte", "vision"),
-                                  "portada con fotografía en media página junto al panel de título", (232, 78))
+                                  "portada con fotografía en media página junto al panel de título", self.g.cover_motif)
         else:
             back = self.full_page("cover", "cover", 1, ("portada", "panorama", "horizonte", "vision"),
-                                  "portada a sangre con texto sobre degradado opaco", (232, 78))
+                                  "portada a sangre con texto sobre degradado opaco", self.g.cover_motif)
         brand = premium._logo_img(self.identity) if self.identity is not None and self.identity.logo is not None else \
             f'<div class="wordmark">{esc(self.meta["organization"])}</div>'
         scope = (f"{len(self.intake['entities'])} entidades comparadas" if self.intake["benchmark"] == "competitive"
@@ -965,7 +967,7 @@ class Composer(premium.Renderer):
         style = self.plan["back"].get("style", "panel")
         figure = "" if style == "light" else self.full_page(
             "back", "back", total, ("cierre", "orientacion", "horizonte", "logro", "camino"),
-            "contraportada a sangre con panel opaco para el texto", (218, 105))
+            "contraportada a sangre con panel opaco para el texto", self.g.back_motif)
         kind = ("comparación entre entidades declaradas y entre períodos" if self.intake["benchmark"] == "competitive"
                 else "evolución de una misma entidad a lo largo de la serie; no hay comparadores externos"
                 if self.intake.get("series_periods") else
@@ -1016,7 +1018,7 @@ class Composer(premium.Renderer):
         return self.document_of(out), self.placements, total
 
     def document_of(self, sections):
-        css = premium._css(self.p, self.fonts) + _css(self.p)
+        css = premium._css(self.p, self.fonts, self.g) + _css(self.p, self.g)
         return (f'<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><title>{esc(self.meta["title"])}</title>\n'
                 f'<style>{css}</style></head>\n<body>\n' + "\n".join(sections) + "\n</body></html>\n")
 

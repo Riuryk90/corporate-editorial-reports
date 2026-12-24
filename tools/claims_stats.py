@@ -66,16 +66,53 @@ def _p(c, p: float) -> str:
     return c.fig._keep("p < 0,001" if p < 0.001 else "p = " + number_policy.present_number(format(Decimal(str(p)), "f"), 3))
 
 
-def _declaration(c, spec, out, about: str, basis: list):
+SEAL = "d2"      # formato de la huella de una declaración; las anteriores (sin prefijo) solo identificaban cifras
+
+
+def _declaration(c, spec, out, about: str, *, operation: str, roles: list, entities: list, periods: list, universe: str,
+                 values: list, transforms: str):
     """La declaración de una persona que respalda un supuesto de independencia, o None. El motor no puede comprobarlo: una
-    frase del plan no basta y la declaración queda ligada a estas cifras y a este cálculo (si cambian, deja de valer)."""
-    sealed = [spec.get("op"), spec.get("what"), spec.get("success"), spec.get("total"), spec.get("indicator"), basis]
+    frase del plan no basta. La declaración queda ligada a **lo que se declara**: conceptos (nombre, unidad, «mejor»,
+    composiciones y papel de cada indicador), universo (entidades y emisor), períodos, cifras, operación, transformaciones y
+    la fuente identificada (título, archivo y contenido de los archivos). Si algo cambia, deja de valer."""
+    names = [name for _role, name in roles]
+    plain = {txt_intake.plain(n) for n in names}
+    sources = {s["id"]: (s["title"] or "", s["file"]) for s in c.intake["sources"]}
+    rows = sorted([o["entity"], o["indicator"], str(o["period"][2]), format(o["value"], "f"), o["unit"],
+                   o.get("polarity") or "", *sources.get(o["source"], ("", ""))]
+                  for o in txt_intake.all_observations(c.intake)
+                  if o["indicator"] in names and o["entity"] in entities and str(o["period"][2]) in periods)
+    sets = [[x["total"], x["parts"], x.get("signs") or []] for x in c.intake.get("compositions") or []
+            if plain & {txt_intake.plain(n) for n in [x["total"], *x["parts"]]}]
+    files = sorted([name, hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()] for name, raw in c.texts)
+    owner = c.organization if txt_intake.OWN in entities else None
+    sealed = [SEAL, spec.get("op"), spec.get("what"), operation, roles, entities, owner, periods, values, transforms, rows,
+              sets, files]
     digest = hashlib.sha256(json.dumps(sealed, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-    out["assumption"] = {"claim": spec["id"], "digest": digest, "about": about, "declared": None}
+    digest = f"{SEAL}-{digest}"
+    # lo mismo que se sella, a la vista de quien declara
+    who = [(c.organization or "la organización del informe") if e == txt_intake.OWN else e for e in entities]
+    scope = [["Cálculo", operation]]
+    scope += [[role, f"{name} (unidad: {', '.join(dict.fromkeys(r[4] for r in rows if r[1] == name))})"]
+              for role, name in roles]
+    scope += [["Entidad", ", ".join(who)], ["Universo", universe],
+              ["Períodos", ", ".join(periods) if len(periods) <= 6 else f"{periods[0]} a {periods[-1]} ({len(periods)})"],
+              ["Cifras", "; ".join(": ".join(v) for v in values)], ["Transformaciones", transforms]]
+    scope += [["Composición declarada", f"{total} = {' + '.join(parts)}"] for total, parts, _signs in sets]
+    scope += [["Fuente", f"{title or 'sin título declarado'} · archivo {name}"]
+              for title, name in dict.fromkeys((r[6], r[7]) for r in rows)]
+    scope += [["Contenido de los archivos", "; ".join(f"{name} {sha[:12]}" for name, sha in files)]] if files else []
+    out["assumption"] = {"claim": spec["id"], "digest": digest, "about": about, "scope": scope, "declared": None}
     found = c.declared.get(spec["id"])
     if found and found.get("digest") == digest:
         out["assumption"]["declared"] = {k: found[k] for k in ("population", "trial", "source")}
     return out["assumption"]["declared"]
+
+
+# Por qué no hay prueba de tendencia cuando no se detecta dependencia pero tampoco se puede juzgar (RA-05).
+_NO_TEST = {"corta": "con menos de {minimum} períodos no se puede revisar si cada valor depende de los anteriores",
+            "irregular": "faltan períodos y no se puede revisar si cada valor depende de los anteriores",
+            "constante": "la recta lo explica todo y no queda variación con la que revisar la dependencia"}
 
 
 def _declared_text(found: dict) -> str:
@@ -193,19 +230,33 @@ def _series_claim(c, spec, out):
         trend = data["trend"]
         slope = _change(c, Decimal(str(trend["slope"])), name, unit)
         lags = ", ".join(f"retardo {k}: {_coef(c, v)}" for k, v in sorted(trend["acf"].items()))
+        joint = "".join(f"; Ljung–Box hasta el retardo {t['lags']}: {'con' if t['p_value'] < 0.05 else 'sin'} señal"
+                        for t in trend["check"]["portmanteau"])
         independence = ("Mann–Kendall supone observaciones independientes; autocorrelación de los residuos: "
-                        + (f"{lags} (límite orientativo {_coef(c, trend['r1_limit'])})" if lags else "no se pudo calcular")
+                        + (f"{lags} (límite orientativo {_coef(c, trend['r1_limit'])}){joint}" if lags else
+                           "no se pudo revisar")
                         + "; pasar esta revisión no demuestra independencia")
-        found = None if trend["dependent"] else _declaration(
+        blocked = trend["abstain"]
+        periods = [p["period"][2] for p in points]
+        found = None if trend["dependent"] or blocked else _declaration(
             c, spec, out, f"las observaciones de {low}{who} son independientes aparte de la tendencia",
-            [entity, unit, [[p["period"][2], format(p["value"], "f")] for p in points]])
+            operation="prueba de tendencia de Mann–Kendall (valor p)",
+            roles=[["Indicador", name]] + ([["Total de la proporción", total]] if total else []), entities=[entity],
+            periods=periods, universe=f"las {n} observaciones de {low}{who}, de {periods[0]} a {periods[-1]}",
+            values=[[p["period"][2], " de ".join(format(x, "f") for x in p["operands"]) if "operands" in p else
+                     format(p["value"], "f")] for p in points],
+            transforms=("proporción indicador/total de cada período en %, sin redondear; " if total else "cifras declaradas; ")
+            + "recta de mínimos cuadrados y diagnóstico de sus residuos; prueba sobre la serie")
         way = "up" if trend["slope"] > 0 else "down" if trend["slope"] < 0 else "none"
+        head = f"{low}{who}: en {_count(c, n)} períodos la pendiente media es {slope} por {trend['per']}"
         if trend["dependent"]:
-            text = (f"{low}{who}: en {_count(c, n)} períodos la pendiente media es {slope} por {trend['per']}; cada valor "
-                    "depende de los anteriores, así que la prueba de tendencia no permite darle un valor p fiable")
+            text = (f"{head}; cada valor depende de los anteriores, así que la prueba de tendencia no permite darle un valor "
+                    "p fiable")
+        elif blocked:
+            why = _NO_TEST[blocked].format(minimum=_count(c, series_mod.DEPENDENCE_MIN))  # cifra del motor: tiene origen
+            text = f"{head}; es una descripción, sin prueba de tendencia: {why}"
         elif not found:
-            text = (f"{low}{who}: en {_count(c, n)} períodos la pendiente media es {slope} por {trend['per']}; es una "
-                    "descripción, sin prueba de tendencia: no consta que las observaciones sean independientes")
+            text = f"{head}; es una descripción, sin prueba de tendencia: no consta que las observaciones sean independientes"
         elif trend["direction"] == "none":
             text = (f"{low}{who}: sin una tendencia estadísticamente distinguible en {_count(c, n)} períodos "
                     f"({trend['method'].split(',')[0]}, {_p(c, trend['p_value'])})")
@@ -539,8 +590,17 @@ def _rate(c, spec, out):
     elif any(v != v.to_integral_value() for v in values):
         why = "sin intervalo: hay cifras no enteras, que no son recuentos de casos"
     else:
-        found = _declaration(c, spec, out, f"cada caso de {total} es independiente y {success} es un subconjunto de esos "
-                             "casos", [entity, groups[0][0], groups[1][0], a["new"]["unit"], [str(v) for v in values]])
+        compared = [entity] + ([groups[1][0]] if other else [])
+        when = [str(c.new)] if other else [str(c.old), str(c.new)]
+        who = " y ".join((c.organization or "la organización del informe") if e == txt_intake.OWN else e for e in compared)
+        found = _declaration(
+            c, spec, out, f"cada caso de {total} es independiente y {success} es un subconjunto de esos casos",
+            operation="comparación de dos proporciones de grupos independientes (prueba e intervalo del 95 %)",
+            roles=[["Éxito (numerador)", success], ["Total (denominador y universo)", total]], entities=compared,
+            periods=when, universe=f"los casos de «{total}» de {who} en {' y '.join(when)}",
+            values=[[str(g[0]), f"{g[1]['value']} de {g[2]['value']}"] for g in groups],
+            transforms="cociente éxito/total sin redondear en cada grupo; diferencia en puntos porcentuales; z de dos "
+                       "proporciones o Fisher exacta e intervalo de Newcombe sobre los recuentos")
         if not found:
             why = ("sin intervalo ni prueba: que el plan diga que la muestra es independiente no lo acredita; hace falta "
                    "la declaración de una persona en la hoja de revisión")
@@ -602,7 +662,7 @@ def _between(c, spec, out):
         unit = first["unit"]
         old, new = first["value"], last["value"]
         moved = [_change(c, new - old, name, unit)]
-        if unit != "%" and old > 0:
+        if not series_mod.is_percent_like(unit) and old > 0:
             moved.append(c.pct((new - old) / old * 100))
         shown = [_amount(c, v, name, unit) for v in (old, new)]
         label, method = low, "cifras declaradas en los dos períodos"
@@ -622,10 +682,11 @@ def _between(c, spec, out):
         else:
             if claims.ratio_kind(unit, per_unit) != "por_unidad":
                 raise claims.Insufficient(f"{name} ({unit}) y {per} ({per_unit}) no tienen unidades que se puedan dividir")
-            per_low = per_unit.strip().casefold()
-            factor = Decimal(1 if claims.unit_kind(unit) == "money" else claims._MAGNITUDE.get(unit.strip().casefold(), 1))
+            if why := claims.scale_unknown(unit, per_unit):
+                raise claims.Insufficient(why)
+            factor = Decimal(1 if claims.unit_kind(unit) == "money" else claims.magnitude(unit))
             old, new = (first["value"] / low_base["value"] * factor, last["value"] / high_base["value"] * factor)
-            scale = {"miles": "cada mil", "millones": "cada millón de"}.get(per_low)
+            scale = {1000: "cada mil", 10 ** 6: "cada millón de", 10 ** 9: "cada mil millones de"}.get(claims.magnitude(per_unit))
             if scale is None and 0 < min(abs(old), abs(new)) < Decimal("0.01"):
                 old, new, scale = old * 1000, new * 1000, "cada mil"
             places = claims._places(old, new)
@@ -651,26 +712,74 @@ def _between(c, spec, out):
 
 
 # ---- descomposición volumen × precio ---------------------------------------------------------------------------------------
+def _same_word(a: str, b: str) -> bool:
+    """¿La misma palabra en singular o plural? («transacción» y «transacciones»)."""
+    def forms(word):
+        base = txt_intake.plain(word)
+        return {base} | ({base[:-1]} if base.endswith("s") else set()) | ({base[:-2]} if base.endswith("es") else set())
+    return bool(forms(a) & forms(b))
+
+
+def _unit_factor(total: str, volume: str, price: str, units: list) -> Decimal:
+    """Factor de total = volumen × precio según las unidades **declaradas**: importe en una moneda, recuento (con escala
+    escrita o sin ella) y precio en la misma moneda por unidad. Si no se sabe la escala o no son coherentes, abstención con
+    el motivo; una potencia de diez no se deduce nunca de las cifras (RA-02)."""
+    t, q, p = (series_mod.parse_unit(u) for u in units)
+    for name, unit, found in zip((total, volume, price), units, (t, q, p)):
+        if found["problem"]:
+            raise claims.Insufficient(f"escala o moneda desconocida: «{unit}» ({name}) es ambigua, porque {found['problem']}; "
+                                      "escríbala completa, por ejemplo «miles de USD» o «millones de USD»")
+    if t["kind"] != "money" or t["per"]:
+        raise claims.Insufficient(f"{total} («{units[0]}») no es un importe en una moneda declarada")
+    if p["kind"] != "money":
+        raise claims.Insufficient(f"{price} («{units[2]}») no es un precio en una moneda declarada")
+    if (p["currency"], p["noun"]) != (t["currency"], t["noun"]):
+        raise claims.Insufficient(f"{price} («{units[2]}») no está en la misma moneda que {total} («{units[0]}»)")
+    if q["kind"] not in ("count", "measure", "time") or q["per"]:
+        raise claims.Insufficient(f"{volume} («{units[1]}») no es un recuento de unidades")
+    counted = (q["noun"].split() or [""])[0]
+    priced = (p["per"] or "").split()
+    if priced:                                           # «USD por envío»: tiene que ser lo que cuenta el volumen
+        # un recuento admite «por unidad», su unidad o una palabra del nombre; una medida física, solo su propia unidad
+        known = [counted] if q["kind"] != "count" else [w for w in (counted, "unidad", *volume.split()) if w]
+        if not any(_same_word(priced[0], w) for w in known):
+            raise claims.Insufficient(f"{price} se declara por «{p['per']}» y {volume} se mide en «{units[1]}»: no consta "
+                                      "que sean la misma unidad")
+    elif q["kind"] != "count":
+        raise claims.Insufficient(f"{volume} se mide en «{units[1]}» y {price} no dice por qué unidad es el precio")
+    return Decimal(1).scaleb(q["scale"] + p["scale"] - t["scale"])
+
+
 def _decompose(c, spec, out):
     total, volume, price = (c.indicator(spec.get(k)) for k in ("total", "volume", "price"))
     entity = c.entity(spec.get("entity"))
     rows = [c.row(n, entity) for n in (total, volume, price)]
     t, q, p = rows
-    if not q["old"]["value"] or not p["old"]["value"]:
-        raise claims.Insufficient("volumen o precio iniciales son cero")
-    ratio = [t[s]["value"] / (q[s]["value"] * p[s]["value"]) if q[s]["value"] * p[s]["value"] else None for s in ("old", "new")]
-    if None in ratio or ratio[0] <= 0:
-        raise claims.Insufficient("no se puede comprobar la identidad total = volumen × precio")
-    scale = Decimal(10) ** ratio[0].log10().to_integral_value()       # unidades: miles, millones…
-    if any(abs(r / scale - 1) > Decimal("0.005") for r in ratio):
-        raise claims.Insufficient(f"{total} no es igual a {volume} × {price} (ni con un cambio de escala constante)")
+    for name, row in zip((total, volume, price), rows):
+        if row["old"]["unit"] != row["new"]["unit"]:
+            raise claims.Insufficient(f"{name} cambia de unidad entre períodos")
+    factor = _unit_factor(total, volume, price, [r["new"]["unit"] for r in rows])
+    exact, unit = True, t["new"]["unit"]
+    for side, label in (("old", c.old), ("new", c.new)):
+        amount, count, each = (r[side]["value"] for r in rows)
+        if count <= 0 or each <= 0:
+            raise claims.Insufficient(f"en {label}, {volume} o {price} es cero o negativo: no hay volumen y precio que separar")
+        product = factor * count * each
+        gap = abs(amount - product)
+        half_q, half_p = series_mod._resolution(count) / 2, series_mod._resolution(each) / 2
+        slack = series_mod._resolution(amount) / 2 + factor * (count * half_p + each * half_q + half_q * half_p)
+        if gap > slack or gap > abs(amount) * Decimal("0.005"):         # redondeo de las cifras, y nunca más de un 0,5 %
+            shown = [number_policy.present_number(format(x, "f"), min(6, max(0, -x.normalize().as_tuple().exponent)))
+                     for x in (product, amount)]
+            raise claims.Insufficient(f"en {label}, {volume} × {price} da {shown[0]} {unit} según las unidades declaradas y "
+                                      f"{total} es {shown[1]}: no coinciden dentro del redondeo de las cifras")
+        exact = exact and gap <= series_mod._resolution(amount) / 2
     part = stats.price_volume(q["old"]["value"], p["old"]["value"], q["new"]["value"], p["new"]["value"])
-    volume_effect, price_effect = (Decimal(str(float(part[k]) * float(scale))) for k in ("volume", "price"))
-    unit = t["new"]["unit"]
+    volume_effect = factor * (q["new"]["value"] - q["old"]["value"]) * p["old"]["value"]
+    price_effect = factor * (p["new"]["value"] - p["old"]["value"]) * q["new"]["value"]
     delta = t["delta"]
     residual = delta - volume_effect - price_effect
-    exact = all(abs(t[s]["value"] - scale * q[s]["value"] * p[s]["value"]) <= series_mod._resolution(t[s]["value"]) / 2
-                for s in ("old", "new"))
+    stated = f"factor {format(factor, 'f')} según las unidades declaradas: {' y '.join(r['new']['unit'] for r in rows[1:])} → {unit}"
     text = (f"del cambio de {c.name(total)}{c.who(entity)} ({_change(c, delta, total, unit)}), "
             f"{_change(c, volume_effect, total, unit)} corresponden al volumen ({c.name(volume)}) y "
             f"{_change(c, price_effect, total, unit)} al precio ({c.name(price)})")
@@ -681,9 +790,10 @@ def _decompose(c, spec, out):
                unit=unit, result="volume" if abs(volume_effect) > abs(price_effect) else
                "price" if abs(price_effect) > abs(volume_effect) else "none",
                data=[r["ids"][s] for r in rows for s in ("old", "new")], derivations=[x for r in rows for x in r["trace"]],
-               text=text, stat={"method": part["method"], "n": 2, "params": {"escala": str(scale)},
-                                "assumptions": [f"{total} = {volume} × {price} en ambos períodos (comprobado)" if exact else
-                                                f"{total} ≈ {volume} × {price}: no concilia exactamente y no se sabe por qué"],
+               text=text, stat={"method": part["method"], "n": 2, "params": {"escala": format(factor, "f")},
+                                "assumptions": [(f"{total} = {volume} × {price} en ambos períodos (comprobado)" if exact else
+                                                 f"{total} ≈ {volume} × {price}: no concilia exactamente y no se sabe por qué")
+                                                + f"; {stated}"],
                                 "limits": ["otra convención repartiría de otro modo el término conjunto",
                                            "describe la aritmética del cambio, no por qué cambiaron"],
                                 "periods": [c.old, c.new],

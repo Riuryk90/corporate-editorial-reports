@@ -1,4 +1,4 @@
-# Informe comparativo A4 horizontal, una pregunta por página — **[EXPERIMENTAL]**
+# Informe comparativo horizontal (A4 o carta), una pregunta por página — **[EXPERIMENTAL]**
 
 Ruta aparte del motor multipágina (`report_build.py` no cambia). Sin validación independiente; probada solo con Python
 3.12.3 y Edge en Windows 11. Un código de salida 0 **no** significa informe aprobado.
@@ -184,6 +184,6 @@ Con tres períodos o más, `intake["periods"]` sigue siendo el par comparado y l
 
 ## Límites
 
-La ruta automática (sin `--plan`) no redacta causas, juicios ni comparadores. Comparación principal entre dos períodos (con tres o más se conserva la serie, hasta 120, y se analiza aparte), A4 horizontal y español. Entre 1 y 16 páginas de contenido; hasta 10 entidades (menos si los
+La ruta automática (sin `--plan`) no redacta causas, juicios ni comparadores. Comparación principal entre dos períodos (con tres o más se conserva la serie, hasta 120, y se analiza aparte), A4 o carta horizontal y español. Entre 1 y 16 páginas de contenido; hasta 10 entidades (menos si los
 nombres son largos: se informa que no cabe) y 6 columnas por tabla competitiva. La cabida se mide imprimiendo una copia temporal con el navegador local; sin navegador, el
 informe no se declara listo.

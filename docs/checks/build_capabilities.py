@@ -19,7 +19,7 @@ OFFERS = ("Offered", "Se ofrece")
 WARNS = ("Offered with a warning", "Se ofrece con aviso")
 SHOWN = ("Shown as not supported", "Se muestra como no admitido")
 WIZARD = {"report-es": OFFERS, "report-other-language": SHOWN, "in-txt": OFFERS, "in-csv": OFFERS, "in-xlsx": OFFERS, "in-docx": OFFERS,
-          "in-json": OFFERS, "in-statements": OFFERS, "in-pdf": WARNS, "page-a4-landscape": OFFERS, "page-portrait": SHOWN, "structure": OFFERS,
+          "in-json": OFFERS, "in-statements": OFFERS, "in-pdf": WARNS, "page-a4-landscape": OFFERS, "page-letter-landscape": OFFERS, "page-portrait": SHOWN, "structure": OFFERS,
           "styles": OFFERS, "calc": OFFERS, "series": WARNS, "inference": OFFERS, "approval": OFFERS, "images": OFFERS, "image-search": WARNS,
           "identity": OFFERS, "logo-every-page": WARNS, "pdf": OFFERS}
 

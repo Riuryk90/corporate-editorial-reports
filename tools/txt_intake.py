@@ -546,7 +546,7 @@ def to_report_input(intake: dict, meta: dict, extra: dict | None = None) -> tupl
         (a, oa), (b, ob) = found[old[2]], found[new[2]]
         if oa["unit"] != ob["unit"]:
             continue
-        ops = ["delta_pp"] if oa["unit"] == "%" else ["delta"] + (["pct_change"] if oa["value"] > 0 else [])
+        ops = ["delta_pp"] if oa["unit"] == "%" else ["delta"] + (["pct_change"] if oa["value"] > 0 and not series.is_percent_like(oa["unit"]) else [])
         for op in ops:
             vid = f"V-{len(derivations) + 1:04d}"
             derivations.append({"id": vid, "op": op, "inputs": [a, b]})

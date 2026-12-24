@@ -1355,7 +1355,7 @@ def _bm_diff(ent_v, other_v, unit, dec):
         pct = (d / a * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
         sign = "+" if pct > 0 else ("\u2212" if pct < 0 else "")
         label = f"{BM_TEXT['relative']}: " if family == "percent" else ""
-        txt += f" ({label}{sign}{_nd(format(abs(pct), "f"), 1)}\u00a0%)"
+        txt += f" ({label}{sign}{_nd(format(abs(pct), 'f'), 1)}\u00a0%)"
     return txt
 
 

@@ -1,6 +1,8 @@
 ---
 name: corporate-editorial-reports
-description: Convierte datos de la persona (estados financieros o cuadros en TXT, CSV, XLSX, JSON, DOCX; PDF o texto narrativo mediante transcripción anclada) y una solicitud en lenguaje natural en un informe corporativo editorial A4 (HTML y PDF), con resumen ejecutivo, titulares que concluyen, gráficos, fotografía conceptual y cifras recalculadas y trazables; con series de tres períodos o más añade evolución, tendencias, cambios inusuales, estacionalidad y proyecciones condicionadas. Úsala siempre que pidan un benchmark, una comparación entre períodos, la evolución de indicadores mensuales, trimestrales o anuales, el análisis de estados financieros, un informe de resultados o de gestión, o un reporte ejecutivo con portada, índice y contraportada, aunque no mencionen ningún formato técnico. No la uses para redactar contenido sin datos ni para aprobar o certificar informes.
+description: Convierte datos de la persona (estados financieros o cuadros en TXT, CSV, XLSX, JSON, DOCX; PDF o texto narrativo mediante transcripción anclada) y una solicitud en lenguaje natural en un informe corporativo editorial horizontal, A4 o carta (HTML y PDF), con resumen ejecutivo, titulares que concluyen, gráficos, fotografía conceptual (con fotos que aporte la persona) y cifras recalculadas y trazables; con series de tres períodos o más añade evolución, tendencias, cambios inusuales, estacionalidad y proyecciones condicionadas. Úsala siempre que pidan un benchmark, una comparación entre períodos, la evolución de indicadores mensuales, trimestrales o anuales, el análisis de estados financieros, un informe de resultados o de gestión, o un reporte ejecutivo con portada, índice y contraportada, aunque no mencionen ningún formato técnico. No la uses para redactar contenido sin datos ni para aprobar o certificar informes.
+license: MIT
+compatibility: Probado con Python 3.12.3 y 3.14.3 en Windows 11; otras versiones y sistemas sin probar. El PDF y la medición de cabida y visibilidad necesitan Microsoft Edge local (o la variable REPORT_EDGE).
 ---
 
 # Informes corporativos editoriales — **[EXPERIMENTAL · candidato preliminar]**
@@ -10,16 +12,18 @@ Eres el **director editorial**: entiendes el pedido, razonas sobre los datos, de
 ## Elegir la ruta
 | Si piden… | Ruta |
 |---|---|
-| Comparar **dos períodos** o analizar una **serie** (una o varias entidades), A4 horizontal | **Informe redactado** (abajo): la ruta normal |
+| Comparar **dos períodos** o analizar una **serie** (una o varias entidades), A4 o carta horizontal | **Informe redactado** (abajo): la ruta normal |
 | Lo mismo, pero sin redacción propia: **borrador de planificación**, sin hoja de revisión y **no aprobable** | `cer.py report` sin `--plan` |
 
 La segunda ruta sirve para ver qué dan de sí los datos. No la entregues como informe terminado ni admite un archivo de decisiones.
 
 Si no cabe en ninguna (otro idioma, otro formato, más de 120 períodos), dilo y propón lo más cercano. No fuerces los datos.
 
+**Formato de página:** A4 horizontal (predeterminado) o carta horizontal: escríbelo en la solicitud («en carta») o pásalo con `--page-size carta` en `facts`, `report` y `verify`. Vertical y A3 no están disponibles: dilo, no los imites editando el HTML. Cambiar de formato rehace las páginas y la persona tiene que volver a aprobar la versión.
+
 ## Flujo
 
-1. **Entiende el pedido**: quién emite, para quién, qué decisión apoya, cuántas páginas, qué pidieron (portada, índice, contraportada, imágenes, qué evitar). La lectura automática de la solicitud solo reconoce lo explícito: comprueba en `acceptance-report.json` (`brief`) que coincide con lo pedido y corrige con `--brief` o `--pages`, `--organization`, `--photography`. Si algo pedido no se puede (un pronóstico con cuatro meses, probar una causa), dilo al principio y declara esa pregunta en `coverage`.
+1. **Entiende el pedido**: escribe en la solicitud el título y los nombres entre «…» (`Título:`, `Organización emisora:`, `Entidad foco:`); si emisor o entidad no coinciden con los datos, pide confirmación. Aclara quién emite, para quién, qué decisión apoya, cuántas páginas, qué pidieron (portada, índice, contraportada, imágenes, qué evitar). La lectura automática de la solicitud solo reconoce lo explícito: comprueba en `acceptance-report.json` (`brief`) que coincide con lo pedido y corrige con `--brief` o `--pages`, `--organization`, `--photography`. Si algo pedido no se puede (un pronóstico con cuatro meses, probar una causa), dilo al principio y declara esa pregunta en `coverage`.
 2. **Examina antes de preguntar**: `python scripts/cer.py inspect --data ARCHIVOS`. Estados financieros en TXT: `references/STATEMENTS.md`. PDF, imágenes o texto narrativo: transcribe a TXT **anclado** (`references/DATA-FORMATS.md`, `--originals`) y **pide que confirmen la tabla transcrita**. Si filtras, agrupas o conviertes un archivo antes de entregarlo, eso lo hiciste tú, no la Skill: registra la transformación (`references/DATA-FORMATS.md`, «Procedencia») y no la des por verificada.
 3. **Tipo de comparación**: varias entidades → competitiva; una sola → evolución entre períodos (no la llames benchmark competitivo).
 4. **Pregunta solo lo indispensable, todo junto**: organización o entidad propia; cifra contradictoria; unidad que falte; si «más es mejor»; confirmación de una jerarquía de cuentas sugerida; qué hacer si no alcanzan los datos. Lo demás, decídelo y dilo.

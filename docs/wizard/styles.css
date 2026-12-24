@@ -85,6 +85,7 @@ details[open] summary { margin-bottom: 12px; }
 .thumbs { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
 .thumbs li { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
 .thumbs img { width: 72px; height: 54px; object-fit: contain; background: #fff; border-radius: 6px; }
+.thumbs .ref { display: block; font-size: .9rem; }
 .thumbs .name { overflow-wrap: anywhere; font-size: .9rem; }
 .thumbs select { margin-top: 4px; max-width: 100%; }
 
@@ -97,6 +98,7 @@ details[open] summary { margin-bottom: 12px; }
 .palettes button { display: inline-flex; gap: 8px; align-items: center; }
 .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid var(--line); }
 .mock { background: #fff; color: #14222e; border: 1px solid var(--line); border-radius: 8px; aspect-ratio: 297 / 210; max-width: 420px; padding: 6%; display: grid; grid-template-rows: auto auto 1fr auto; gap: 4%; }
+.mock[data-size="letter"] { aspect-ratio: 279.4 / 215.9; }
 .mock .rule { height: 3px; }
 .mock .title { font: 700 1.1rem Georgia, serif; }
 .mock .bars { display: flex; align-items: flex-end; gap: 6%; }

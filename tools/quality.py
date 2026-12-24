@@ -74,8 +74,16 @@ def _text(node) -> str:
     return re.sub(r"\s+", " ", "".join(out)).strip()
 
 
+class Pages(list):
+    """Las páginas de un documento, con sus hojas de estilo (`css`): una regla global también puede ocultar un gráfico."""
+    css = ""
+
+
 def pages_of(html_text: str) -> list:
-    return [n for n in integrity.parse(html_text).walk() if n.tag == "section" and n.has_class("page")]
+    nodes = list(integrity.parse(html_text).walk())
+    pages = Pages(n for n in nodes if n.tag == "section" and n.has_class("page"))
+    pages.css = "\n".join(kid for n in nodes if n.tag == "style" for kid in n.kids if isinstance(kid, str))
+    return pages
 
 
 def _cls(node, name: str) -> list:
@@ -207,8 +215,13 @@ def static_checks(pages: list) -> list:
     drawn = [(n, page, chart_check.charts_of(page)) for n, page in enumerate(pages, 1)]
     drawn = [(n, page, charts) for n, page, charts in drawn if charts]
     marked = [(n, c) for n, _p, charts in drawn for c in charts if c["marks"] or c["type"] in ("series", "sparks")]
+    if drawn:           # estructural: cómo está escrito el dibujo; el control visual se hace en el navegador
+        hidden = [f"p.{n}: {w}" for n, _p, charts in drawn for c in charts for w in chart_check.structure(c)]
+        hidden += chart_check.css_hides(getattr(pages, "css", ""))
+        add("QE-CHART-STRUCTURE", "graficos", not hidden, "el SVG y las hojas de estilo no usan mecanismos conocidos para "
+            "ocultar o tapar marcas (lectura del código: no prueba lo que se ve)", "; ".join(hidden[:5]), "FAIL")
     if not drawn:
-        for ident in ("QE-GEOMETRY", "QE-LEGEND", "QE-CHART-PARITY"):
+        for ident in ("QE-GEOMETRY", "QE-LEGEND", "QE-CHART-PARITY", "QE-CHART-STRUCTURE"):
             na(ident, "graficos", "no hay gráficos")
     elif not marked:
         for ident in ("QE-GEOMETRY", "QE-LEGEND", "QE-CHART-PARITY"):
@@ -217,7 +230,7 @@ def static_checks(pages: list) -> list:
     else:
         wrong = [f"p.{n}: {w}" for n, c in marked for w in chart_check.geometry(c)]
         add("QE-GEOMETRY", "graficos", not wrong, f"{sum(len(c['marks']) for _n, c in marked)} marcas en proporción a la "
-            "cifra escrita", "; ".join(wrong[:5]), "FAIL")
+            "cifra escrita y dentro del lienzo (coordenadas declaradas: no prueba que se vean)", "; ".join(wrong[:5]), "FAIL")
         unkeyed = [f"p.{n}: {w}" for n, c in marked for w in chart_check.legend(c)]
         add("QE-LEGEND", "graficos", not unkeyed, "los colores de las marcas están en su leyenda", "; ".join(unkeyed[:5]))
         uneven = [f"p.{n}: {w}" for n, page, charts in drawn for w in chart_check.parity(charts, _text(page))]
@@ -333,13 +346,32 @@ def layout_checks(model) -> list:
              "detail": "; ".join(found[i][:5]) if found[i] else good[i]} for i, d in wanted]
 
 
+def visual_check(model, pages: list) -> dict:
+    """Control visual de gráficos (QE-CHART-VISIBLE): lo que el navegador deja ver, no lo que dice el código."""
+    def result(state, detail):
+        return {"id": "QE-CHART-VISIBLE", "dimension": "graficos", "result": state, "detail": detail}
+
+    if not any(chart_check.charts_of(page) for page in pages):
+        return result("N/A", "no hay gráficos")
+    if model is None:
+        return result("NOT_TESTED", "sin medición en el navegador no se sabe qué se ve de cada gráfico")
+    charts = [(n, c.get("seen")) for n, page in enumerate(model, 1) for c in page["charts"]]
+    hidden = [f"p.{n}: {why}" for n, seen in charts if seen for why in seen["hidden"]]
+    if hidden:
+        return result("FAIL", f"{len(hidden)} elemento(s) no se ven: " + "; ".join(hidden[:5]))
+    if not charts or any(not seen or not seen["n"] for _n, seen in charts):
+        return result("NOT_TESTED", "algún gráfico no trae marcas que el navegador pueda comprobar")
+    return result("PASS", f"{sum(seen['n'] for _n, seen in charts)} marcas, líneas, claves y rótulos visibles en pantalla y con las "
+                  "reglas de impresión (estilos calculados, tamaño, posición y lo que hay encima; no compara píxeles)")
+
+
 def browser_checks(model, pages: list) -> list:
     wanted = (("QE-OVERLAP-CHART", "graficos"), ("QE-OVERLAP-TEXT", "composicion"), ("QE-BOUNDS", "composicion"),
               ("QE-MIN-TYPE", "tipografia"), ("QE-CONTRAST", "color"), ("QE-VOID", "espacio"), ("QE-ALIGN", "tablas"))
     if model is None:
         return [{"id": i, "dimension": d, "result": "NOT_TESTED",
                  "detail": "no se pudo medir la maquetación (sin navegador local o sin respuesta del navegador)"}
-                for i, d in wanted]
+                for i, d in wanted] + [visual_check(model, pages)]
     measured = [summarize(page) for page in model]
     per = list(enumerate(measured, 1))
 
@@ -370,7 +402,7 @@ def browser_checks(model, pages: list) -> list:
                         "cifras de cada columna con la misma alineación"))
     else:
         out.append({"id": "QE-ALIGN", "dimension": "tablas", "result": "N/A", "detail": "no hay tablas"})
-    return out
+    return out + [visual_check(model, pages)]
 
 
 def derived_checks(claims: list) -> list:
@@ -406,7 +438,7 @@ HYPOTHESIS = "hipótesis experimental"
 HUMAN_BASIS = "criterio humano"
 _PROVEN_IDS = ("QE-INDEX", "QE-OVERLAP-CHART", "QE-OVERLAP-TEXT", "QE-BOUNDS", "QE-CONTRAST", "QE-SYMBOLS", "QE-RESIDUE",
                "QE-SCALE-NOTE", "QE-PDF", "QE-GEOMETRY", "QE-LEGEND", "QE-HIERARCHY", "QE-RECOMMENDATIONS", "FIT-MEASURED",
-               "PHOTO-UNIQUE", "PHOTO-SURFACE", "DATA-SHOWN")
+               "PHOTO-UNIQUE", "PHOTO-SURFACE", "DATA-SHOWN", "QE-CHART-STRUCTURE", "QE-CHART-VISIBLE")
 NOT_IMPLEMENTED = (
     ("arquitectura", "secuencia argumental y propósito de cada página", "persona"),
     ("composicion", "equilibrio visual", "persona"),
@@ -481,13 +513,35 @@ def assisted_score(assessment: dict) -> dict:
     return out
 
 
-def inspect(out_dir: str, assessment: dict | None = None, measure=layout_probe.measure) -> dict:
+_DEFAULT_MEASURE = layout_probe.measure
+# Controles que solo existen si el navegador dibujó el informe: con ellos se resume la medición visual.
+_VISUAL = ("QE-OVERLAP-CHART", "QE-OVERLAP-TEXT", "QE-BOUNDS", "QE-CHART-VISIBLE")
+
+
+def visual_state(checks: list, measured: bool, via, reason: str) -> dict:
+    """`result`: PASS (medido y sin defectos visuales), FAIL (medido, con alguno) o NOT_TESTED (no medido, o algún gráfico
+    sin comprobar). NOT_TESTED nunca vale como aprobación técnica completa."""
+    states = {c["id"]: c["result"] for c in checks if c["id"] in _VISUAL}
+    failed = [i for i, state in states.items() if state == "FAIL"]
+    result = "FAIL" if failed else "NOT_TESTED" if not measured or "NOT_TESTED" in states.values() else "PASS"
+    return {"result": result, "via": via, "reason": reason, "failed": failed, "complete": result == "PASS",
+            "meaning": "medido en el navegador local; no incluye contraste sobre fotografía ni juicio humano"}
+
+
+def inspect(out_dir: str, assessment: dict | None = None, measure=_DEFAULT_MEASURE) -> dict:
     with open(os.path.join(out_dir, "report.html"), encoding="utf-8") as fh:
         doc = fh.read()
     pages = pages_of(doc)
-    model = measure(doc) if measure else None
+    via, reason = None, "medición no pedida"
+    if measure is _DEFAULT_MEASURE:
+        detail = layout_probe.measure_detail(doc)
+        model, via, reason = detail["model"], detail["via"], detail["reason"]
+    else:
+        model = measure(doc) if measure else None
+        if measure:
+            reason = "" if model is not None else "la medición no devolvió modelo"
     if model is not None and len(model) != len(pages):
-        model = None
+        model, reason = None, "el modelo medido no tiene las mismas páginas que el documento"
     checks = static_checks(pages) + browser_checks(model, pages) + layout_checks(model)
     pdf_path = os.path.join(out_dir, "report.pdf")
     pdf = None
@@ -534,6 +588,7 @@ def inspect(out_dir: str, assessment: dict | None = None, measure=layout_probe.m
                           "no significa calidad perfecta: solo que ninguno saltó"),
         "controls": controls,
         "assisted": assisted_score(assessment) if assessment else {"score": None, "note": "sin valoración"},
+        "visual_measurement": visual_state(checks, model is not None, via, reason),
         "cycle": len(history), "cycle_limit_reached": len(history) >= MAX_CYCLES,
         "history": history, "checks": checks, "approved": False,
     }
@@ -556,6 +611,10 @@ def summary(report: dict) -> str:
              f"automático: {len(controls['not_implemented'])} · para una persona: {len(controls['human_review'])} · "
              "valoración editorial: "
              f"{report['assisted'].get('score') if report['assisted'].get('score') is not None else 'sin valorar'}"]
+    visual = report.get("visual_measurement") or {"result": "NOT_TESTED", "via": None, "reason": ""}
+    lines.append(f"  medición visual: {visual['result']}" + (f" (vía {visual['via']})" if visual["via"] else "")
+                 + (" · sin ella la revisión técnica está incompleta: " + (visual["reason"] or "hay gráficos sin comprobar")
+                    if visual["result"] == "NOT_TESTED" else ""))
     lines += [f"  {c['result']:10} {c['id']:20} {c['detail'][:150]}" for c in report["checks"] if c["result"] != "PASS"]
     if report["cycle_limit_reached"]:
         lines.append("  Límite de ciclos automáticos: documente lo que quede y pida decisión a la persona.")

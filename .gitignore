@@ -22,8 +22,6 @@ credentials*
 /TASKS.md
 # Expediente de publicación completo (puede contener material confidencial).
 /docs/publication-dossier/
-# Licencia provisional: LIC-01 pendiente; no versionar el borrador.
-/LICENSE
 
 # --- Evidencia experimental (conservada localmente, no versionada) ---
 # Nota: para versionar en el futuro fuentes sintéticas reproducibles habrá

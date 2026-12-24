@@ -4,6 +4,7 @@ Las cifras de referencia se calculan aquí a mano o con la biblioteca estándar,
 
 import json
 import os
+import random
 import sys
 import unittest
 from decimal import Decimal
@@ -447,6 +448,47 @@ class HonestInference(unittest.TestCase):
         _r, got = report(files, [claim], [fact("A1")])
         self.assertNotIn("p =", got["A1"]["text"])
         self.assertNotIn("p <", got["A1"]["text"])
+
+
+class DeclaredUnits(unittest.TestCase):                                                          # RA-02
+    def test_scale_and_currency_come_only_from_what_the_unit_says(self):
+        for unit, expected in (("millones de USD", ("money", "USD", 6)), ("miles de millones de EUR", ("money", "EUR", 9)),
+                               ("MM US$", ("money", "USD", 6)), ("kUSD", ("money", "USD", 3)), ("miles", ("count", None, 3)),
+                               ("millones de pesos", ("money", "pesos", 6)), ("toneladas", ("measure", None, 0))):
+            got = series.parse_unit(unit)
+            self.assertEqual((got["kind"], got["currency"], got["scale"], got["problem"]), (*expected, None), unit)
+        for unit in ("M$", "MUSD", "M USD", "$", "MM$", "billones de USD", "MM pasajeros"):
+            self.assertIsNotNone(series.parse_unit(unit)["problem"], unit)
+        self.assertEqual(series.parse_unit("USD por envío")["per"], "envío")
+        for unit in ("%", "pp", "pb", "puntos básicos", "bps", "veces", "puntos (0-10)"):
+            self.assertEqual(series.parse_unit(unit)["kind"], "rate", unit)
+
+    def test_percentages_points_and_basis_points_have_no_relative_change(self):
+        for unit in ("%", "pp", "pb", "puntos básicos"):
+            self.assertIsNone(series._rel(Decimal(200), Decimal(250), unit), unit)
+        self.assertEqual(series._rel(Decimal(200), Decimal(250), "USD"), 25)
+
+
+class DependenceDiagnosis(unittest.TestCase):                                                    # RA-05
+    @staticmethod
+    def residuals(values):
+        fit = stats.linear_fit(list(range(len(values))), values)
+        return [v - fit["intercept"] - fit["slope"] * i for i, v in enumerate(values)]
+
+    def test_cycles_of_three_four_six_and_twelve_are_seen(self):
+        for period in (3, 4, 6, 12):
+            values = [100 + 5 * i + ([11] + [0] * (period - 1))[i % period] for i in range(36)]
+            self.assertTrue(series.dependence_check(self.residuals(values))["dependent"], period)
+
+    def test_no_signal_is_not_enough_when_the_series_is_short_irregular_or_exact(self):
+        noise = random.Random(1)
+        values = [100 + 2 * i + round(noise.gauss(0, 6)) for i in range(60)]
+        full = series.dependence_check(self.residuals(values))
+        self.assertEqual((full["dependent"], full["abstain"]), (False, None))
+        self.assertEqual([t["lags"] for t in full["portmanteau"]], [10, 12])
+        self.assertEqual(series.dependence_check(self.residuals(values[:36]))["abstain"], "corta")
+        self.assertEqual(series.dependence_check(self.residuals(values), regular=False)["abstain"], "irregular")
+        self.assertEqual(series.dependence_check([0.0] * 60)["abstain"], "constante")
 
 
 def report_two(files, claim, **kw):

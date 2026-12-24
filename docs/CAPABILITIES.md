@@ -40,7 +40,8 @@ What the documentation and the Prompt Builder say, next to what was found in the
 | Capability | Real state | Evidence | Prompt Builder |
 |---|---|---|---|
 | A4 landscape, 1 to 16 content pages | Implemented | [`tools/request_brief.py`](../tools/request_brief.py) | Offered |
-| Portrait, Letter or A3 | Not supported | [`tools/request_brief.py`](../tools/request_brief.py) | Shown as not supported |
+| Letter landscape, 1 to 16 content pages | Implemented | [`tests/test_formats.py`](../tests/test_formats.py) | Offered |
+| Portrait (any size) or A3 | Not supported | [`tools/geometry.py`](../tools/geometry.py) | Shown as not supported |
 | Optional cover, executive summary, contents and back cover | Implemented | [`docs/GALLERY.md`](GALLERY.md) | Offered |
 | Premium, Editorial and Classic chart styles | Implemented | [`docs/GALLERY.md`](GALLERY.md) | Offered |
 | 15 chart types | Implemented | [`skill/references/PLAN.md`](../skill/references/PLAN.md) | Not asked |
