@@ -44,3 +44,7 @@ LICENSE        text eol=lf
 *.zip  binary
 *.tar  binary
 *.gz   binary
+
+# Ejemplos congelados de cierre-01-4e4a48fd3785. Conservar los bytes originales.
+/skill/examples/benchmark/solicitud.txt -text !eol
+/skill/examples/serie-trimestral/plan.json -text !eol
