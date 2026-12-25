@@ -1,5 +1,14 @@
 # Cambios
 
+## Candidato de integridad analítica — 2026-12-24 [EXPERIMENTAL, sin publicar]
+Cambia el comportamiento: **planes que antes se construían pueden rechazarse**.
+- La prosa libre que afirma un cambio, comparación, puesto, extremo, juicio o causa se comprueba contra los datos, con llaves o sin ellas: `CONTRADICTS`, `UNSUPPORTED`, `BASIS-IRRELEVANT`, `HYPOTHESIS-CERTAINTY`. Es reconocimiento de formas: no garantiza que una frase aceptada sea cierta.
+- Las causas con «debido al», «a causa del», «nos obligó a», «la que disparó»… se rechazan fuera de las hipótesis.
+- Preguntas compuestas separadas en `coverage`; aviso si se deja alguna fuera. «Somos …» identifica a la organización.
+- Si los datos traen ingresos y gastos sin resultado ni relación declarada, el borrador y `facts.json` piden preguntarlo; no se calcula.
+- Portada: «Informe comparativo» fuera de la banca; manda el título y no los años. Hasta cuatro tarjetas, a todo el ancho y con un solo rótulo. Cifras del resumen con el mismo cuerpo y con `context`. Contraportada más legible. El borrador ya no llama «Eficiencia» a un gasto en importe.
+- Salida en UTF-8 también con la consola canalizada en Windows.
+
 ## Candidato de estabilización — 2026-12-24 [EXPERIMENTAL, sin publicar]
 - Carta (Letter) horizontal además de A4 horizontal, pedida en la solicitud o con `--page-size`, en los tres lenguajes gráficos; A4 sigue siendo el predeterminado y su salida no cambia. Vertical y A3 siguen sin estar disponibles.
 - Licencia MIT.

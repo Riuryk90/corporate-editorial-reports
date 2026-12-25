@@ -4,6 +4,12 @@ Formato basado en Keep a Changelog. Versionado semántico cuando exista una prim
 
 ## [Sin publicar]
 
+### Cierre de integridad analítica (CER-INTEGRITY-01) — 2026-12-24 [EXPERIMENTAL]
+- Nuevo `tools/assertions.py`: lo que la prosa libre afirma se comprueba contra la tabla completa (dirección, período, puesto, comparación, extremo, juicio) y contra la pertinencia de sus premisas. Cubre formas frecuentes; las paráfrasis no reconocidas siguen quedando «por revisar».
+- Léxico causal ampliado; certeza prohibida en hipótesis.
+- Solicitud: preguntas compuestas, organización en primera persona, preguntas sobre relaciones no declaradas.
+- Correcciones visuales (portada, tarjetas, contraportada, cifras del resumen). Detalle en `skill/CHANGELOG.md`.
+
 ### Estabilización para Community 1.0 — 2026-12-24 [EXPERIMENTAL]
 - Licencia MIT (LIC-01-R).
 - Carta horizontal además de A4 (`--page-size`, o en la solicitud); el A4 no cambia. Vertical y A3 siguen desactivados.

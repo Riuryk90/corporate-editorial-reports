@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 import art_direction
+import assertions
 import claims
 import claims_check
 from txt_intake import plain
@@ -48,7 +49,17 @@ def _words(*patterns):
 _CAUSAL = _words(r"porque", r"debido al?", r"gracias al?", r"a causa del?", r"explicad[oa]s? por", r"se explica\w*", r"impulsad[oa]s? por",
                  r"provocad[oa]s? por", r"provoco\w*", r"como resultado de", r"por efecto de", r"atribuible\w*", r"se debe al?", r"obedece al?",
                  r"llevo a", r"permitio", r"genero que", r"a raiz del?", r"consecuencia del?",
-                 r"caus(o|an|aron|a que)", r"provoca(n|ria)?", r"origin(a|an|o|aron)", r"explica(n)? (la|el|las|los|parte|gran parte)")
+                 r"caus(o|an|aron|a que)", r"provoca(n|ria)?", r"origin(a|an|o|aron)", r"explica(n)? (la|el|las|los|parte|gran parte)",
+                 r"oblig(o|a|an|aron|aba) a", r"(hizo|hace|hacen|hicieron) que", r"empujo", r"arrastro", r"desencaden\w+",
+                 r"(fruto|producto|resultado) del?", r"responde(n)? (a (la|una) |al )(mayor |menor )?(crecimiento|alza|aumento|caida|baja|deterioro|expansion|salto|estrategia|politica|cambio|rebaja|recorte|subida|reduccion|descenso)", r"(vino|vinieron) (sobre todo |principalmente )?de(l)?", r"detras de(l)?(?= .{0,40}(esta|estan|hay))",
+                 r"(esta|estan) detras de(l)?", r"por culpa de(l)?", r"merced al?", r"(dio|da) lugar a", r"se deriva de(l)?",
+                 r"deriva(n)? de(l)?", r"trajo consigo", r"repercuti\w+",
+                 r"por (el|la|su|un|una) (mayor )?(crecimiento|alza|aumento|caida|baja|deterioro|expansion|salto)",
+                 r"(el|la|lo|los|las) que (disparo|dispararon|elevo|elevaron|impulso|empujo|provoco|freno|hundio)")
+# una hipótesis no puede afirmar certeza («sin duda posible» sigue siendo una afirmación)
+_CERTAINTY = _words(r"sin duda(s| alguna)?", r"sin lugar a dudas?", r"no cabe duda", r"indudablemente", r"evidentemente",
+                    r"claramente", r"con (toda )?certeza", r"con seguridad", r"es seguro que", r"esta claro", r"es evidente",
+                    r"inequivoc\w+", r"demuestra(n)?", r"confirma(n)?", r"definitivamente", r"obviamente")
 # «qué» con tilde que abre una pregunta directa o indirecta («identificar qué productos explican…») pregunta por la causa; no
 # la atribuye. Sin tilde, o con artículo en medio («qué parte de la caída provocó la demora»), sigue contando.
 _OPEN_WHY = re.compile(r"((?:^\s*|[:¿]\s*|\b(?:identificar|determinar|averiguar|entender|saber|establecer|revisar|analizar|investigar|"
@@ -75,7 +86,16 @@ _RATIO_WORDS = _words(r"doble", r"triple", r"la mitad", r"un tercio", r"dos terc
 _NUMBER_WORDS = _words(r"tres", r"cuatro", r"cinco", r"seis", r"siete", r"ocho", r"nueve", r"diez", r"once", r"doce")
 _SIGNED_AFTER_VERB = re.compile(r"\b(crece\w*|sube\w*|baja\w*|cae\w*|aporta\w*|aumenta\w*|retrocede\w*|supera\w* por)\s+"
                                 r"(en\s+)?\{[A-Za-z0-9_.]+\.(delta|pct|gap)\}", re.I)
-_HYPOTHESIS = _words(r"podri\w+", r"puede\w*", r"posible\w*", r"posiblemente", r"hipotesis", r"quiza\w*", r"habria que comprobar")
+_SERIES_TALK = _words(r"(tod[oa]s|cada uno de|cada|a lo largo de|durante) (los |las |el |la )?(trimestres?|mes(es)?|semestres?|periodos?|anos?|serie)",
+                      r"(\d+|varios|los ultimos) (trimestres|meses|semestres|periodos|anos)", r"serie", r"salto", r"maximo\w*",
+                      r"minimo\w*", r"consecutiv\w+", r"seguid[oa]s", r"racha", r"historic\w+")
+# negar lo calculado es afirmar lo contrario
+_WONDERING = re.compile(r"\b(?:averiguar|comprobar|determinar|verificar|saber|revisar|analizar|estudiar|investigar)\b"
+                        r"[^.;:]{0,30}\b(?:si|cuanto|que parte)\b[^.;:]*$")
+_DENIED = re.compile(r"(?i)\b(?:no es (?:cierto|verdad|así|asi) que|es falso que|no puede decirse que|nadie diría que)\s*"
+                     r"\{([A-Za-z0-9_.]+)\}")
+_HYPOTHESIS = _words(r"podri\w+", r"puede\w*", r"posible\w*", r"posiblemente", r"hipotesis", r"quiza\w*", r"habria que comprobar",
+                     r"tal vez", r"acaso", r"cabe preguntarse")
 _METRICS = {"roe": r"\broe\b", "roa": r"\broa\b", "rentabilidad": r"rentabilidad|\broe\b|\broa\b|utilidad|resultado",
             "eficiencia": r"eficiencia|costo.?ingreso|gasto", "morosidad": r"morosidad|\bmora\b|vencid|deteriorad",
             "solvencia": r"solvencia|capital|cet|patrimonio", "liquidez": r"liquidez|lcr|nsfr|disponible",
@@ -96,7 +116,9 @@ _LEVEL_VERB = re.compile(r"\b(suma[n]?|sumaron|totaliza\w*|asciende\w* a|alcanza
 _CHANGE_NOUN = _words(r"alza", r"aumento", r"caida", r"cambio", r"incremento", r"variacion", r"avance", r"mejora", r"retroceso",
                       r"reduccion", r"diferencia", r"brecha", r"aporte")
 _BARE_VERB = re.compile(r"\b(sube[n]?|subio|subieron|baja[n]?|bajaron|crece[n]?|crecio|cae[n]?|cayo|aumenta[n]?)\s+$")
-_NEGATED_EXPLANATION = re.compile(r"\bno\s+(?:se\s+)?(?:\w+\s+)?$")
+_NEGATED_EXPLANATION = re.compile(r"\bno\s+(?:se\s+|es\s+)?(?:\w+\s+)?$")
+# clases de frase que no presentan un hecho: se rechaza en ellas lo que los datos contradicen, no lo que no se puede comprobar
+_NOT_ASSERTING = ("fact", "hypothesis", "recommendation", "research")
 
 
 def confusions(value: str) -> list:
@@ -189,7 +211,7 @@ class Checker:
         for literal in self.literals:
             asked = asked.replace(literal, " ")
         found = next((m for m in _CAUSAL.finditer(asked)            # cada aparición: una eximida no tapa la siguiente
-                      if not (m[0].startswith(("se explica", "explica")) and _NEGATED_EXPLANATION.search(asked[:m.start()]))), None)
+                      if not _NEGATED_EXPLANATION.search(asked[:m.start()]) and not _WONDERING.search(asked[:m.start()])), None)
         if kind != "hypothesis" and found:
             self.note("CAUSAL", where, f"«{found[0]}» atribuye una causa que los datos no muestran (solo como hipótesis)")
         if kind not in ("hypothesis", "research") and (found := _TREND.search(bare)) and not self._backed(found[0], cited):
@@ -203,6 +225,9 @@ class Checker:
                     self.note(code, where, message, severity)
         if kind == "hypothesis" and not _HYPOTHESIS.search(bare):
             self.note("HYPOTHESIS-WORDING", where, "una hipótesis debe redactarse como posibilidad («podría», «puede»)")
+        if kind == "hypothesis" and any(not _NEGATED_EXPLANATION.search(bare[:m.start()]) for m in _CERTAINTY.finditer(bare)):
+            self.note("HYPOTHESIS-CERTAINTY", where, "una hipótesis no puede afirmar certeza («sin duda», «demuestra», "
+                      "«confirma»…): quítela o demuéstrelo con una afirmación calculada")
         if kind not in ("research", "recommendation", "hypothesis"):
             if _COMPARATORS.search(bare) and not re.search(r"industria|sector|mercado|promedio", self.vocabulary):
                 self.note("COMPARATOR", where, "compara con la industria, el mercado o un promedio que no está en los datos")
@@ -217,7 +242,41 @@ class Checker:
         self._direction(where, value, kind)
         if field != "question" and kind not in ("hypothesis", "research", "recommendation"):
             self._named(where, value)
+        if field in ("title", "topic", "question", "label", "exhibit"):
+            self.asserted(where, value, [], factual=False)
         return cited
+
+    def support(self, references) -> set:
+        """{(entidad, indicador)} que cubren las afirmaciones y hechos dados, por los datos de que salen."""
+        by_id = (self.context or {}).get("by_id") or {}
+        return {by_id[d] for r in references if r in self.facts for d in self.facts[r]["data"] if d in by_id}
+
+    def asserted(self, where, value, references, factual, shown=(), declared_only=False) -> None:
+        """Lo que la prosa afirma sobre los datos: contradicho siempre es error; sin respaldo, en las clases que presentan
+        hechos. `shown`: indicadores que la propia página muestra."""
+        if not self.context or not isinstance(value, str) or not value.strip():
+            return
+        if claims.only_claims(value, verified_claims(self.facts)) or any(r not in self.facts for r in _REF.findall(value)):
+            return
+        for m in _DENIED.finditer(value):
+            if m[1] in verified_claims(self.facts):
+                self.note("CONTRADICTS", where, f"niega la afirmación calculada {m[1]}, que los datos sostienen")
+        prose = _REF.sub(lambda m: assertions.CLAIM_MARK if self.facts[m[1]].get("claim") else m[0], value)
+        cited = [r for r in _REF.findall(value)]
+        cover = self.support(list(references) + cited)
+        if not (declared_only and cover):     # una frase que declara en qué se apoya responde con eso, no con la página
+            seen, queue = set(), list(shown)
+            while queue:                      # mostrar la composición de un total es mostrar sus partes
+                name = queue.pop()
+                if name not in seen:
+                    seen.add(name)
+                    queue += list((self.context.get("totals") or {}).get(name, {}))
+            cover |= {(e, n) for n in seen for e in self.context["table"].get(n, {})}
+        series = {(e, n) for e, n in cover} if self.series else set()
+        for code, message in assertions.check(resolve(prose, self.facts), self.context, cover, factual):
+            if series and code in ("CONTRADICTS", "UNSUPPORTED") and _SERIES_TALK.search(plain(value)):
+                continue          # con series, «en todos los trimestres» lo comprueban las afirmaciones estadísticas
+            self.note(code, where, message)
 
     def _named(self, where, value):
         """Dirección y liderazgo de una frase que nombra un indicador sin citar su cambio. Solo las formas directas (verbo
@@ -231,6 +290,7 @@ class Checker:
             cited = [self.facts[r] for r in _REF.findall(sentence) if r in self.facts]
             spoken = plain(resolve(sentence, self.facts))       # los nombres citados también cuentan
             bare = plain(_REF.sub(" \u25a1 ", sentence)).strip()
+            bare = re.sub(r"\b(mas|menos|tan) baj([oa]s?)\b", lambda m: m[1] + " \u25a1", bare)       # «la mora más baja» no baja
             if (_DOUBT.search(bare) or any(e in spoken for e in others) or plain(self.facts["old"]["text"]) in spoken):
                 continue
             found = claims_check.mentions(bare, list(changes), totals)
@@ -328,7 +388,7 @@ class Checker:
                         "why": why[:400]})
         return out
 
-    def statement(self, where, item) -> dict | None:
+    def statement(self, where, item, shown=()) -> dict | None:
         if not isinstance(item, dict) or item.get("kind") not in KINDS:
             self.note("PLAN-STATEMENT", where, f"cada frase necesita `kind` ({', '.join(KINDS)}) y `text`")
             return None
@@ -347,6 +407,7 @@ class Checker:
         premises = [s for s in support if s in verified_claims(self.facts)]
         if item["kind"] != "fact":
             self.interpretive(where, item.get("text"), premises)
+            self.asserted(where, item.get("text"), support, item["kind"] not in _NOT_ASSERTING, shown, declared_only=True)
         return {"kind": item["kind"], "text": item.get("text") or "", "support": support, "basis": premises}
 
 
@@ -360,7 +421,8 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
              "en `basis` las afirmaciones calculadas en que se apoyan")
         return None, checker.findings
     unknown = set(plan) - {"version", "title", "summary", "pages", "claims", "cover", "back", "index", "transcription_confirmed",
-                           "art_direction", "coverage", "chart_style", "_notas", "_preguntas_del_usuario"}
+                           "art_direction", "coverage", "chart_style", "_notas", "_preguntas_del_usuario",
+                           "_preguntas_para_la_persona"}
     if unknown:
         note("PLAN-KEY", "plan", f"claves no reconocidas: {', '.join(sorted(unknown))}")
     out = {"title": plan.get("title"), "cover": plan.get("cover") or {}, "back": plan.get("back") or {},
@@ -409,8 +471,12 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         cited = checker.text("resumen", summary.get("headline"), "headline")
         basis = checker.premises("resumen", summary.get("basis"), summary.get("headline"))
         checker.interpretive("resumen, titular", summary.get("headline"), basis)
+        quoted = [f if isinstance(f, str) else f.get("fact") for f in summary.get("figures") or []
+                  if isinstance(f, (str, dict))]
+        indicated = [facts[r]["indicator"] for r in quoted if r in facts and facts[r].get("indicator")]
+        checker.asserted("resumen, titular", summary.get("headline"), basis + quoted, True, indicated)
         statements = [s for n, item in enumerate(summary.get("statements") or [], 1)
-                      if (s := checker.statement(f"resumen, frase {n}", item))]
+                      if (s := checker.statement(f"resumen, frase {n}", item, indicated))]
         if not statements:
             note("PLAN-SUMMARY", "resumen", "el resumen ejecutivo necesita al menos una frase")
         figures = []
@@ -420,7 +486,12 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
                 note("FACT-UNKNOWN", "resumen", f"cifra protagonista inexistente: {item}")
                 continue
             checker.text("resumen, rótulo", item.get("label"), "label", required=False)
-            figures.append({"fact": item["fact"], "label": item.get("label") or facts[item["fact"]]["label"], "context": []})
+            context = item.get("context") or []
+            if any(c not in facts for c in context) or len(context) > 3:
+                note("FACT-UNKNOWN", "resumen", "`context` debe listar como mucho tres hechos existentes")
+                context = []
+            figures.append({"fact": item["fact"], "label": item.get("label") or facts[item["fact"]]["label"],
+                            "context": list(context)})
         if len(summary.get("figures") or []) > MAX_SUMMARY_FIGURES:
             note("PLAN-FIGURES", "resumen", f"como mucho {MAX_SUMMARY_FIGURES} cifras protagonistas")
         layout = summary.get("layout", "with_index")
@@ -524,8 +595,10 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         statements = raw.get("statements") or []
         if len(statements) > MAX_STATEMENTS:
             note("PLAN-STATEMENT", where, f"como mucho {MAX_STATEMENTS} frases")
+        shown = [n for e in page["exhibits"] for n in e["indicators"]] + [
+            facts[f["fact"]]["indicator"] for f in page["figures"] if facts[f["fact"]].get("indicator")]
         page["statements"] = [s for n, item in enumerate(statements[:MAX_STATEMENTS], 1)
-                              if (s := checker.statement(f"{where}, frase {n}", item))]
+                              if (s := checker.statement(f"{where}, frase {n}", item, shown))]
         photo = raw.get("photo")
         if photo is not None:
             if not isinstance(photo, dict) or not named(photo) or photo.get("placement") not in PLACEMENTS:
@@ -544,6 +617,7 @@ def check(plan: dict, facts: dict, indicators: dict, entities: list, extra_liter
         basis = checker.premises(where, raw.get("basis"), page["headline"])
         for field, label in (("headline", "titular"), ("lead", "entradilla"), ("note", "nota")):
             checker.interpretive(f"{where}, {label}", page[field], basis)
+            checker.asserted(f"{where}, {label}", page[field], basis, True, shown)
         page["basis"] = basis
         page["cited"] = list(dict.fromkeys(cited + basis))
         out["pages"].append(page)

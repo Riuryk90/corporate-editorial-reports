@@ -119,7 +119,9 @@ class EvidenceInTheReport(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         doc = plan()
-        doc["summary"]["headline"] = "Todo mejora en el banco"
+        doc["summary"]["headline"] = "Año sólido en todos los frentes"        # juicio general no afirmable por regla: se confronta
+        weak = doc["pages"][1]["statements"][0]                              # con WORSE el índice empeora, y así se dice
+        weak.update(kind="weakness", text="El índice empeora: {I04.old} antes.")
         cls.result = build(doc, files=WORSE)
         cls.map = cls.result["evidence_map"]
         cls.records = {r["key"]: r for r in cls.map["propositions"]}
@@ -234,8 +236,14 @@ class Adversarial(unittest.TestCase):
 
     def test_contradicting_evidence_is_shown_and_does_not_block(self):
         result = compared([("Ventas", "MUSD", "mayor"), ("Visitas", "personas", "mayor")], op="change",
-                          headline="Todo mejora en el año", new=((110, 95), (60, 72)))
+                          headline="Año sólido en todos los frentes", new=((110, 95), (60, 72)))
         self.assert_passes(result, state="contradictoria")
+
+    def test_a_direct_claim_that_the_data_contradicts_blocks(self):
+        result = compared([("Ventas", "MUSD", "mayor"), ("Visitas", "personas", "mayor")], op="change",
+                          headline="Todo mejora en el año", new=((110, 95), (60, 72)))
+        self.assertIn("CONTRADICTS", [f["code"] for f in result["findings"] if f["severity"] == "ERROR"])
+        self.assertIsNone(result.get("html"))
 
     def test_correlation_and_cause_are_never_confirmed_by_two_periods(self):
         rows = [("Ventas", "MUSD", "mayor"), ("Visitas", "personas", "mayor")]

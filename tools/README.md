@@ -167,7 +167,7 @@ mismas etapas de validación, evidencia y composición semántica. Ver `docs/QUE
 ## Informe redactado por el agente **[EXPERIMENTAL]** (CER-MACRO-06)
 
 `question_report.py --facts` y `--plan`: ver `docs/QUESTION_REPORT.md`. Módulos: `statements.py` (estados financieros TXT),
-`facts.py` (hoja de hechos), `narrative.py` y `claims_check.py` (reglas sobre la redacción), `compose.py` (composiciones),
+`facts.py` (hoja de hechos), `narrative.py`, `assertions.py` y `claims_check.py` (reglas sobre la redacción), `compose.py` (composiciones),
 `planned.py` (orquestación, revisión y verificación). Pruebas: `tests/test_planned.py`.
 
 CER-FINAL-VALIDATION añade `stats_core.py`, `series.py`, `claims_stats.py` y `charts_series.py` (series y estadística;

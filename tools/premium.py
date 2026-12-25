@@ -185,9 +185,9 @@ th,td{{text-align:left;vertical-align:middle}}
 .toc .h{{display:block;font-family:{serif};font-size:11.5pt;line-height:1.12;color:{p['ink']};padding-top:.5mm}}
 .toc .a{{font-size:8.2pt;line-height:1.3;width:44%;padding-top:1.6mm}}
 .toc .pg{{font-size:9pt;color:{p['muted']};text-align:right;padding-right:0;width:10mm;padding-top:2.2mm}}
-.back .panel-text{{position:absolute;left:0;top:0;bottom:0;width:138mm;background:rgba(7,17,31,.93);color:#fff;padding:16mm 14mm;display:flex;flex-direction:column;gap:6mm}}
+.back .panel-text{{position:absolute;left:0;top:0;bottom:0;width:138mm;background:#07111f;color:#fff;padding:16mm 14mm;display:flex;flex-direction:column;gap:6mm}}
 .back h2{{color:#fff;font-size:24pt}}
-.back ul{{list-style:none;font-size:9.5pt}}
+.back ul{{list-style:none;font-size:10.5pt;line-height:1.4}}
 .back li{{border-top:.5pt solid rgba(255,255,255,.28);padding:2.2mm 0}}
 .back .logo{{align-self:flex-start;background:#fff;padding:3mm 4mm}}
 .back .logo img{{display:block}}
@@ -215,7 +215,8 @@ def previous_wording(html: str) -> str:
 def cover_kicker(title: str, competitive: bool, sector: str | None) -> str:
     """Rótulo de portada: dice lo que el título no dice. Una palabra que ya está en él no se repite."""
     said = set(re.findall(r"\w+", title.casefold()))
-    kind = "Benchmark comercial" if competitive else "Revisión comparativa"
+    kind = ("Benchmark comercial" if sector == "banca" or "benchmark" in said else "Informe comparativo") \
+        if competitive else "Revisión comparativa"
     kind = "" if set(kind.casefold().split()) <= said else " ".join(w for w in kind.split() if w.casefold() not in said)
     return " · ".join(x for x in (kind, "Sector bancario" if sector == "banca" else "") if x)
 

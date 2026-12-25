@@ -535,6 +535,9 @@ def _inspect(out: str) -> dict:
 
 
 def main(argv=None) -> int:
+    for stream in (sys.stdout, sys.stderr):      # en Windows, la salida canalizada saldría en cp1252
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="Informe comparativo horizontal, una pregunta por página (experimental).")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--request", metavar="TXT", help="Solicitud en texto libre (español).")

@@ -182,7 +182,11 @@ def magnitudes(intake: dict, table: dict) -> dict:
             "levels": {n: r["new"]["value"] for n, r in rows.items()},
             "totals": {t["total"]: dict(zip(t["parts"], t["signs"]))
                        for t in pageplan.verified_totals(intake, table, signed=True)},
-            "others": [e for e in intake["entities"] if e != focus]}
+            "others": [e for e in intake["entities"] if e != focus], "focus": focus,
+            "periods": [p[2] for p in intake["periods"]],
+            "polarity": {n: pageplan.polarity_of(rows) for n, rows in table.items()},
+            "table": {n: {e: (r["old"]["value"], r["new"]["value"]) for e, r in rows.items()} for n, rows in table.items()},
+            "by_id": {i: (o["entity"], o["indicator"]) for i, o in (intake.get("by_id") or {}).items()}}
 
 
 def sheet(intake: dict, table: dict, facts: dict) -> dict:

@@ -30,7 +30,7 @@ Opciones: `--brief resumen.json` (en lugar de `--request`), `--identity perfil.j
 
 ```
 --facts  → facts.json (cifras citables con identificador) + plan-draft.json (esqueleto sin redacción)
---plan   → narrative + claims_check (reglas sobre la redacción) → afirmaciones pendientes en el libro
+--plan   → narrative + assertions + claims_check (reglas sobre la redacción) → afirmaciones pendientes en el libro
           → compose (composiciones declaradas, dos pasadas medidas) → planned (revisión) → HTML / PDF + build.json
                   + review.html (hoja de revisión)
 --plan … --verify  → reconstruye, compara y comprueba en disco texto, cifras, filas y huellas

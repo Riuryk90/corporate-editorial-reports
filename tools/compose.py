@@ -37,6 +37,11 @@ _CONTEXT = {"delta": "cambio", "pct": "variación", "old": "en {old}", "new": "e
             "share_old": "del total en {old}", "lead": "en {new}", "lead_old": "en {old}"}
 
 
+_PLURAL = {"fact": "Datos calculados", "reading": "Lecturas", "strength": "Fortalezas", "weakness": "Debilidades",
+           "hypothesis": "Hipótesis", "recommendation": "Recomendaciones", "research": "Por investigar",
+           "conclusion": "Conclusiones", "implication": "Implicaciones"}
+
+
 def _axis_label(period) -> str:
     """Rótulo corto para el eje: «ene 24» en meses; el del archivo en lo demás."""
     kind, (year, part), label = period
@@ -118,6 +123,10 @@ def _css(p: dict, g) -> str:
 .card .n{{font-family:{premium.SERIF};font-size:42pt;line-height:1;color:{p['accent_ink']};width:13mm;flex:none}}
 .card .k{{display:block;font-family:{premium.SERIF};font-style:italic;font-size:11pt;color:{p['accent_ink']}}}
 .card p{{font-size:14.5pt;line-height:1.38}}
+.cards.uniform .card .k{{display:none}}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))){{grid-template-columns:1fr;row-gap:1mm}}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card p{{font-size:17pt;line-height:1.42}}
+.cardsk{{font-family:{premium.SERIF};font-style:italic;font-size:12pt;color:{p['accent_ink']};padding-top:2mm}}
 .has-band .card p{{font-size:14pt}}
 .has-band .cards{{gap:8mm 11mm;padding-top:3mm}}
 .has-band .card .n{{font-size:32pt}}
@@ -197,8 +206,9 @@ def _css(p: dict, g) -> str:
 .cover.cv-split .tag{{left:{MARGIN + 4}mm;right:auto;top:38mm;z-index:2;background:none;padding:0;color:#b9c6d6}}
 .cover.cv-type{{background:{p['paper']}}}
 .cover.cv-type .panel-text{{top:0;background:none;color:{p['text']};padding:52mm {MARGIN + 4}mm 12mm;display:flex;flex-direction:column}}
-.cover.cv-type .years{{font-size:96pt;color:{p['accent_ink']}}}
-.cover.cv-type h1{{color:{p['ink']};font-size:42pt}}
+.cover.cv-type .years{{font-size:60pt;color:{p['accent_ink']}}}
+.cover.cv-type h1{{color:{p['ink']};font-size:48pt;line-height:1.08;padding-top:4mm}}
+.cover.cv-type .brand{{padding-left:0;background:none}}
 .cover.cv-type .meta{{border-top:1.4pt solid {p['primary']};margin-top:auto}}
 .cover.cv-type .meta span{{color:{p['muted']}}}
 .cover.cv-type .tag{{background:{p['primary']}}}
@@ -712,12 +722,16 @@ class Composer(premium.Renderer):
 
     def figures_html(self, page, row, key="sum"):
         items = []
+        # cifras protagonistas en fila: un mismo cuerpo, el que cabe en la más ancha
+        fitted = [self.fitted[f"{key}-{i}"] for i in range(len(page["figures"])) if f"{key}-{i}" in self.fitted]
+        level = min(fitted) if row and fitted else None
         for i, item in enumerate(page["figures"]):
             text = self.facts[item["fact"]]["text"]
             context = " · ".join(self.context_text(c) for c in item["context"])
             long = "" if self.measured_figures else " long xlong" if len(text) > 10 else " long" if len(text) > 8 else ""
             ident = f"{key}-{i}"
-            size = f' style="font-size:{self.fitted[ident]}pt"' if ident in self.fitted else ""
+            fit = level or self.fitted.get(ident)
+            size = f' style="font-size:{fit}pt"' if fit else ""
             items.append(f'<div class="fg{" first" if i == 0 else ""}" data-fact="{item["fact"]}">'
                          f'<span class="v{long}" data-fig="{ident}"{size}>{esc(text)}</span>'
                          f'<span class="l">{self.text(item["label"])}</span>'
@@ -827,7 +841,11 @@ class Composer(premium.Renderer):
                             f'<span class="k">{narrative.KINDS[s["kind"]][0]}</span><p>{self.text(s["text"])}</p></div></div>'
                             for i, s in enumerate(page["statements"], 1))
             row = f'<div class="row-ex">{"".join(exhibits)}</div>' if exhibits else ""
-            body = f'{self.figures_html(page, True, key)}<div class="cards">{cards}</div>{row}{note}'
+            kinds = {s["kind"] for s in page["statements"]}
+            common = len(kinds) == 1 and len(page["statements"]) > 1          # el rótulo, una vez y no en cada tarjeta
+            heading = f'<p class="cardsk">{_PLURAL[kinds.copy().pop()]}</p>' if common else ""
+            body = (f'{self.figures_html(page, True, key)}{heading}<div class="cards{" uniform" if common else ""}">'
+                    f'{cards}</div>{row}{note}')
         else:
             text = (f'<div class="col col-text">{self.figures_html(page, False, key)}{self.statements_html(page["statements"])}'
                     f'{note}</div>')

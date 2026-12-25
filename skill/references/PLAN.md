@@ -101,7 +101,7 @@ Veredictos: **verificada** (se escribe), **refutada** (`expect` no coincide: el 
 - `"cover": {"style": "full" | "split" | "type", "photo"?}` · `"back": {"style": "panel" | "light", "photo"?}`.
 - `"photo": {…, "concepts": ["riesgo"], "optional": true}`.
 
-`role`: `overview`, `analysis`, `contrast`, `detail`, `conclusions`, `method` (ordena las secciones del registro; no cambia el diseño). `lead`: entradilla opcional (grande en `editorial`). `context`: hasta tres hechos bajo una cifra (en las páginas; en el resumen se ignora). `weight`: 1 a 3, ancho relativo entre exhibiciones. El resumen admite hasta 4 frases y comparte página con el índice si caben.
+`role`: `overview`, `analysis`, `contrast`, `detail`, `conclusions`, `method` (ordena las secciones del registro; no cambia el diseño). `lead`: entradilla opcional (grande en `editorial`). `context`: hasta tres hechos bajo una cifra (en las páginas y en el resumen). `weight`: 1 a 3, ancho relativo entre exhibiciones. El resumen admite hasta 4 frases y comparte página con el índice si caben.
 
 ## Cobertura de las preguntas de la solicitud
 ```json
@@ -112,14 +112,21 @@ Veredictos: **verificada** (se escribe), **refutada** (`expect` no coincide: el 
 `status`: `answered` · `partial` · `unanswerable`. `pages` son páginas de contenido (obligatorias salvo en `unanswerable`); `why` es obligatorio si no es `answered`. Es tu juicio: aparece en la hoja de revisión como texto sin verificar, no en el documento. El motor avisa (`PLAN-COVERAGE`) si hubo preguntas y no lo declaras.
 
 ## Lo que el motor rechaza en la redacción
-Son reglas sobre **formas directas** de las palabras. Que una frase pase no significa que sea cierta: «la cartera más sana», «cobramos más» o «nos obligó a provisionar» no se reconocen.
+La prosa libre se lee frase a frase y lo que afirma sobre los datos (un cambio, una comparación, un puesto, un extremo, un juicio, una causa) se comprueba contra ellos, con llaves o sin ellas. Es un reconocedor de **formas del español**, no un lector: **que una frase pase no significa que sea cierta**. Una paráfrasis poco corriente o un juicio sobre algo que los datos no miden («la atención es mejor») pueden pasar como «por revisar».
+
+| Código | Qué significa | Cómo se arregla |
+|---|---|---|
+| `CONTRADICTS` | los datos dicen lo contrario (en cualquier clase de texto, también en una recomendación que lo da por hecho) | corrige la frase |
+| `UNSUPPORTED` | se presenta como hecho y no se puede comprobar en prosa (p. ej. «la única…») | pídelo como afirmación calculada, o redáctalo como hipótesis o recomendación |
+| `BASIS-IRRELEVANT` | la frase habla de un indicador que ni sus premisas, ni sus evidencias ni la página cubren. Una frase que declara `basis` o `evidence` responde con ellas | añade la premisa o evidencia que lo demuestra |
+| `HYPOTHESIS-CERTAINTY` | una hipótesis que afirma certeza («sin duda», «demuestra») | quita la certeza |
 | Regla | Ejemplos rechazados |
 |---|---|
 | Cifras a mano o proporciones en palabras | «30 millones», «el doble», «la mitad» |
 | Causa (salvo en hipótesis) | porque, debido a, gracias a, explicado por, impulsado por |
 | Tendencia o futuro (salvo hipótesis e investigación) | tendencia, sostenido, seguirá, se espera, proyección |
-| Hipótesis sin posibilidad | usa «podría», «puede», «posible» |
-| Dirección, juicio o liderazgo contrarios a los datos | verbo junto al indicador («las comisiones bajan») o junto a un hecho citado; «lideramos» sin ser primeros; «mejora» sin regla «mejor» |
+| Hipótesis sin posibilidad | usa «podría», «puede», «posible», «tal vez», «cabe preguntarse» |
+| Dirección, juicio, puesto o liderazgo contrarios a los datos | «las comisiones crecen», «somos la cartera más sana», «ninguna tiene menos mora», «el gasto se contuvo», «superamos a X» |
 | Métrica, comparador o meta inexistentes | ROE, eficiencia, «el promedio», «la meta» |
 | Comparación o superlativo falso | «los gastos crecen más que los ingresos», «el mayor cambio», «casi toda el alza» |
 

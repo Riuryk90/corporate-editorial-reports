@@ -33,6 +33,8 @@ Si no cabe en ninguna (otro idioma, otro formato, más de 120 períodos), dilo y
    - **Factual.** Toda comparación, orden, superlativo, variación, aporte, peso en un total o juicio «mejora/empeora» se pide en `claims` y se cita como `{A1}`: el motor la calcula y la escribe. Un titular factual es `"{A1}"`. Si la refuta, cambia la idea; no la digas de otra forma en prosa libre.
    - **Interpretativo.** Lecturas, implicaciones, hipótesis, recomendaciones y titulares con tu voz son texto libre con `basis`: la lista de afirmaciones verificadas de las que parten. Aparecen marcados como «por revisar» y **nunca** pasan a verificados.
    - Prefiere un titular natural que concluya (canal interpretativo, con `basis`) a repetir la cifra; deja el titular factual para cuando la cifra sea la noticia.
+   - El motor **lee lo que afirma tu prosa** y lo comprueba: `CONTRADICTS` (los datos dicen lo contrario), `UNSUPPORTED` (no se puede comprobar) y `BASIS-IRRELEVANT` (premisas o evidencias sobre otra cosa) detienen la construcción. Corrige la frase; no la disfraces con otra redacción. Si pasa no significa que sea cierta: coteja cada frase con `facts.json`.
+   - Si el borrador trae `_preguntas_para_la_persona` (cuentas sin relación declarada), **pregúntalo**: no calcules el resultado por tu cuenta.
    - Responde lo que la persona preguntó (`_preguntas_del_usuario` del borrador) y declara en `coverage` cada pregunta como respondida, parcial o no respondible, con las páginas y lo que falta. Si los datos no alcanzan, dilo también en la página.
    - No conviertas en rótulo, pregunta o título lo que no puedas afirmar: esos campos se revisan igual.
    - Usa `"composition": "auto"` salvo que tengas un motivo: el motor prueba las composiciones aplicables, las mide y elige; registra todas en `composition_choices`.
@@ -67,7 +69,7 @@ Solo el texto formado por afirmaciones calculadas queda **verificado por cálcul
 `needs_information` también se usa cuando hay que corregir el plan (`plan_errors`) o la cabida (`FIT-MEASURED`). `delivery_readiness: pending_actions` es normal mientras falte la revisión humana.
 
 ## Comandos
-`<skill>` es la carpeta de este archivo. **Trabaja en una carpeta aparte**, nunca dentro de la Skill. `--photos` e `--identity` son opcionales; sin fotos, el informe se compone sin ellas (dilo a la persona).
+`<skill>` es la carpeta de este archivo; donde arriba se lee `python scripts/cer.py` es `python <skill>/scripts/cer.py`. **Trabaja en una carpeta aparte**, nunca dentro de la Skill. `--photos` e `--identity` son opcionales; sin fotos, el informe se compone sin ellas (dilo a la persona).
 ```powershell
 python <skill>/scripts/cer.py diagnose
 python <skill>/scripts/cer.py inspect --data a.txt b.txt

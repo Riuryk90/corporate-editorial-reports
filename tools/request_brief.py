@@ -94,6 +94,25 @@ def _set_aside(text: str) -> tuple:
     return "".join(out) + text[done:], kept
 
 
+_ASKED = r"(?:donde|por que|que|cuant[oa]s?|como|quien(?:es)?|cual(?:es)?|cuando)"
+_NAMED_SELF = re.compile(r"^(?:Somos|Soy de|Represento a)\s+(?:la |el )?(?P<name>[A-ZÁÉÍÓÚÑ][^.,;:!?«»]{2,70}?)\s*(?=[.,;:!?]|$)")
+
+
+def sub_questions(question: str) -> list:
+    """«Dígannos dónde lideramos, por qué subió X y qué hacer» son tres preguntas. La frase original no se cambia."""
+    plain = _plain(question)
+    if len(plain) != len(question):
+        return [question]
+    cuts = [m.end() for m in re.finditer(rf"(?:,\s*(?:y\s+)?|\s+y\s+|;\s*)(?={_ASKED}\b)", plain)]
+    if not cuts:
+        return [question]
+    first = re.search(rf"\b{_ASKED}\b", plain)
+    starts = [first.start() if first and first.start() < cuts[0] else 0, *cuts]
+    ends = [*cuts, len(question)]
+    parts = [re.sub(r"(?:,?\s+y|[,;])?\s*$", "", question[a:b]).strip(" .¿?") for a, b in zip(starts, ends)]
+    return [p[:1].upper() + p[1:] for p in parts if p]
+
+
 def interpret(text: str) -> dict:
     """Resumen de requisitos + qué frases se reconocieron, cuáles no y qué falta preguntar."""
     brief = dict(DEFAULTS, avoid_imagery=[], imagery_hints=[], questions=[], user_questions=[])
@@ -112,6 +131,8 @@ def interpret(text: str) -> dict:
         s = _plain(" ".join(raw.split()))
         before = dict(stated)
         fields = [(key, " ".join(value[1:-1].split())) for key, value in (kept[int(i)] for i in _MARK.findall(raw))]
+        if (who := _NAMED_SELF.match(" ".join(raw.split()))) and not brief["organization"]:
+            set_("organization", who["name"].strip())
         hint = re.match(r"^([^:]{4,40}):\s*(.{4,80}?)\.?$", " ".join(raw.split()))
         if hint and stated.get("imagery") and not re.search(r"entidad|banco|titulo|organizacion|periodo", _plain(hint[1])):
             brief["imagery_hints"].append({"concept": shown(hint[1]), "image": shown(hint[2])})  # ejemplo «concepto: imagen»

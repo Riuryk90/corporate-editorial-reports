@@ -35,7 +35,7 @@ TESTS = ("test_question_report.py", "test_inputs.py", "test_planned.py", "test_c
          "test_art_direction.py", "test_quality.py", "test_charts_pro.py", "test_intelligence.py",
          "test_photo_intelligence.py", "test_stats_core.py", "test_series.py", "test_approval.py",
          "test_robustness.py", "test_chart_fidelity.py", "test_photo_reporting.py", "test_render_evidence.py",
-         "test_request_brief.py", "test_formats.py")
+         "test_request_brief.py", "test_formats.py", "test_assertions.py")
 LEFT_OUT = ("report_build.py",)
 # Lista positiva de lo que puede viajar. Un archivo nuevo en `skill/` o `tools/` detiene el armado hasta declararlo aquí.
 SKILL_FILES = (
@@ -50,7 +50,7 @@ SKILL_FILES = (
     "references/STATEMENTS.md", "references/STATISTICS.md", "references/TROUBLESHOOTING.md", "scripts/cer.py",
 )
 ENGINE_TOOLS = (
-    "art_direction.py", "benchmark.py", "chart_check.py", "charts.py", "charts_pro.py", "charts_series.py",
+    "art_direction.py", "assertions.py", "benchmark.py", "chart_check.py", "charts.py", "charts_pro.py", "charts_series.py",
     "claims.py", "claims_check.py", "claims_stats.py", "coherence.py", "compose.py", "date_check.py",
     "editorial.py", "editorial_composer.py", "evidence_ledger.py", "evidence_map.py", "facts.py", "findings.py",
     "geometry.py", "identity.py", "inputs.py", "integrity.py", "layout_html.py", "layout_plan.py", "layout_probe.py",

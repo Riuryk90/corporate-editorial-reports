@@ -97,7 +97,7 @@ def check(sentence: str, context: dict) -> list:
             out.append(("COMPARISON", "ERROR", f"«{m[0]}» es falso: {a} no cambia {m[2]} que {b}"))
         elif not all(verdicts.values()):
             true = next(k for k, v in verdicts.items() if v)
-            out.append(("COMPARISON-AMBIGUOUS", "WARNING", f"«{m[0]}» solo es cierto {true}: añada «{true}» a la frase"))
+            out.append(("COMPARISON-AMBIGUOUS", "WARNING", f"«{m[0]}» solo es cierto {true}: añada «{true}» a la frase (con esas mismas palabras)"))
 
     for m in _SUPERLATIVE.finditer(text):
         handled.append(m.span())

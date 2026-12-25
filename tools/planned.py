@@ -33,6 +33,7 @@ import photo as photo_mod
 import photo_library
 import premium
 import quality
+import request_brief
 import review as review_mod
 import series as series_mod
 import style
@@ -44,6 +45,30 @@ ROLE_OF = {"overview": "findings", "analysis": "analysis", "contrast": "analysis
 UNDERFILL_MM = 38.0
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _RESULT = re.compile(r"resultado (del (ejercicio|periodo)|neto|antes de impuesto)|utilidad")
+_EFFICIENCY_RATIO = re.compile(r"eficiencia|costo.?ingreso|cost.?to.?income|sobre (los )?ingresos|por cada|/")
+_INCOME = re.compile(r"ingreso|venta|facturacion|margen")
+_SPENT = re.compile(r"gasto|costo|coste|provision")
+
+
+def _same_question(asked: str, listed: str) -> bool:
+    """`listed` recoge `asked`: comparte la mayoría de sus palabras con contenido."""
+    wanted, got = ({w[:6] for w in re.findall(r"\w{4,}", txt_intake.plain(t))} for t in (asked, listed))
+    return not wanted or len(wanted & got) >= (len(wanted) + 1) // 2
+
+
+def relation_questions(intake: dict, table: dict) -> list:
+    """Lo que habría que preguntar antes de relacionar cuentas. El informe no calcula lo que los datos no declaran."""
+    names = {n: txt_intake.plain(n) for n in table}
+    income = [n for n, p in names.items() if _INCOME.search(p) and not _SPENT.search(p)]
+    spent = [n for n, p in names.items() if _SPENT.search(p) and not _INCOME.search(p) and not _EFFICIENCY_RATIO.search(p)]
+    if not income or not spent or any(_RESULT.search(p) for p in names.values()) or any(
+            -1 in (t.get("signs") or []) for t in intake.get("totals") or []):
+        return []
+    return [f"Los datos traen {' y '.join(pageplan.lower_first(n) for n in [income[0], *spent[:2]])}, pero ningún resultado "
+            "ni cómo se relacionan. ¿Cuál es la cifra de resultado y de qué partidas sale? Declárelo en los datos; el informe "
+            "no la calcula por su cuenta."]
+
+
 _PROVISION_CHARGE = re.compile(r"provision\w* (del|de la) (periodo|ejercicio)|(gasto|cargo) (en|por|de) provision")
 
 
@@ -122,6 +147,10 @@ def draft(ctx: dict, ready: dict) -> dict:
     for page in pages:                                   # un cargo del período no es un saldo de cobertura
         if any(_PROVISION_CHARGE.search(txt_intake.plain(n)) for n in page["indicators"]) and page["topic"] == "Cobertura":
             page.update(topic="Provisiones", question="¿Cuánto pesaron las provisiones en el período?")
+    for page in pages:                                   # un gasto en importe no es eficiencia: no hay razón que la mida
+        if page["topic"] == "Eficiencia" and not any(_EFFICIENCY_RATIO.search(txt_intake.plain(n)) or "%" in {
+                row["new"]["unit"] for row in table[n].values()} for n in page["indicators"]):
+            page.update(topic="Gastos", question="¿Cuánto se gastó y cómo cambió?")
     pages = pages[:brief["content_pages"]]
     codes = {name: code for code, name in facts_mod.indicator_ids(intake, table).items()}
     fig = pageplan.Figures(txt_intake.all_observations(intake))
@@ -149,8 +178,10 @@ def draft(ctx: dict, ready: dict) -> dict:
             "summary": {"headline": "", "basis": [], "statements": []},
             "pages": out,
             "cover": {}, "back": {}, "_preguntas_del_usuario": list(ctx["brief"].get("user_questions") or []),
+            **({"_preguntas_para_la_persona": asked} if (asked := relation_questions(intake, table)) else {}),
             **({"coverage": [{"question": q, "status": "", "pages": [], "why": ""}
-                             for q in ctx["brief"]["user_questions"]]} if ctx["brief"].get("user_questions") else {}),
+                             for asked_as in ctx["brief"]["user_questions"] for q in request_brief.sub_questions(asked_as)]}
+               if ctx["brief"].get("user_questions") else {}),
             "_notas": "Titulares factuales: solo afirmaciones ({A1}). Lecturas, hipótesis y recomendaciones: texto libre con "
                   "`basis` (las afirmaciones en que se apoyan). Responda las preguntas de `_preguntas_del_usuario` o diga qué "
                   "falta para responderlas."}
@@ -737,6 +768,12 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure, see=No
     if plan is not None and brief.get("user_questions") and not plan["coverage"]:
         findings.append({"code": "PLAN-COVERAGE", "severity": "WARNING", "where": "cobertura", "message": "la solicitud trae "
                          "preguntas y el plan no declara en `coverage` cuáles contesta y hasta dónde"})
+    if plan is not None and plan["coverage"]:
+        asked_all = [q for asked in brief.get("user_questions") or [] for q in request_brief.sub_questions(asked)]
+        left = [q for q in asked_all if not any(_same_question(q, c["question"]) for c in plan["coverage"])]
+        if left and len(plan["coverage"]) < len(asked_all):     # reformular una pregunta no es dejarla fuera
+            findings.append({"code": "PLAN-COVERAGE", "severity": "WARNING", "where": "cobertura",
+                             "message": "`coverage` no dice hasta dónde se contesta: " + "; ".join(f"«{q}»" for q in left[:4])})
     result["findings"] += findings
     if plan is None:                # una afirmación refutada o una regla incumplida no llega a documento ni a aprobación
         result["status"] = "needs_information"
@@ -1026,4 +1063,7 @@ def sheet(ctx: dict, photos_path) -> None:
         catalogue["direccion_artistica"] = ART_HELP
     result["facts_sheet"] = json.loads(json.dumps(catalogue, ensure_ascii=False, default=str))
     result["plan_draft"] = draft(ctx, ready)
+    result["questions_for_the_person"] = catalogue_questions = relation_questions(ctx["intake"], ctx["table"])
+    if catalogue_questions:
+        result["facts_sheet"]["preguntas_para_la_persona"] = catalogue_questions
     result["status"] = "facts_ready"
