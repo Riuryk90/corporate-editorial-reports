@@ -8,6 +8,7 @@ Cambia el comportamiento: **planes que antes se construían pueden rechazarse**.
 - Si los datos traen ingresos y gastos sin resultado ni relación declarada, el borrador y `facts.json` piden preguntarlo; no se calcula.
 - Portada: «Informe comparativo» fuera de la banca; manda el título y no los años. Hasta cuatro tarjetas, a todo el ancho y con un solo rótulo. Cifras del resumen con el mismo cuerpo y con `context`. Contraportada más legible. El borrador ya no llama «Eficiencia» a un gasto en importe.
 - Salida en UTF-8 también con la consola canalizada en Windows.
+- La última página de una versión aprobada ya no pide «revisión de una persona».
 
 ## Candidato de estabilización — 2026-12-24 [EXPERIMENTAL, sin publicar]
 - Carta (Letter) horizontal además de A4 horizontal, pedida en la solicitud o con `--page-size`, en los tres lenguajes gráficos; A4 sigue siendo el predeterminado y su salida no cambia. Vertical y A3 siguen sin estar disponibles.

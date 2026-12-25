@@ -997,7 +997,8 @@ class Composer(premium.Renderer):
                  "Fuentes: " + "; ".join(s["title"] or s["file"] for s in self.intake["sources"]) + ".",
                  "Cambio = período final − período inicial. Variación relativa = cambio dividido por el valor inicial.",
                  "Las cifras son las declaradas en los archivos: se comprobó la aritmética, no su veracidad.",
-                 "Lecturas, hipótesis y recomendaciones son interpretación del redactor y requieren revisión de una persona.",
+                 "Lecturas, hipótesis y recomendaciones son interpretación del redactor"
+                 + (", no datos." if self.approved else " y requieren revisión de una persona."),
                  "Solo las frases construidas con afirmaciones calculadas están verificadas; el resto, no."
                  + ("" if self.approved else " El signo ◇ señala texto del redactor que falta revisar."),
                  "Indicador evaluable: los datos declaran si es mejor que suba o que baje."]

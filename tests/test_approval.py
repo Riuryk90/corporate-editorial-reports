@@ -85,6 +85,8 @@ class ThreeLevels(unittest.TestCase):
         self.assertEqual(done["review"]["approval"], "vigente")
         self.assertIn("Aprobado por el propietario", done["html"])
         self.assertNotIn("◇", done["html"])
+        self.assertNotIn("requieren revisión de una persona", done["html"])      # ya la hizo quien aprobó
+        self.assertIn("requieren revisión de una persona", self.first["html"])
         again = build(self.plan, self.files, self.approvals)
         self.assertEqual(done["html"], again["html"])
         self.assertEqual(payload(done)["version_digest"], payload(self.first)["version_digest"])   # sin circularidad
