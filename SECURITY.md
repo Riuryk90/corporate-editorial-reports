@@ -11,9 +11,9 @@ Corporate Editorial Reports Community 1.0.0. Sin auditoría de seguridad indepen
 
 ## Reporte de vulnerabilidades
 
-Canal de contacto: **[PENDIENTE: lo define el propietario antes de publicar]**.
+Use el **reporte privado de vulnerabilidades de GitHub**: en el repositorio, pestaña **Security > Advisories > Report a vulnerability**.
 
-No describa una vulnerabilidad en un *issue* público. Hasta que exista el canal, comuníquela directamente al propietario del repositorio. No incluya en el reporte datos reales de terceros.
+Si el botón no aparece, el canal aún no está activado: pida contacto en un *issue* **sin describir la vulnerabilidad**. Nunca publique los detalles en un *issue* ni incluya datos reales de terceros.
 
 ## Qué existe hoy (verificable)
 
