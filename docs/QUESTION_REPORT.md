@@ -1,4 +1,6 @@
-# Informe comparativo horizontal (A4 o carta), una pregunta por página — **[EXPERIMENTAL]**
+# Informe comparativo horizontal (A4 o carta), una pregunta por página 
+
+Ruta principal de Community 1.0.0. Las marcas **[EXPERIMENTAL]** de las secciones siguientes indican cómo se construyó y probó cada parte: sin validación independiente.
 
 Ruta aparte del motor multipágina (`report_build.py` no cambia). Sin validación independiente; probada solo con Python
 3.12.3 y Edge en Windows 11. Un código de salida 0 **no** significa informe aprobado.
@@ -65,8 +67,9 @@ quién encabeza.
 | interpretive | texto libre (titulares, lecturas, hipótesis, recomendaciones, entradillas, notas) | `basis`: afirmaciones verificadas | no |
 | label | título, rótulos, temas y preguntas | ninguno (`question` debe ser «¿…?») | no |
 
-El canal lo decide la estructura, no las palabras ni el `kind`. El plan 0.1 se rechaza. Lo interpretativo se marca en el
-documento hasta que alguien lo acepta; los rótulos que afirman algo llevan ◇ (el título y las preguntas no se marcan).
+El canal lo decide la estructura, no las palabras ni el `kind`. El plan 0.1 se rechaza. Todo texto libre del
+redactor lleva ◇ en el documento **también después de aprobar**, igual que los rótulos que afirman algo (el título y las
+preguntas no se marcan): aceptar un texto no lo convierte en un dato calculado.
 
 `review.py` escribe `review.html`, autónoma y sin red: página, texto, canal, evidencia, operación, fuente, veredicto y
 estado, con aceptar, pedir corrección o excluir. El archivo exportado se aplica con `--approvals`. La aprobación tiene tres

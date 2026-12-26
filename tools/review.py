@@ -415,8 +415,18 @@ def editorial_state(items: list, technical_ok: bool, pages: list | None = None, 
 
 
 def marks(items: list) -> set:
-    """Claves cuyo texto interpretativo aún no ha aceptado una persona: se señalan en el documento."""
-    return {i["key"] for i in items if i["channel"] == "interpretive" and i["state"] != ACCEPTED}
+    """Claves de texto libre del redactor: se señalan en el documento **también después de aprobar**. Aceptar un texto es
+    decisión de una persona; no lo convierte en un dato calculado, y quien lee tiene que poder distinguirlos."""
+    return {i["key"] for i in items if i["channel"] == "interpretive" and i["state"] != EXCLUDED}
+
+
+def flag(plan: dict, items: list) -> None:
+    """Señala las frases libres antes de `exclude`, que renumera las que quedan."""
+    free = {i["key"] for i in items if i["channel"] == "interpretive"}
+    blocks = [("summary", plan["summary"])] if plan["summary"] else []
+    for key, block in blocks + [(f"p{n}", page) for n, page in enumerate(plan["pages"], 1)]:
+        for n, statement in enumerate(block["statements"], 1):
+            statement["free"] = f"{key}.s{n}" in free
 
 
 def _asserts(text: str) -> bool:
@@ -425,9 +435,9 @@ def _asserts(text: str) -> bool:
 
 
 def tag(plan: dict, items: list) -> list:
-    """Añade ◇ a lo que nadie ha aceptado y no tiene otra marca en la página: rótulos libres que afirman algo, entradillas y
-    notas libres. Devuelve las claves señaladas."""
-    pending = {i["key"] for i in items if i["state"] not in (ACCEPTED, EXCLUDED)
+    """Añade ◇ al texto libre que no tiene otra marca en la página: frases, entradillas, notas y rótulos que afirman algo.
+    Los titulares lo llevan por `marks`. No depende de las decisiones, salvo que lo excluido ya no está."""
+    pending = {i["key"] for i in items if i["state"] != EXCLUDED
                and (i["channel"] == "label" and _asserts(i["text"])
                     or i["channel"] == "interpretive" and i["key"].endswith((".lead", ".note")))}
     out = []
@@ -439,6 +449,10 @@ def tag(plan: dict, items: list) -> list:
 
     for holder, field, key in _markable(plan):
         mark(holder, field, key)
+    for block in ([plan["summary"]] if plan["summary"] else []) + plan["pages"]:
+        for statement in block["statements"]:
+            if statement.get("free") and statement.get("text"):
+                statement["text"] += "\u00a0◇"
     return out
 
 
@@ -455,13 +469,6 @@ def _markable(plan: dict):
             yield figure, "label", f"{key}.figure{n}.label"
         for n, exhibit in enumerate(block.get("exhibits", []), 1):
             yield exhibit, "title", f"{key}.exhibit{n}.title"
-
-
-def untag(plan: dict, keys: set) -> None:
-    """Quita el signo que puso `tag` a los textos que una persona sí aceptó (el plan se compone primero en estado neutro)."""
-    for holder, field, key in _markable(plan):
-        if key in keys and str(holder.get(field) or "").endswith("\u00a0◇"):
-            holder[field] = holder[field][:-2]
 
 
 # ------------------------------------------------------------------------------------------------ hoja de revisión
@@ -819,7 +826,9 @@ def sheet(meta: dict, items: list, evaluated: list, state: dict, intake: dict, p
             f'<title>Revisión · {esc(meta["title"])}</title><style>{_STYLE}</style></head>\n<body><header>'
             f'<h1>Hoja de revisión · {esc(meta["title"])}</h1><p>{esc(meta["organization"])} · {esc(state["draft"])} · '
             f'{esc(state["technical"])} · <strong>{esc(state["editorial"])}</strong></p><p id="count"></p>'
-            f'<p>Solo lo «factual» está calculado. Se aprueba en tres pasos: textos, páginas y versión completa. El archivo exportado no es una firma '
+            f'<p>Solo lo «factual» está calculado. Las interpretaciones <strong>no se han comprobado</strong>: el programa solo '
+            f'reconoce algunas contradicciones, así que contraste cada una con sus cifras. Seguirán marcadas con ◇ después de aprobar. '
+            f'Se aprueba en tres pasos: textos, páginas y versión completa. El archivo exportado no es una firma '
             f'ni identifica a quien lo exportó.</p>'
             f'<div class="bar"><select id="filter" aria-label="Filtrar"><option value="all">Todo</option>{changed}<option value="priority">'
             f'Sin decidir que piden atención</option><option value="open">Sin decidir</option><option value="interpretive">Interpretaciones</option><option value="factual">Factual</option>'

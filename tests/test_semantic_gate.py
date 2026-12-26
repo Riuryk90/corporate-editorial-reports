@@ -183,7 +183,8 @@ class Decisions(unittest.TestCase):
     def test_accepting_everything_approves_that_exact_version(self):
         result = self.again(decide(self.first))
         self.assertEqual(result["review"]["editorial"], "aprobado por el propietario")
-        self.assertNotIn('class="chip"', result["html"])
+        self.assertIn('class="chip"', result["html"])                  # aprobar no convierte la prosa en dato calculado
+        self.assertIn("◇: texto del redactor, sin verificar", result["html"])
         self.assertIn("Aprobado por el propietario", result["html"])
         self.assertEqual({i["verdict"] for i in items(result).values()}, {"sin verificar"})  # aceptar no es verificar
 
@@ -258,19 +259,30 @@ class Labels(unittest.TestCase):
         doc["pages"][0]["figures"][0]["label"] = text
         return doc
 
-    def test_asserting_label_is_flagged_until_accepted(self):
+    def test_asserting_label_stays_flagged_after_acceptance(self):
         doc = self.doc("margen claramente sólido")
         first = build(copy.deepcopy(doc))
         self.assertIn("margen claramente sólido\u00a0◇", first["html"])
         self.assertEqual(items(first)["p1.figure1.label"]["channel"], "label")
         done = build(copy.deepcopy(doc), approvals=decide(first))
-        self.assertNotIn("◇", done["html"])
+        self.assertIn("margen claramente sólido\u00a0◇", done["html"])
         self.assertTrue(done["review"]["approved"])
 
     def test_free_lead_and_note_are_flagged(self):
         result = build(with_page(lead="La posición se consolida.", note="Conviene seguirlo."))
         self.assertIn("La posición se consolida.\u00a0◇", result["html"])
         self.assertIn("Conviene seguirlo.\u00a0◇", result["html"])
+
+    def test_free_statements_are_flagged_before_and_after_approval(self):
+        doc = with_page()
+        text = doc["pages"][0]["statements"][-1]["text"]
+        self.assertNotIn("{A", text)
+        first = build(copy.deepcopy(doc))
+        done = build(copy.deepcopy(doc), approvals=decide(first))
+        self.assertTrue(done["review"]["approved"], done["review"])
+        for result in (first, done):
+            flagged = [k for k in result["html"].split("</p>") if k.endswith("\u00a0◇")]
+            self.assertTrue(flagged)
 
     def test_plain_label_is_not_flagged(self):
         result = build(self.doc("margen de 2026"))

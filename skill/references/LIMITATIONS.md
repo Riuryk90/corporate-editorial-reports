@@ -1,6 +1,8 @@
 # Límites conocidos
 
-- Experimental; sin validación independiente ni aprobación humana de la calidad editorial.
+Community 1.0.0.
+
+- Sin validación independiente; la calidad editorial la juzga la persona que aprueba.
 - Probado solo con Python 3.12.3 y 3.14.3 (esta última sin Pillow), Windows 11 y Microsoft Edge 159. Otras plataformas: NOT TESTED. Instalación en una plataforma real de Skills: NOT TESTED.
 - Informe comparativo: solo A4 o carta horizontal (vertical y A3 no están disponibles), español, hasta 120 períodos (la comparación principal es un par), 10 entidades y 16 páginas de contenido.
 - Las reglas sobre tu redacción son **léxicas**: detectan cifras a mano, causas, tendencias, métricas ausentes y, en las formas frecuentes del español, cambios, comparaciones, puestos, extremos y juicios que los datos contradicen o no sostienen. No detectan toda afirmación infundada ni juzgan su calidad. Toda interpretación requiere revisión humana.
@@ -9,7 +11,7 @@
 - La selección de composición puntúa geometría (vacíos, tamaño, repetición, foto), no gusto. La pertinencia de una foto depende de los conceptos que alguien anotó.
 - `verify` reproduce un informe solo con la misma versión del motor que lo generó.
 - En algún lector de PDF (observado con el rasterizador de Windows) el velo oscuro de la portada con foto puede verse más débil que en Edge. Otros lectores: NOT TESTED.
-- **La prosa libre puede ser falsa y aun así quedar `ready_for_review`.** En la última medición ciega (70 frases escritas sin ver las reglas, un solo juego de datos sintéticos) pasaron **20 de 40 falsedades** como «por revisar» y se rechazaron 3 de 30 frases legítimas. Después se corrigieron los huecos concretos que mostró; sobre frases nuevas **no se ha vuelto a medir**. Cuentan con pasar sobre todo las paráfrasis, los juicios sobre lo que los datos no miden y las premisas dentro de una recomendación. Solo una persona puede detectarlas: comprueba cada frase contra `facts.json` y pide comparaciones como `claims`.
+- **La prosa libre puede ser falsa y aun así quedar `ready_for_review`.** No hay garantía de veracidad. En la medición ciega de la versión 1.0.0 (90 frases nuevas escritas sin ver las reglas, un solo juego de datos sintéticos) **no se rechazaron 25 de 60 falsedades**; también se rechazaron 2 de 30 frases legítimas, corregidas después. Dos mediciones anteriores dieron proporciones parecidas, así que no se persigue con más reglas: la contención es que **todo texto del redactor queda marcado con ◇ como no verificado**, antes y después de aprobar, y que cada interpretación exige una decisión individual. Pasan sobre todo: juicios sobre lo que los datos no miden, comparaciones de ritmo o proporción entre indicadores y entre entidades, negaciones («no hubo cambios»), paráfrasis y premisas dentro de recomendaciones. Comprueba cada frase marcada contra `facts.json` y pide las comparaciones como `claims`.
 - Se rechaza en prosa «la única…» aunque sea cierto: pídelo como afirmación calculada.
 - El `title` y las preguntas libres no llevan marca en la página aunque afirmen algo; sí aparecen en `review.html`.
 - El archivo de decisiones no está firmado: no es una firma ni autentica a nadie; registra lo que alguien exportó, no prueba quién. Las huellas de texto, página y versión detectan cambios dentro de este modelo; no impiden una manipulación deliberada de archivos o código.

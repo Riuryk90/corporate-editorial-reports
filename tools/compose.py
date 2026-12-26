@@ -265,7 +265,7 @@ class Composer(premium.Renderer):
 
     def chip(self, key) -> str:
         """Marca discreta; qué texto es y en qué se apoya está en la hoja de revisión."""
-        return '<span class="chip" title="Interpretación por revisar">◇</span>' if key in self.marks else ""
+        return '<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span>' if key in self.marks else ""
 
     def reviewed(self) -> str:
         return "Interpretación revisada." if self.approved else "Interpretación pendiente de revisión."
@@ -866,7 +866,7 @@ class Composer(premium.Renderer):
                 f'<h2 class="headline">{self.text(page["headline"])}{self.chip(f"p{index}.headline")}</h2>{lead}</div>')
         topic = page["topic"] and narrative.resolve(page["topic"], self.facts) or "Análisis"
         if "\u25c7" in head + body:          # cada signo se explica en la página donde aparece
-            source += " \u25c7: por revisar."
+            source += " \u25c7: sin verificar."
         return (f'<section class="page plan{classes}" data-kind="question" data-question="{index}" data-layout="{comp}" '
                 f'data-traces="{esc(" ".join(traces))}">{figure}<div class="content">{self.run(topic)}{head}'
                 f'<div class="cbody c-{comp}">{body}</div>{self.foot(page["number"], total, source)}</div></section>')
@@ -907,8 +907,8 @@ class Composer(premium.Renderer):
 
     def index_pages(self, number, total):
         summary = self.plan["summary"]
-        legend = " ◇: titular interpretativo por revisar." if any(k.startswith("p") and k.endswith(".headline")
-                                                                  for k in self.marks) else ""
+        legend = " ◇: texto del redactor, sin verificar." \
+            if self.marks or "\u25c7" in str(self.plan["summary"] or "") else ""
         foot = f"Resumen: {self.reviewed().lower()} Cifras de {self.old} y {self.new} declaradas; cambios calculados.{legend}"
         run = lambda topic: self.run(topic)
         out = []
@@ -1000,7 +1000,7 @@ class Composer(premium.Renderer):
                  "Lecturas, hipótesis y recomendaciones son interpretación del redactor"
                  + (", no datos." if self.approved else " y requieren revisión de una persona."),
                  "Solo las frases construidas con afirmaciones calculadas están verificadas; el resto, no."
-                 + ("" if self.approved else " El signo ◇ señala texto del redactor que falta revisar."),
+                 + (" El signo ◇ señala texto del redactor no verificado por cálculo." if self.marks else ""),
                  "Indicador evaluable: los datos declaran si es mejor que suba o que baje."]
         items += notices
         ratios = any(f.get("ratio") for f in self.facts.values())

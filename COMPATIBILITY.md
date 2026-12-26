@@ -1,29 +1,11 @@
 # COMPATIBILITY
 
-**No se declara compatibilidad con ningún host.** Solo se registra evidencia verificada.
+Community 1.0.0. **Solo se declara lo probado**; `NOT TESTED` no significa que funcione. La matriz completa y vigente está en [skill/references/COMPATIBILITY.md](skill/references/COMPATIBILITY.md).
 
-## Hosts / agentes
-
-| Host | Estado | Evidencia |
-|---|---|---|
-| Claude (Agent Skills) | NOT TESTED | — |
-| Codex | NOT TESTED | — |
-| Otros | NOT TESTED | — |
-
-## Entorno de desarrollo observado (2026-12-17, Windows 11)
-
-Inventario técnico en `docs/EXPERIMENTS.md`. Que una herramienta exista en el equipo del desarrollador **no** implica soporte en Community. Los resultados experimentales son válidos solo para el entorno probado.
-
-## Motores PDF
-
-El motor PDF definitivo **no está seleccionado**.
-
-| Motor | Estado |
+| Anfitrión | Estado |
 |---|---|
-| Tectonic 0.17.0 | **[EXPERIMENTAL]**: línea base 05B.1, compilación offline reproducible en el entorno probado. No es selección de motor; accesibilidad PDF no aprobada |
-| LuaLaTeX, WeasyPrint, Typst | NOT TESTED (no instalados) |
-| Chromium/Playwright | NOT TESTED como motor; referencia/QA |
+| Claude Code (activación de la Skill) | NOT TESTED |
+| claude.ai (subida y ejecución) | NOT TESTED |
+| Codex y otros anfitriones de Skills | NOT TESTED |
 
-## Ruta con espacios
-
-La compilación con Tectonic se probó en la ubicación anterior (obsoleta). Su funcionamiento desde `C:\Proyectos\Corporate Editorial Reports Skill` (ruta con espacios): **NOT TESTED**.
+El motor se probó en Windows 11 con Python 3.12.3 y 3.14.3 y Microsoft Edge. El PDF se genera con Edge en modo headless; los experimentos con otros motores (`docs/EXPERIMENTS.md`) no forman parte de la versión.

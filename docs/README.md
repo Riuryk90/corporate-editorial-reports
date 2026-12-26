@@ -5,6 +5,8 @@
 - `EXPERIMENTS.md` — resumen de la línea base experimental 05B.1. Los artefactos están en `experiments/` **dentro de la raíz oficial**, se conservan localmente y **no se versionan** (excluidos de Git y de la distribución).
 - `publication-dossier/` — preparación de publicación; **excluir del paquete distribuible**. Material local, **no versionado** (excluido de Git).
 
+- `RELEASE-NOTES-1.0.0.md` — notas de la versión 1.0.0 Community.
+
 Documentación pública (bilingüe, CER-DOCUMENTATION-01):
 
 - `GALLERY.md` / `.es.md` — ejemplos generados con datos sintéticos (`gallery/`).

@@ -2,7 +2,7 @@
 
 [English](CAPABILITIES.md) · **Español** · [Volver al README](../README.es.md)
 
-Lo que dicen la documentación y el asistente, junto a lo comprobado en el código el 2026-12-24. La columna de evidencia apunta a la prueba o referencia que sostiene el estado; una prueba demuestra el comportamiento en los casos sintéticos que contiene, no en sus datos. Madurez del producto: **experimental**, sin validación independiente.
+Lo que dicen la documentación y el asistente, junto a lo comprobado en el código el 2026-12-26. La columna de evidencia apunta a la prueba o referencia que sostiene el estado; una prueba demuestra el comportamiento en los casos sintéticos que contiene, no en sus datos. Versión: **Community 1.0.0**, sin validación independiente.
 
 ## Estados
 
@@ -59,7 +59,7 @@ De 1 a 16 páginas de contenido; hasta 10 organizaciones o unidades y 120 perío
 
 | Capacidad | Estado real | Evidencia | Asistente |
 |---|---|---|---|
-| Controles léxicos de causas, tendencias, comparaciones y cifras a mano | Implementado | [`tests/test_semantic_gate.py`](../tests/test_semantic_gate.py) | No se pregunta |
+| Controles léxicos de las afirmaciones contra los datos (dirección, puesto, comparaciones, causas, cifras a mano) | Implementado | [`tests/test_assertions.py`](../tests/test_assertions.py) | No se pregunta |
 | Verificar que las fuentes o la prosa libre sean ciertas | No admitido | [`skill/references/LIMITATIONS.md`](../skill/references/LIMITATIONS.md) | No se pregunta |
 | Aprobación humana en tres niveles ligada al contenido | Implementado | [`tests/test_approval.py`](../tests/test_approval.py) | Se ofrece |
 | Firmar o autenticar decisiones | No admitido | [`skill/references/LIMITATIONS.md`](../skill/references/LIMITATIONS.md) | No se pregunta |

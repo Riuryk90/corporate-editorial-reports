@@ -84,7 +84,8 @@ class ThreeLevels(unittest.TestCase):
         self.assertTrue(done["review"]["approved"], done["review"])
         self.assertEqual(done["review"]["approval"], "vigente")
         self.assertIn("Aprobado por el propietario", done["html"])
-        self.assertNotIn("◇", done["html"])
+        self.assertIn('class="chip"', done["html"])                  # la prosa del redactor sigue señalada al aprobar
+        self.assertIn("◇: sin verificar", done["html"])
         self.assertNotIn("requieren revisión de una persona", done["html"])      # ya la hizo quien aprobó
         self.assertIn("requieren revisión de una persona", self.first["html"])
         again = build(self.plan, self.files, self.approvals)

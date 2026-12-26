@@ -25,7 +25,7 @@ WIZARD = {"report-es": OFFERS, "report-other-language": SHOWN, "in-txt": OFFERS,
 
 HEAD = {
     "en": ("Capability matrix: documented against real", "**English** · [Español](CAPABILITIES.es.md) · [Back to the README](../README.md)",
-           "What the documentation and the Prompt Builder say, next to what was found in the code on {date}. The evidence column points to the test or reference that supports the status; a test proves behaviour on the synthetic cases it contains, not on your data. Maturity of the whole product: **experimental**, not independently validated.",
+           "What the documentation and the Prompt Builder say, next to what was found in the code on {date}. The evidence column points to the test or reference that supports the status; a test proves behaviour on the synthetic cases it contains, not on your data. Version: **Community 1.0.0**, not independently validated.",
            ("Capability", "Real state", "Evidence", "Prompt Builder"), "Statuses",
            ["**Implemented**: present in the engine and exercised by automated tests or generated examples.",
             "**Host-dependent**: needs something outside the engine (the AI agent, Microsoft Edge, fonts).",
@@ -33,7 +33,7 @@ HEAD = {
             "**Not supported**: not available. Listed so that it is not assumed."], "Not asked", "Limits in numbers",
            "{minContentPages}–{maxContentPages} content pages; up to {maxEntities} organisations or units and {maxPeriods} periods; up to {maxFiles} data files of {maxFileKiB} KiB; logo PNG up to {logoPngKiB} KiB or SVG up to {logoSvgKiB} KiB, at most {maxLogoRatio}:1."),
     "es": ("Matriz de capacidades: documentado frente a real", "[English](CAPABILITIES.md) · **Español** · [Volver al README](../README.es.md)",
-           "Lo que dicen la documentación y el asistente, junto a lo comprobado en el código el {date}. La columna de evidencia apunta a la prueba o referencia que sostiene el estado; una prueba demuestra el comportamiento en los casos sintéticos que contiene, no en sus datos. Madurez del producto: **experimental**, sin validación independiente.",
+           "Lo que dicen la documentación y el asistente, junto a lo comprobado en el código el {date}. La columna de evidencia apunta a la prueba o referencia que sostiene el estado; una prueba demuestra el comportamiento en los casos sintéticos que contiene, no en sus datos. Versión: **Community 1.0.0**, sin validación independiente.",
            ("Capacidad", "Estado real", "Evidencia", "Asistente"), "Estados",
            ["**Implementado**: presente en el motor y ejercitado por pruebas automáticas o ejemplos generados.",
             "**Depende del anfitrión**: requiere algo fuera del motor (el agente de IA, Microsoft Edge, tipografías).",

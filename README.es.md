@@ -11,7 +11,7 @@
 </p>
 
 > [!IMPORTANT]
-> **Estado: candidata experimental. Sin publicar.** No hay versión publicada y nada de esto ha sido revisado por un tercero independiente. El proyecto tiene licencia [MIT](LICENSE). **Los informes se redactan en español**: es el único idioma de informe que admite hoy el motor. Lea [Limitaciones conocidas](#28-limitaciones-conocidas) antes de apoyarse en él.
+> **Community 1.0.0.** Sin revisión de un tercero independiente: compruebe cada informe antes de usarlo. Los controles automáticos sobre lo que se escribe son léxicos y **no garantizan que un informe sea cierto**. El proyecto tiene licencia [MIT](LICENSE). **Los informes se redactan en español**: es el único idioma de informe que admite hoy el motor. Lea [Limitaciones conocidas](#28-limitaciones-conocidas) antes de apoyarse en él.
 
 Corporate Editorial Reports es una Skill para agentes de IA que convierte **sus propios datos** y una solicitud en lenguaje natural en un informe editorial en A4 o carta, horizontal (HTML y PDF): resumen ejecutivo, titulares que concluyen, gráficos, imágenes opcionales y cifras recalculadas y trazables. Su agente redacta y compone; un motor local en Python pone todas las cifras, comprueba lo que se escribe, dibuja, mide y verifica. **El programa nunca marca nada como aprobado: la aprobación es suya.**
 
@@ -33,7 +33,7 @@ Corporate Editorial Reports es una Skill para agentes de IA que convierte **sus 
 
 | Etiqueta | Significado |
 |---|---|
-| **Implementado** | Existe en el código y se ejercitó con datos sintéticos en el equipo probado. Sigue siendo experimental. |
+| **Implementado** | Existe en el código y se ejercitó con datos sintéticos en el equipo probado. |
 | **Depende del agente** | Depende de lo que pueda hacer su agente de IA o su equipo. La Skill no lo garantiza. |
 | **Sin verificar** | Está presente o previsto, pero no probado. No suponga que funciona. |
 | **Futuro** | No implementado. |
@@ -100,7 +100,9 @@ Todas las imágenes las generó esta Skill con **datos sintéticos** de organiza
 
 **Requisitos:** Python 3.12 o posterior, solo la biblioteca estándar. Microsoft Edge para el PDF, la medición de cabida y la comprobación de que los gráficos se ven; sin esa comprobación el informe se puede revisar, pero no aprobar. [Pillow](https://pypi.org/project/pillow/) es opcional (reduce y recorta imágenes). Sin más dependencias, sin cuentas y sin servicios de pago.
 
-Todavía no hay una versión publicada, así que el paquete se arma desde una copia local de este repositorio.
+Use el ZIP de la versión (`corporate-editorial-reports.zip`) o ármelo desde una copia local de este repositorio. Qué cambió: [notas de la versión](docs/RELEASE-NOTES-1.0.0.md).
+
+**claude.ai:** active la ejecución de código en los ajustes y suba el ZIP, sin descomprimirlo, en **Personalizar > Skills** (o **Plugins > Add > Upload plugin**, según su interfaz). La subida y el funcionamiento en claude.ai **no están probados**; sin Microsoft Edge allí no hay PDF y un informe con gráficos no se puede aprobar.
 
 **Paso 1 — armar el paquete**
 
@@ -172,12 +174,13 @@ Solo lo que se ejecutó en el equipo de desarrollo. `NOT TESTED` no significa qu
 | Elemento | Estado |
 |---|---|
 | Windows 11 | PASS |
-| Python 3.12.3 con Pillow 10.3.0 | PASS — suite del repositorio (1464 pruebas, 2 omitidas) |
-| Python 3.14.3 sin Pillow | PASS — 1464 pruebas, 17 omitidas (15 requieren Pillow) |
+| Python 3.12.3 con Pillow 10.3.0 | PASS — suite del repositorio (1562 pruebas, 2 omitidas) |
+| Python 3.14.3 sin Pillow | PASS — 1562 pruebas, 18 omitidas |
 | Microsoft Edge 159 (PDF, medición, vista previa) | PASS en este equipo; compruebe el suyo con `diagnose` |
 | Rutas con espacios, tildes, `#`, `%` | PASS |
 | macOS, Linux, otras versiones de Python, otros navegadores Chromium | NOT TESTED |
 | Activación automática en Claude Code | NOT TESTED |
+| Subida a claude.ai | NOT TESTED |
 | Codex y otros anfitriones de Skills | NOT TESTED |
 | Lectores de PDF distintos de Edge y el rasterizador de Windows | NOT TESTED |
 | Accesibilidad (WCAG, PDF/UA) | NOT TESTED |
@@ -455,10 +458,10 @@ Más: [TROUBLESHOOTING.md](skill/references/TROUBLESHOOTING.md).
 
 ## 28. Limitaciones conocidas
 
-- Experimental; sin validación independiente ni aprobación humana de la calidad editorial.
+- Sin validación independiente; la calidad editorial la juzga usted.
 - Solo español; solo A4 o carta, en horizontal; como máximo 16 páginas de contenido y 10 entidades.
 - Probado en un solo equipo (Windows 11, Edge 159).
-- Las reglas sobre el texto son léxicas: **una prosa falsa puede llegar a «listo para revisión»**.
+- Las reglas sobre el texto son léxicas: **una prosa falsa puede llegar a «listo para revisión»**. En una prueba ciega **no se rechazaron 25 de 60 frases falsas nuevas**; por eso toda frase libre queda marcada con ◇ como no verificada, antes y después de aprobar. Solo las afirmaciones calculadas están verificadas; coteje con sus datos cada frase restante.
 - El motor no verifica sus fuentes, las causas ni la relevancia.
 - No interpreta planillas complejas (fórmulas, celdas combinadas, varias tablas por hoja).
 - La revisión automática no juzga el gusto, la pertinencia de una imagen ni la claridad de un titular.

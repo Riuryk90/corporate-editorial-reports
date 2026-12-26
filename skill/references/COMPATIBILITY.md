@@ -4,8 +4,8 @@ Solo se declara lo probado. `NOT TESTED` no significa que funcione.
 
 | Elemento | Estado |
 |---|---|
-| Python 3.12.3 (con Pillow) | PASS: suite completa, 1464 casos, 2 omitidas por enlaces simbólicos |
-| Python 3.14.3 (sin Pillow) | PASS: suite completa, 1464 casos, 17 omitidas (15 por Pillow, 2 por enlaces) |
+| Python 3.12.3 (con Pillow) | PASS: suite completa, 1562 casos, 2 omitidas por enlaces simbólicos |
+| Python 3.14.3 (sin Pillow) | PASS: suite completa, 1562 casos, 18 omitidas (por Pillow y por enlaces) |
 | Otras versiones de Python | NOT TESTED |
 | Windows 11 | PASS |
 | macOS, Linux | NOT TESTED |
@@ -13,7 +13,8 @@ Solo se declara lo probado. `NOT TESTED` no significa que funcione.
 | Rutas con `#`, `%`, espacios o tildes | PASS (impresión PDF; suite completa desde una ruta con `#`) |
 | Otros navegadores Chromium | NOT TESTED |
 | Sin navegador (solo HTML) | parcial: sin PDF ni medición de cabida |
-| Claude Code: activación automática de la Skill | NOT TESTED (la verifica la sesión limpia) |
+| Claude Code: activación automática de la Skill | NOT TESTED |
+| claude.ai: subida y ejecución | NOT TESTED |
 | Codex u otros hosts de Skills | NOT TESTED |
 | Lectores de PDF: Edge y el rasterizador de Windows | revisados; el velo de la portada con foto difiere |
 | Otros lectores de PDF | NOT TESTED |

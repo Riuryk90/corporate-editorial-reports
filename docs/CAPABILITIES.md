@@ -2,7 +2,7 @@
 
 **English** · [Español](CAPABILITIES.es.md) · [Back to the README](../README.md)
 
-What the documentation and the Prompt Builder say, next to what was found in the code on 2026-12-24. The evidence column points to the test or reference that supports the status; a test proves behaviour on the synthetic cases it contains, not on your data. Maturity of the whole product: **experimental**, not independently validated.
+What the documentation and the Prompt Builder say, next to what was found in the code on 2026-12-26. The evidence column points to the test or reference that supports the status; a test proves behaviour on the synthetic cases it contains, not on your data. Version: **Community 1.0.0**, not independently validated.
 
 ## Statuses
 
@@ -59,7 +59,7 @@ What the documentation and the Prompt Builder say, next to what was found in the
 
 | Capability | Real state | Evidence | Prompt Builder |
 |---|---|---|---|
-| Lexical checks of causes, trends, comparisons and hand-typed figures | Implemented | [`tests/test_semantic_gate.py`](../tests/test_semantic_gate.py) | Not asked |
+| Lexical checks of claims against the data (direction, ranking, comparisons, causes, hand-typed figures) | Implemented | [`tests/test_assertions.py`](../tests/test_assertions.py) | Not asked |
 | Verifying that sources or free prose are true | Not supported | [`skill/references/LIMITATIONS.md`](../skill/references/LIMITATIONS.md) | Not asked |
 | Three-level human approval bound to content | Implemented | [`tests/test_approval.py`](../tests/test_approval.py) | Offered |
 | Signing or authenticating decisions | Not supported | [`skill/references/LIMITATIONS.md`](../skill/references/LIMITATIONS.md) | Not asked |

@@ -1,12 +1,13 @@
 # Corporate Editorial Reports
 
-**Candidato preliminar y experimental, sin publicar.** Licencia MIT (ver `LICENSE` y `NOTICE.md`).
+**Community 1.0.0.** Licencia MIT (ver `LICENSE` y `NOTICE.md`). Sin validación independiente: revise cada informe antes de usarlo.
 
 Skill que convierte los datos de una persona y una solicitud en lenguaje natural en un informe corporativo editorial horizontal, A4 o carta (HTML y PDF), con cifras calculadas y trazables y una hoja de revisión humana (`review.html`). Funciona en local, sin red, con la biblioteca estándar de Python.
 
 | Documento | Para qué |
 |---|---|
 | `references/QUICKSTART.md` | instalar y pedir el primer informe |
+| `references/INSTALL.md` | instalar en Claude Code o subir a claude.ai |
 | `references/TROUBLESHOOTING.md` | qué hacer cuando algo falla |
 | `references/COMPATIBILITY.md` | qué está probado y qué no |
 | `references/PRIVACY.md` | qué hace y qué no hace con los datos |

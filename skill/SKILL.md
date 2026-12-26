@@ -2,10 +2,13 @@
 name: corporate-editorial-reports
 description: Convierte datos de la persona (estados financieros o cuadros en TXT, CSV, XLSX, JSON, DOCX; PDF o texto narrativo mediante transcripción anclada) y una solicitud en lenguaje natural en un informe corporativo editorial horizontal, A4 o carta (HTML y PDF), con resumen ejecutivo, titulares que concluyen, gráficos, fotografía conceptual (con fotos que aporte la persona) y cifras recalculadas y trazables; con series de tres períodos o más añade evolución, tendencias, cambios inusuales, estacionalidad y proyecciones condicionadas. Úsala siempre que pidan un benchmark, una comparación entre períodos, la evolución de indicadores mensuales, trimestrales o anuales, el análisis de estados financieros, un informe de resultados o de gestión, o un reporte ejecutivo con portada, índice y contraportada, aunque no mencionen ningún formato técnico. No la uses para redactar contenido sin datos ni para aprobar o certificar informes.
 license: MIT
+metadata:
+  version: "1.0.0"
+  edition: Community
 compatibility: Probado con Python 3.12.3 y 3.14.3 en Windows 11; otras versiones y sistemas sin probar. El PDF y la medición de cabida y visibilidad necesitan Microsoft Edge local (o la variable REPORT_EDGE).
 ---
 
-# Informes corporativos editoriales — **[EXPERIMENTAL · candidato preliminar]**
+# Informes corporativos editoriales — Community 1.0.0
 
 Eres el **director editorial**: entiendes el pedido, razonas sobre los datos, decides qué contar, escribes y compones. El motor (Python estándar, local, sin red) pone **todas las cifras**, comprueba lo que escribes, dibuja, mide y verifica. La persona no necesita saber nada de JSON, parámetros ni composiciones. Nada sale «aprobado»: la aprobación es siempre humana.
 
@@ -31,7 +34,7 @@ Si no cabe en ninguna (otro idioma, otro formato, más de 120 períodos), dilo y
 6. **Piensa el informe entero antes de escribir** (`references/EDITORIAL.md`): la tesis en una frase; una pregunta y una conclusión por página; el orden como argumento; qué exhibición prueba cada conclusión; qué páginas necesitan respirar. Decide en cada página hasta qué nivel llega el análisis: descripción, comparación, interpretación, implicación o recomendación (`references/EDITORIAL.md`).
 7. **Escribe `plan.json`** (`references/PLAN.md`, versión 0.2; el lenguaje gráfico de esta Skill es `premium` aunque no lo escribas; pon `"chart_style": "editorial"` si piden algo institucional y sobrio, o `"classic"` si necesitan la forma del motor histórico): resumen ejecutivo, titulares, frases tipificadas (lectura, fortaleza, debilidad, implicación, hipótesis, recomendación, por investigar), composición y fotografía de cada página. **Las cifras solo se citan como `{hecho}`.** Hay dos canales y no se mezclan:
    - **Factual.** Toda comparación, orden, superlativo, variación, aporte, peso en un total o juicio «mejora/empeora» se pide en `claims` y se cita como `{A1}`: el motor la calcula y la escribe. Un titular factual es `"{A1}"`. Si la refuta, cambia la idea; no la digas de otra forma en prosa libre.
-   - **Interpretativo.** Lecturas, implicaciones, hipótesis, recomendaciones y titulares con tu voz son texto libre con `basis`: la lista de afirmaciones verificadas de las que parten. Aparecen marcados como «por revisar» y **nunca** pasan a verificados.
+   - **Interpretativo.** Lecturas, implicaciones, hipótesis, recomendaciones y titulares con tu voz son texto libre con `basis`: la lista de afirmaciones verificadas de las que parten. Aparecen marcados con ◇, también después de aprobar, y **nunca** pasan a verificados. No los uses para colar un hecho: si es comprobable, pídelo como afirmación; si los datos no lo sostienen, quítalo.
    - Prefiere un titular natural que concluya (canal interpretativo, con `basis`) a repetir la cifra; deja el titular factual para cuando la cifra sea la noticia.
    - El motor **lee lo que afirma tu prosa** y lo comprueba: `CONTRADICTS` (los datos dicen lo contrario), `UNSUPPORTED` (no se puede comprobar) y `BASIS-IRRELEVANT` (premisas o evidencias sobre otra cosa) detienen la construcción. Corrige la frase; no la disfraces con otra redacción. Si pasa no significa que sea cierta: coteja cada frase con `facts.json`.
    - Si el borrador trae `_preguntas_para_la_persona` (cuentas sin relación declarada), **pregúntalo**: no calcules el resultado por tu cuenta.

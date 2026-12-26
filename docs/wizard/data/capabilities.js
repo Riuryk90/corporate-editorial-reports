@@ -4,9 +4,9 @@
    status: implemented | host (depends on the AI agent or machine) | unverified | unsupported */
 window.CER_CAPABILITIES = {
   "catalogVersion": "1.0.0",
-  "audited": "2026-12-24",
+  "audited": "2026-12-26",
   "skill": "corporate-editorial-reports",
-  "maturity": "experimental",
+  "maturity": "1.0.0",
   "limits": { "minContentPages": 1, "maxContentPages": 16, "maxEntities": 10, "maxPeriods": 120, "maxFiles": 20,
               "maxFileKiB": 1024, "logoPngKiB": 512, "logoSvgKiB": 128, "maxLogoRatio": 10 },
   "defaults": { "style": "premium", "reportLanguage": "es", "orientation": "landscape", "pageSize": "a4" },
@@ -31,7 +31,7 @@ window.CER_CAPABILITIES = {
     { "id": "series", "group": "analysis", "status": "implemented", "en": "Series: growth, streaks, peaks, unusual changes, seasonality, projection, scenarios", "es": "Series: crecimiento, rachas, máximos, cambios inusuales, estacionalidad, proyección y escenarios", "evidence": "tests/test_series.py" },
     { "id": "inference", "group": "analysis", "status": "implemented", "en": "p-values and intervals only with your declaration of independence", "es": "Valores p e intervalos solo con su declaración de independencia", "evidence": "tests/test_stats_core.py" },
     { "id": "advanced-stats", "group": "analysis", "status": "unsupported", "en": "Multiple regression, time-series models, ANOVA, causal analysis", "es": "Regresión múltiple, modelos de series, ANOVA, análisis causal", "evidence": "skill/references/STATISTICS.md" },
-    { "id": "narrative-rules", "group": "trust", "status": "implemented", "en": "Lexical checks of causes, trends, comparisons and hand-typed figures", "es": "Controles léxicos de causas, tendencias, comparaciones y cifras a mano", "evidence": "tests/test_semantic_gate.py" },
+    { "id": "narrative-rules", "group": "trust", "status": "implemented", "en": "Lexical checks of claims against the data (direction, ranking, comparisons, causes, hand-typed figures)", "es": "Controles léxicos de las afirmaciones contra los datos (dirección, puesto, comparaciones, causas, cifras a mano)", "evidence": "tests/test_assertions.py" },
     { "id": "truth-check", "group": "trust", "status": "unsupported", "en": "Verifying that sources or free prose are true", "es": "Verificar que las fuentes o la prosa libre sean ciertas", "evidence": "skill/references/LIMITATIONS.md" },
     { "id": "approval", "group": "trust", "status": "implemented", "en": "Three-level human approval bound to content", "es": "Aprobación humana en tres niveles ligada al contenido", "evidence": "tests/test_approval.py" },
     { "id": "signature", "group": "trust", "status": "unsupported", "en": "Signing or authenticating decisions", "es": "Firmar o autenticar decisiones", "evidence": "skill/references/LIMITATIONS.md" },

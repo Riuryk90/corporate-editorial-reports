@@ -1,8 +1,20 @@
 # Changelog
 
-Formato basado en Keep a Changelog. Versionado semántico cuando exista una primera versión.
+Formato basado en Keep a Changelog y versionado semántico.
 
-## [Sin publicar]
+## [1.0.0] — Community — 2026-12-26 (preparada; sin publicar hasta que el propietario lo autorice)
+
+Primera versión. Alcance funcional congelado. Notas completas: [docs/RELEASE-NOTES-1.0.0.md](docs/RELEASE-NOTES-1.0.0.md).
+
+- Informe editorial en español, A4 o carta horizontal (HTML y PDF), con cifras calculadas y trazables y aprobación humana en tres niveles.
+- Las afirmaciones del texto libre que el control reconoce como contradichas o sin respaldo detienen la construcción. El control es léxico (25 de 60 falsedades no rechazadas en la medición ciega): por eso todo texto del redactor queda marcado con ◇ antes y después de aprobar.
+- Las declaraciones de límites («con dos períodos no se puede establecer una tendencia») ya no se rechazan.
+- Instalación desde ZIP con manifiesto SHA-256; instrucciones para Claude Code y claude.ai; versión en los metadatos de la Skill.
+- Documentación, política de seguridad, plan v1.1 y diferenciación Community / Professional.
+
+No incluido: validación independiente, pruebas en macOS y Linux, activación en un agente y subida a claude.ai.
+
+## Historial de desarrollo anterior a 1.0.0
 
 ### Cierre de integridad analítica (CER-INTEGRITY-01) — 2026-12-24 [EXPERIMENTAL]
 - Nuevo `tools/assertions.py`: lo que la prosa libre afirma se comprueba contra la tabla completa (dirección, período, puesto, comparación, extremo, juicio) y contra la pertinencia de sus premisas. Cubre formas frecuentes; las paráfrasis no reconocidas siguen quedando «por revisar».

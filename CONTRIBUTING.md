@@ -1,14 +1,28 @@
 # Contribuir
 
-**Estado: el repositorio aún no acepta contribuciones externas.** Hoy lo desarrollan alternadamente Claude Code y Codex bajo la dirección del propietario.
+**Community 1.0.0 todavía no acepta contribuciones externas de código.** Antes de aceptarlas, el propietario debe definir la política (CLA o DCO, estilo y revisión). **[PENDIENTE]**
 
-## Reglas para asistentes y colaboradores
+## Avisar de un defecto
 
-1. Leer `AGENTS.md` y `DECISIONS.md` antes de actuar. Además, si existen en tu copia local, leer `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md`: son archivos de estado **locales**, excluidos e ignorados por Git (igual que `experiments/` y `docs/publication-dossier/`), que no forman parte del repositorio.
-2. Git **ya está inicializado** (rama `main`), con el remoto `origin` configurado y `main` publicado. No ejecutar nuevos commits, operaciones remotas (cambios de remoto, `push`, `fetch`, `pull`) ni modificaciones del historial (`--amend`, `rebase`) sin autorización explícita del propietario. Autor de los commits: `Riuryk90`, con su correo privado `noreply` de GitHub ya configurado localmente; no modificar la configuración global de Git. Prohibido añadir trailers `Co-Authored-By`.
-3. Distinguir siempre decisiones aprobadas, requisitos pendientes y funcionalidades no implementadas.
-4. No añadir dependencias, binarios ni datos confidenciales.
-5. Registrar resultados de QA como PASS / FAIL / BLOCKED / NOT TESTED / N/A, con evidencia.
-6. Al terminar, actualizar los archivos de estado locales `HANDOFF.md`, `PROJECT_STATUS.md` y `TASKS.md` (no versionados).
+Cuando el repositorio sea público y el propietario habilite los *issues*, úselos con: versión, sistema operativo, qué pidió, qué esperaba y qué obtuvo. Use **datos sintéticos**: nunca adjunte cifras reales, informes de su organización ni archivos de decisiones con datos propios. Para vulnerabilidades, siga [SECURITY.md](SECURITY.md).
 
-Una política de contribución externa (CLA/DCO, estilo, revisión) se definirá antes de la publicación. **[PENDIENTE]**
+## Reglas para quien desarrolla
+
+1. Leer `AGENTS.md` y `DECISIONS.md` antes de actuar.
+2. Commits, `push`, cambios de remoto y reescritura de historial requieren autorización explícita del propietario. Autor de los commits: `Riuryk90`, con su correo `noreply` de GitHub. Sin *trailers* `Co-Authored-By`.
+3. Sin dependencias nuevas, binarios ni datos confidenciales. Solo datos sintéticos, rotulados como ficticios.
+4. Verificación:
+
+```powershell
+python -X dev -W error -m unittest discover -s tests
+```
+
+```powershell
+python -X utf8 docs/checks/check_docs.py
+```
+
+```powershell
+python -X utf8 docs/checks/test_wizard.py
+```
+
+5. Registrar resultados como PASS / FAIL / BLOCKED / NOT TESTED / N/A, con evidencia. No declarar compatibilidad que no se haya probado.

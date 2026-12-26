@@ -42,7 +42,7 @@
 | Cómo se escribe | solo `{A1}` (y conectores) | texto libre |
 | Quién redacta | el motor | tú |
 | Qué exige | afirmación verificada | `basis`: afirmaciones verificadas de las que parte (en frases, además `evidence`) |
-| Cómo se ve | dato calculado | «por revisar» o ◇ hasta que la persona lo acepte |
+| Cómo se ve | dato calculado | ◇ (sin verificar), antes y después de aprobar |
 | ¿Puede quedar verificado? | sí | **no**, aunque la persona lo acepte |
 
 El canal depende de cómo está construido el texto, no de sus palabras ni del `kind`. Una paráfrasis de una afirmación es texto libre. Sin `basis` el plan se rechaza (`BASIS-MISSING`). `question` debe ser una pregunta («¿…?»). `coverage` (ver abajo), `title`, `cover.kicker`, `topic`, rótulos de cifra y títulos de exhibición son rótulos libres: se listan en la hoja de revisión; si afirman algo, llevan ◇ (el `title` y las preguntas no se marcan en la página: no afirmes nada en ellos).

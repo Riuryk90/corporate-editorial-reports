@@ -1,6 +1,6 @@
 # Avisos
 
-Corporate Editorial Reports, edición Community. Candidato preliminar y experimental.
+Corporate Editorial Reports, edición Community, versión 1.0.0.
 
 ## Licencia
 

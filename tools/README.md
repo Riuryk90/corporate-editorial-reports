@@ -1,5 +1,7 @@
 # tools
 
+Motor de Community 1.0.0; el paquete de la Skill incluye los módulos declarados en `packaging/build_package.py`. Las secciones siguientes conservan la documentación por componente, con las marcas de estado con que se construyeron.
+
 **[PROPUESTO]** Utilidades de desarrollo. Hoy hay tres herramientas preliminares de contrato, evidencia y composición (FUNC-02, FUNC-03 y FUNC-04) y seis módulos de maquetación y PDF (FUNC-05); el resto sigue **[NO IMPLEMENTADO]**.
 
 ## `validate_input.py` — validador de `report-input` v0.1 **[PROPUESTO]**

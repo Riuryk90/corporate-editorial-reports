@@ -1,8 +1,31 @@
-# Instalación aislada
+# Instalación
 
-Antes de ejecutar nada, compare la huella del ZIP con la publicada por el responsable por un canal aparte (`Get-FileHash -Algorithm SHA256 corporate-editorial-reports.zip`): el instalador que viene dentro no puede acreditarse a sí mismo.
+Antes de ejecutar nada, compare la huella del ZIP con la publicada por el responsable por un canal aparte: el instalador que viene dentro no puede acreditarse a sí mismo.
 
 ```powershell
-python -I -B -X utf8 install.py C:\ruta\destino\corporate-editorial-reports --selftest
+Get-FileHash -Algorithm SHA256 corporate-editorial-reports.zip
 ```
-Comprueba `MANIFEST.sha256` antes de escribir (si un archivo falta, sobra o cambió, o hay enlaces, no instala nada), copia lo declarado a una carpeta nueva o vacía, ejecuta el diagnóstico y, con `--selftest`, las pruebas del paquete. No sobrescribe. Salida `2`: paquete no íntegro; `3`: destino no admitido. No cambia configuración global, variables de entorno, registro ni PATH. Sin dependencias: Python estándar (Pillow opcional para reducir fotografías); para PDF y medición, Microsoft Edge instalado (o `REPORT_EDGE`). Desinstalar: borrar la carpeta.
+
+## Claude Code
+
+Descomprima el ZIP y, desde la carpeta `corporate-editorial-reports`, instale en las Skills de su carpeta de trabajo (el destino debe no existir o estar vacío):
+
+```powershell
+python -I -B -X utf8 install.py C:\ruta\trabajo\.claude\skills\corporate-editorial-reports
+```
+
+Con la variante que trae ejemplos puede añadir `--selftest` (unos 15 minutos). El instalador comprueba `MANIFEST.sha256` antes de escribir (si un archivo falta, sobra o cambió, o hay enlaces, no instala nada), copia lo declarado y ejecuta el diagnóstico. No sobrescribe ni cambia configuración global, variables de entorno, registro o PATH. Salida `2`: paquete no íntegro; `3`: destino no admitido.
+
+Abra Claude Code en `C:\ruta\trabajo`. Si la Skill no se activa sola, pídala por su nombre.
+
+## claude.ai
+
+1. En los ajustes, active la ejecución de código y la creación de archivos (en Team o Enterprise, además, un propietario debe permitir las Skills).
+2. En **Personalizar > Skills** (según la versión de la interfaz, **Plugins > Add > Upload plugin**), suba `corporate-editorial-reports.zip` sin descomprimirlo, en la variante sin ejemplos.
+3. Active la Skill y pida el informe adjuntando sus datos.
+
+Los nombres de los menús son los de la ayuda de Claude consultada el 2026-12-26 y pueden cambiar. La subida y el funcionamiento en claude.ai **no están probados**: si ese entorno no tiene Microsoft Edge, no habrá PDF ni comprobación visual, y un informe con gráficos no se podrá aprobar allí.
+
+## Requisitos y desinstalación
+
+Python 3.12 o superior, sin dependencias (Pillow opcional para reducir fotografías). Para el PDF y la medición, Microsoft Edge instalado (o la variable `REPORT_EDGE`). Desinstalar: borrar la carpeta de la Skill, o quitarla en claude.ai.

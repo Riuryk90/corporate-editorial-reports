@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.0.0 — Community — 2026-12-26
+- Primera versión con alcance funcional congelado.
+- Todo texto del redactor queda marcado con ◇ como no verificado, también las frases y también después de aprobar.
+- Las declaraciones de lo que los datos no permiten saber ya no se rechazan por tendencia o métrica ausente.
+- Instrucciones para Claude Code y claude.ai; versión en los metadatos de la Skill.
+
 ## Candidato de integridad analítica — 2026-12-24 [EXPERIMENTAL, sin publicar]
 Cambia el comportamiento: **planes que antes se construían pueden rechazarse**.
 - La prosa libre que afirma un cambio, comparación, puesto, extremo, juicio o causa se comprueba contra los datos, con llaves o sin ellas: `CONTRADICTS`, `UNSUPPORTED`, `BASIS-IRRELEVANT`, `HYPOTHESIS-CERTAINTY`. Es reconocimiento de formas: no garantiza que una frase aceptada sea cierta.

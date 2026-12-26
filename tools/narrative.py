@@ -67,6 +67,10 @@ _OPEN_WHY = re.compile(r"((?:^\s*|[:¿]\s*|\b(?:identificar|determinar|averiguar
                        r"(?:explic|origin|provoc|caus)\w*", re.IGNORECASE)
 _TREND = _words(r"tendencia", r"sostenid[oa]s?", r"ano tras ano", r"consistentemente", r"historic\w+", r"seguir[aá]\w*",
                 r"continuar[aá]\w*", r"proyect\w+", r"se espera", r"estimamos", r"pronostic\w+", r"en adelante")
+# decir lo que los datos no permiten saber no es afirmarlo
+_LIMIT = re.compile(r"\b(?:no (?:es posible|se puede|se pueden|cabe|permite\w*) (?:\w+ ){0,2}?(?:establecer|hablar de|afirmar|medir|"
+                    r"determinar|concluir|inferir|saber)|no (?:incluye|incluyen|contiene|contienen|recoge|recogen|trae|traen|hay) "
+                    r"(?:datos?|informacion|cifras?) (?:sobre|de|del))\b[^.;:]*$")
 _UP = _words(r"sube\w*", r"subio", r"subieron", r"crece\w*", r"crecio", r"crecieron", r"aumenta\w*", r"aumento", r"avanza\w*", r"avanzo", r"se incrementa",
              r"se incremento", r"al alza")
 _DOWN = _words(r"baja\w*", r"cae\w*", r"cayo", r"cayeron", r"caida", r"disminu\w+", r"reduce\w*", r"reduj\w+", r"retrocede\w*", r"retrocedi\w+",
@@ -214,7 +218,8 @@ class Checker:
                       if not _NEGATED_EXPLANATION.search(asked[:m.start()]) and not _WONDERING.search(asked[:m.start()])), None)
         if kind != "hypothesis" and found:
             self.note("CAUSAL", where, f"«{found[0]}» atribuye una causa que los datos no muestran (solo como hipótesis)")
-        if kind not in ("hypothesis", "research") and (found := _TREND.search(bare)) and not self._backed(found[0], cited):
+        if kind not in ("hypothesis", "research") and (found := _TREND.search(bare)) and not self._backed(found[0], cited) \
+                and not _LIMIT.search(bare[:found.start()]):
             reason = ("sin citar en la misma frase la afirmación calculada que lo respalda" if self.series
                       else "con solo dos períodos")
             self.note("TREND", where, f"«{found[0]}» habla de tendencia o futuro {reason}")
@@ -235,7 +240,8 @@ class Checker:
                 self.note("GOAL", where, "menciona una meta u objetivo que no está en los datos")
         if kind != "research":
             for word, needs in _METRICS.items():
-                if re.search(rf"\b{word}\b", bare) and not re.search(needs, self.vocabulary):
+                named = re.search(rf"\b{word}\b", bare)
+                if named and not re.search(needs, self.vocabulary) and not _LIMIT.search(bare[:named.start()]):
                     self.note("METRIC-ABSENT", where, f"menciona «{word}», que no está en los datos")
         if _SIGNED_AFTER_VERB.search(value):
             self.note("SIGN-IN-PROSE", where, "tras ese verbo sobra el signo: use el hecho terminado en `_abs`", "WARNING")

@@ -66,7 +66,7 @@ PRIVATE = re.compile(r"[A-Z]:\\+Users\\+|/Users/[a-z]|@gmail\.|@outlook\.|@hotma
 # La variante sin ejemplos quita de tres documentos lo que remite a lo que no viaja.
 CLEAN_EDITS = {
     "SKILL.md": ((" Ejemplo completo en `examples/`.", ""), ("python <skill>/scripts/cer.py selftest\n", "")),
-    "references/INSTALL.md": ((" --selftest\n", "\n"), (" y, con `--selftest`, las pruebas del paquete", "")),
+    "references/INSTALL.md": (("Con la variante que trae ejemplos puede añadir `--selftest` (unos 15 minutos). ", ""),),
     "references/QUICKSTART.md": ((" --selftest\n", "\n"),
                                  (" `--selftest` ejecuta las pruebas incluidas (varios minutos) y puede omitirse.", "")),
 }

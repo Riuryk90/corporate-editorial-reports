@@ -781,6 +781,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure, see=No
         result["review"] = {"draft": "no generado", "technical": "validación técnica no superada",
                             "editorial": review_mod.EDITORIAL[1], "approved": False}
         return
+    review_mod.flag(plan, items)
     review_mod.exclude(plan, facts, items)
     # Lo que el informe presentaría como confirmado no puede apoyarse en datos comprobadamente incompatibles. Una hipótesis
     # o una recomendación se imprimen identificadas como tales; un texto que declara el límite también se permite.
@@ -845,7 +846,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure, see=No
     # El documento se compone primero en estado **neutro** (todo lo interpretativo sin aceptar): así el diseño y las huellas no
     # dependen de las decisiones, y aplicar una aprobación no cambia lo que se aprobó.
     neutral = [dict(i, state=review_mod.PENDING) for i in items if i["state"] != review_mod.EXCLUDED]
-    tagged = set(review_mod.tag(plan, neutral))
+    review_mod.tag(plan, neutral)
     marks = review_mod.marks(neutral)
     approved = False
 
@@ -978,10 +979,8 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure, see=No
 
     fits = measured is not None and not measured["tight"] and not errors
     sound = fits and not unsound(neutral_checks)
-    accepted = {i["key"] for i in items if i["state"] == review_mod.ACCEPTED}
     approved = review_mod.editorial_state(items, sound, pages_review, approval, unconfirmed)["approved"]
     marks = review_mod.marks(items)
-    review_mod.untag(plan, tagged & accepted)
 
     def final():
         """La versión que se entrega: mismo diseño que el neutro, con las marcas y el estado reales."""
@@ -991,7 +990,7 @@ def build(ctx: dict, plan_doc: dict, identity_path, photos_path, measure, see=No
         return renderer, document, (measure(document) if measure else None) or (None if measured is None else dict(measured))
 
     layout = measured
-    if approved or marks != review_mod.marks(neutral) or tagged & accepted:
+    if approved or marks != review_mod.marks(neutral):
         del fig.emitted[emitted:]
         renderer, doc, layout = final()
     checks = assess(doc, layout, pages_review, approval)
