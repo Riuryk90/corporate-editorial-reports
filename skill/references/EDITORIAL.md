@@ -48,8 +48,28 @@ Técnico, formal y preciso, pero natural: frases cortas, un sujeto claro, sin je
 - Entre 2 y 3 por página; las recomendaciones, concretas y con a quién o qué medir.
 - Di qué **no** se puede saber con estos datos y qué pedir.
 
+## Pertinencia, identificación y precisión
+Son reglas para ti: **el motor no las comprueba**.
+
+**Qué es cada texto**
+- **Hecho:** lo que los datos miden.
+- **Interpretación:** qué relación muestran dos o más hechos.
+- **Recomendación:** una acción, apoyada en las cifras que la motivan.
+- **Condición metodológica:** lo que hay que confirmar para comparar o decidir (definiciones, perímetro, fechas de corte). No la sostiene ninguna cifra: no la presentes como recomendación ni le busques una.
+
+**Evidencia pertinente.** Revisa cada entrada de `basis` y `evidence`: mismo indicador, entidad, período y relación de los que habla la frase. Si al quitarla la frase no pierde apoyo, sobra. No heredes la del titular, del bloque vecino ni de la página. Si no hay ninguna pertinente, cambia la frase, déjala como hipótesis o por investigar, o quítala.
+
+**Cada cifra se identifica sola:** entidad, indicador, período, unidad y, si compara, frente a qué. La cifra de otra entidad nunca aparece junto a la propia sin su nombre; si el nombre no cabe, quita la cifra.
+
+**Precisión y unidades.** Una misma magnitud se escribe igual en texto, cifra destacada, tabla y gráfico. No redondees a mano: elige otro hecho o reformula. No confundas porcentaje, puntos porcentuales y puntos básicos, ni cambio absoluto con relativo.
+
 ## Editar sin cambiar el sentido
 Quita introducciones, adjetivos sin medida y frases que repiten el gráfico. No conviertas «podría» en «es», no quites un «no», no cambies período, unidad, sujeto ni dirección. Comprueba con `engine/tools/style.py`.
+
+- **No pierdas la trazabilidad al pulir.** Una frase calculada reescrita con tus palabras deja de estar verificada y pasa a llevar ◇. Deja los hechos como `{A1}` y pon tu voz en el titular o la entradilla.
+- **Lee el texto ya resuelto**, no la plantilla: «1 indicador», «1 de 13 … retroceden» o «73 miles» se reformulan (nombra el indicador o la cosa contada).
+- **Jerarquía:** primero la conclusión, luego la cifra que la prueba, al final la reserva o condición.
+- **Legibilidad:** si un texto nuevo obliga a reducir letra o gráficos, acórtalo o quita una frase.
 
 ## Composición y ritmo
 - Alterna de verdad: densidad (tabla) y aire (cifra protagonista); no tres páginas con la misma forma.

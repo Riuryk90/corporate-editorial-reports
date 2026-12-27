@@ -18,9 +18,10 @@ Convierte sus datos y una solicitud en lenguaje natural en un informe corporativ
 ## Antes de usarlo
 
 - **El control de veracidad es léxico.** Solo las frases construidas con afirmaciones calculadas están verificadas. En una prueba ciega con 90 frases nuevas **no se rechazaron 25 de 60 falsedades**. Por eso todo texto del redactor queda marcado con ◇ como no verificado, antes y después de aprobar. Revise cada frase restante contra sus datos antes de aprobar.
-- Sin validación independiente del informe, del código ni de la seguridad.
+- Un informe de datos sintéticos generado con el paquete instalado fue aprobado por el propietario. Sin validación independiente del informe, del código ni de la seguridad.
 - Probado solo en Windows 11 con Microsoft Edge. Activación en un agente y subida a claude.ai: **NOT TESTED**. Sin Edge no hay PDF ni se puede aprobar un informe con gráficos.
 - Solo español; solo horizontal A4 o carta; hasta 16 páginas de contenido y 10 entidades.
+- En la aceptación se detectaron defectos menores (evidencia asociada a una recomendación que no la sostiene, cifras de contexto sin entidad, precisión desigual en brechas, desbordes al anotar la página de decisiones). Siguen en el motor; ver [BACKLOG v1.1](BACKLOG-v1.1.md).
 - No es asesoramiento financiero, contable, de inversión ni legal.
 
 Lista completa: [limitaciones](../skill/references/LIMITATIONS.md). Lo pospuesto a la v1.1: [ROADMAP](../ROADMAP.md).

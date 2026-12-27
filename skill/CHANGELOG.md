@@ -5,6 +5,7 @@
 - Todo texto del redactor queda marcado con ◇ como no verificado, también las frases y también después de aprobar.
 - Las declaraciones de lo que los datos no permiten saber ya no se rechazan por tendencia o métrica ausente.
 - Instrucciones para Claude Code y claude.ai; versión en los metadatos de la Skill.
+- Reglas para el agente aprendidas en la aceptación: pertinencia de la evidencia, identificación de cada cifra, condiciones metodológicas, precisión, conservación de lo aceptado y procedencia de los datos. No son controles del motor.
 
 ## Candidato de integridad analítica — 2026-12-24 [EXPERIMENTAL, sin publicar]
 Cambia el comportamiento: **planes que antes se construían pueden rechazarse**.

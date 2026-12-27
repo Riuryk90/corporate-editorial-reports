@@ -49,6 +49,14 @@ El canal depende de cómo está construido el texto, no de sus palabras ni del `
 
 No confundas saldo y cambio: «las reservas suman {I15.delta_abs}» se rechaza (`LEVEL-CHANGE`); escribe «aumentan {I15.delta_abs} hasta {I15.new}», o cita una afirmación `change`.
 
+## Cuidados del motor (1.0.0)
+El motor no los resuelve ni siempre los avisa; tenlos en cuenta al declarar el plan.
+
+- **`register`:** «Se apoya en» imprime las afirmaciones de `basis` **y las citadas en `evidence` o en el texto**, y toda frase libre exige alguna. Declara solo las pertinentes; una condición metodológica va en `lead`, no como frase del registro.
+- **`register` con `note`:** puede desbordar la página. No la uses en esa composición.
+- **`context`:** se rotula sin nombre de entidad («en 2026»). Pon solo hechos de la misma entidad que la cifra, o `.gap`, que sí dice «frente a…».
+- **Brechas:** `.gap_abs` y la afirmación `gap` pueden redondear más que `.gap` («0,1 pp» frente a «+0,13 pp»). Compáralos en `facts.json` y usa una sola precisión.
+
 ## Revisión de la persona
 `report` escribe `review.html` (autónoma, sin red): página, texto, canal, evidencia, operación, fuente, veredicto y estado. La persona exporta `decisiones.json`; con `--approvals` se aplica. La aprobación tiene tres niveles y hacen falta los tres:
 

@@ -4,6 +4,7 @@
 
 ## v1.1 (propuesta)
 
+- **Primero:** los aprendizajes de la aceptación (CER-11-01 a CER-11-11), con criterios y pruebas propuestas en [docs/BACKLOG-v1.1.md](docs/BACKLOG-v1.1.md). Ninguno está implementado.
 - Mejoras estéticas menores y optimización de espacios vacíos (índice y resumen).
 - Nuevas composiciones fotográficas y nuevos tipos de informe.
 - Ampliaciones estadísticas.

@@ -6,6 +6,7 @@
 - `publication-dossier/` — preparación de publicación; **excluir del paquete distribuible**. Material local, **no versionado** (excluido de Git).
 
 - `RELEASE-NOTES-1.0.0.md` — notas de la versión 1.0.0 Community.
+- `BACKLOG-v1.1.md` — mejoras pendientes detectadas en la aceptación.
 
 Documentación pública (bilingüe, CER-DOCUMENTATION-01):
 
