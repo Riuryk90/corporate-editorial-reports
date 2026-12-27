@@ -2,6 +2,8 @@
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
 
+<p align="center"><a href="https://github.com/Riuryk90"><img src="docs/brand/author.svg" alt="Designed and developed by Wincenth Matthews Muñoz" width="480"></a></p>
+
 <p align="center">
 <a href="https://riuryk90.github.io/corporate-editorial-reports/"><b>Website</b></a> ·
 <a href="docs/wizard/index.html"><b>Prompt Builder</b></a> ·
@@ -500,7 +502,9 @@ The repository does **not** accept external contributions yet ([CONTRIBUTING.md]
 
 ## 30. Licence, credits and methods
 
-**MIT License**, copyright (c) 2026 Riuryk90: see [LICENSE](LICENSE). No warranty. The licence does not cover fonts, photographs, logos or the data you supply; see [skill/NOTICE.md](skill/NOTICE.md).
+**Designed and developed by Wincenth Matthews Muñoz** ([Riuryk90](https://github.com/Riuryk90)).
+
+**MIT License**, copyright (c) 2026 Wincenth Matthews Muñoz (Riuryk90): see [LICENSE](LICENSE). No warranty. The licence does not cover fonts, photographs, logos or the data you supply; see [skill/NOTICE.md](skill/NOTICE.md).
 
 - No third-party code, text or assets are bundled. Python, Microsoft Edge and Pillow are yours; reports embed the fonts installed on your machine, whose licences you should check before distributing.
 - Statistical methods are standard: least squares, Mann–Kendall, modified z-score with MAD, Pearson, Spearman, Fisher's exact test, Newcombe intervals. Tests use published NIST reference values; NIST does not certify or endorse this project.

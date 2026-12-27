@@ -114,7 +114,8 @@ def lang_es() -> dict:
                           ["Precio y licencia", "Gratuita, MIT", "Comercial, por definir"],
                           ["Alcance", "Capacidades completas descritas aquí, sin dependencias remotas obligatorias", "Sin definir"]],
         "editions_note": "Ninguna limitación de Community se ha introducido para vender otra edición.",
-        "foot": "Corporate Editorial Reports Community 1.0.0 · © 2026 Riuryk90 · Sin garantía. No es asesoramiento financiero ni legal.",
+        "author": "Diseñado y desarrollado por",
+        "foot": "Corporate Editorial Reports Community 1.0.0 · © 2026 Wincenth Matthews Muñoz (Riuryk90) · Sin garantía. No es asesoramiento financiero ni legal.",
         "foot_links": [("Código en GitHub", REPO), ("Licencia MIT", BLOB + "LICENSE"), ("Seguridad", BLOB + "SECURITY.md"),
                        ("Contribuir", BLOB + "CONTRIBUTING.md")],
     }
@@ -201,7 +202,8 @@ def lang_en() -> dict:
                           ["Price and licence", "Free, MIT", "Commercial, to be defined"],
                           ["Scope", "The full capabilities described here, with no mandatory remote dependency", "Not defined"]],
         "editions_note": "No Community limitation was introduced to sell another edition.",
-        "foot": "Corporate Editorial Reports Community 1.0.0 · © 2026 Riuryk90 · No warranty. Not financial or legal advice.",
+        "author": "Designed and developed by",
+        "foot": "Corporate Editorial Reports Community 1.0.0 · © 2026 Wincenth Matthews Muñoz (Riuryk90) · No warranty. Not financial or legal advice.",
         "foot_links": [("Source on GitHub", REPO), ("MIT licence", BLOB + "LICENSE"), ("Security", BLOB + "SECURITY.md"),
                        ("Contributing", BLOB + "CONTRIBUTING.md")],
     }
@@ -306,7 +308,7 @@ def page(t: dict) -> str:
 </div></header>
 <main id="contenido">
 <div class="hero"><div class="wrap">
-<div><h1>{t["h1"]}</h1><p>{t["lead"]}</p>
+<div><h1>{t["h1"]}</h1><p class="author">{t["author"]} <strong>Wincenth Matthews Muñoz</strong></p><p>{t["lead"]}</p>
 <div class="buttons"><a class="button primary" href="wizard/index.html">{t["wizard"]}</a><a class="button" href="downloads/benchmark.pdf">{t["download_pdf"]}</a><a class="button" href="{REPO}/releases/latest">{t["get"]}</a></div>
 <p class="status">{t["status"]}</p></div>
 {img("gallery/img/summary.png", t["hero_alt"], lazy=False)}

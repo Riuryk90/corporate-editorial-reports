@@ -4,7 +4,7 @@ Corporate Editorial Reports, edición Community, versión 1.0.0.
 
 ## Licencia
 
-Copyright (c) 2026 Riuryk90.
+Copyright (c) 2026 Wincenth Matthews Muñoz (Riuryk90).
 
 El motor, las instrucciones, la documentación, las pruebas y los ejemplos se publican bajo la licencia MIT (ver `LICENSE`). Se entregan sin garantía de ningún tipo.
 
@@ -31,4 +31,4 @@ Este software no presta asesoramiento financiero, contable, de inversión ni leg
 
 ## English summary
 
-Copyright (c) 2026 Riuryk90. Released under the MIT License (see `LICENSE`), without warranty. Fonts, photographs, logos, data, Python, Microsoft Edge and Pillow are not covered and are not distributed here. Parts of the project were written with AI assistance. NIST reference values are used in the tests; NIST does not endorse this product. Not financial, accounting, investment or legal advice; every report needs human review.
+Copyright (c) 2026 Wincenth Matthews Muñoz (Riuryk90). Released under the MIT License (see `LICENSE`), without warranty. Fonts, photographs, logos, data, Python, Microsoft Edge and Pillow are not covered and are not distributed here. Parts of the project were written with AI assistance. NIST reference values are used in the tests; NIST does not endorse this product. Not financial, accounting, investment or legal advice; every report needs human review.

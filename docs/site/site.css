@@ -33,6 +33,8 @@ img { max-width: 100%; height: auto; display: block; }
 .hero h1 { font-size: clamp(1.9rem, 4.5vw, 2.9rem); margin: 0 0 14px; font-weight: 400; }
 .hero p { color: var(--on-brand-muted); margin: 0 0 18px; }
 .hero .status { font-size: .88rem; }
+.hero .author { display: inline-block; border-left: 3px solid #e0a35a; padding: 2px 0 2px 12px; font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; color: #e0a35a; }
+.hero .author strong { display: block; font: 400 1.5rem/1.3 Georgia, "Noto Serif", serif; letter-spacing: 0; text-transform: none; color: #f4f1ea; }
 .hero img { border-radius: 8px; box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
 .button { display: inline-block; min-height: 44px; padding: 9px 18px; border-radius: 8px; border: 1px solid var(--on-brand-muted); color: var(--on-brand); text-decoration: none; }

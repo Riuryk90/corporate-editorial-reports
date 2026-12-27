@@ -2,6 +2,8 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
 
+<p align="center"><a href="https://github.com/Riuryk90"><img src="docs/brand/author.es.svg" alt="Diseñado y desarrollado por Wincenth Matthews Muñoz" width="480"></a></p>
+
 <p align="center">
 <a href="https://riuryk90.github.io/corporate-editorial-reports/es.html"><b>Sitio web</b></a> ·
 <a href="docs/wizard/index.html"><b>Asistente de prompts</b></a> ·
@@ -500,7 +502,9 @@ El repositorio **todavía no** acepta contribuciones externas ([CONTRIBUTING.md]
 
 ## 30. Licencia, créditos y metodologías
 
-**Licencia MIT**, copyright (c) 2026 Riuryk90: vea [LICENSE](LICENSE). Sin garantía. La licencia no cubre tipografías, fotografías, logotipos ni los datos que usted aporte; vea [skill/NOTICE.md](skill/NOTICE.md).
+**Diseñado y desarrollado por Wincenth Matthews Muñoz** ([Riuryk90](https://github.com/Riuryk90)).
+
+**Licencia MIT**, copyright (c) 2026 Wincenth Matthews Muñoz (Riuryk90): vea [LICENSE](LICENSE). Sin garantía. La licencia no cubre tipografías, fotografías, logotipos ni los datos que usted aporte; vea [skill/NOTICE.md](skill/NOTICE.md).
 
 - No se incluye código, texto ni recursos de terceros. Python, Microsoft Edge y Pillow son los suyos; los informes incrustan las tipografías instaladas en su equipo, cuyas licencias debe comprobar antes de distribuir.
 - Los métodos estadísticos son estándar: mínimos cuadrados, Mann–Kendall, z modificado con MAD, Pearson, Spearman, prueba exacta de Fisher, intervalos de Newcombe. Las pruebas usan valores de referencia publicados por NIST; NIST no certifica ni respalda este proyecto.

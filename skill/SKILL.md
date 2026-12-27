@@ -5,6 +5,7 @@ license: MIT
 metadata:
   version: "1.0.0"
   edition: Community
+  author: "Wincenth Matthews Muñoz"
 compatibility: Probado con Python 3.12.3 y 3.14.3 en Windows 11; otras versiones y sistemas sin probar. El PDF y la medición de cabida y visibilidad necesitan Microsoft Edge local (o la variable REPORT_EDGE).
 ---
 
