@@ -3,6 +3,7 @@
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
 
 <p align="center">
+<a href="https://riuryk90.github.io/corporate-editorial-reports/es.html"><b>Sitio web</b></a> ·
 <a href="docs/wizard/index.html"><b>Asistente de prompts</b></a> ·
 <a href="docs/GALLERY.es.md">Galería</a> ·
 <a href="#5-instalación">Instalación</a> ·
@@ -96,6 +97,17 @@ Todas las imágenes las generó esta Skill con **datos sintéticos** de organiza
 | Inspección de calidad | Superposiciones, contraste, huecos, fidelidad de gráficos, páginas y texto del PDF | Implementado, cobertura parcial |
 | Vertical, A3, otros idiomas de informe | — | Futuro |
 
+### Tipos de informe
+
+| Tipo de informe | Qué necesita | Estado | Ejemplo |
+|---|---|---|---|
+| Benchmark competitivo | Varias entidades (hasta 10), dos períodos | Implementado | [PDF](docs/downloads/benchmark.pdf) |
+| Comparación entre períodos | Una entidad, dos períodos | Implementado | — |
+| Revisión de estados financieros | Estados con códigos de cuenta; usted confirma la jerarquía sugerida | Implementado | [PDF](docs/downloads/estado-financiero.pdf) |
+| Evolución y series | Tres o más períodos (hasta 120); la estadística pide más | Implementado, con requisitos | [PDF](docs/downloads/serie-trimestral.pdf) |
+| Informe desde PDF o escaneo | El agente transcribe con archivo y línea; usted confirma | Depende del agente | — |
+| Borrador de planificación | Datos y solicitud, sin redacción | Implementado; no se puede aprobar | — |
+
 ## 5. Instalación
 
 **Requisitos:** Python 3.12 o posterior, solo la biblioteca estándar. Microsoft Edge para el PDF, la medición de cabida y la comprobación de que los gráficos se ven; sin esa comprobación el informe se puede revisar, pero no aprobar. [Pillow](https://pypi.org/project/pillow/) es opcional (reduce y recorta imágenes). Sin más dependencias, sin cuentas y sin servicios de pago.
@@ -185,7 +197,7 @@ Solo lo que se ejecutó en el equipo de desarrollo. `NOT TESTED` no significa qu
 | Lectores de PDF distintos de Edge y el rasterizador de Windows | NOT TESTED |
 | Accesibilidad (WCAG, PDF/UA) | NOT TESTED |
 
-Detalle: [skill/references/COMPATIBILITY.md](skill/references/COMPATIBILITY.md).
+La suite completa se ejecutó antes de la última corrección puntual (CER-11-11); después solo se repitieron las pruebas afectadas. Detalle: [skill/references/COMPATIBILITY.md](skill/references/COMPATIBILITY.md).
 
 ## 9. Formatos de entrada y preparación de datos
 
@@ -448,6 +460,10 @@ Detalle: [PRIVACY.md](skill/references/PRIVACY.md).
 
 **¿Aprueba informes?** Nunca.
 
+**La Skill no se activa sola.** Pídala por su nombre; la activación automática no está verificada.
+
+**Mis datos son reales. ¿La portada dirá «sintéticos»?** Solo si su solicitud afirma que son sintéticos o ficticios. Una negación directa se reconoce; compruebe igualmente la portada.
+
 **¿Puedo editar el HTML?** No lo haga: cambie el plan y reconstruya; si no, la verificación falla y las aprobaciones caducan.
 
 **¿Carta, vertical o A3?** Se admite carta horizontal (`--page-size carta`). Vertical y A3 no: un prototipo de A4 vertical superó los controles automáticos pero no alcanzó la calidad editorial exigida, así que sigue desactivado.
@@ -472,9 +488,15 @@ Lista completa: [LIMITATIONS.md](skill/references/LIMITATIONS.md).
 
 ## 29. Plan de trabajo y contribuciones
 
-Pendientes con estado, prioridad y dependencias: **[ROADMAP.md](ROADMAP.md#backlog)**. Nada de lo que allí figura está disponible hoy, y no existe ninguna edición comercial.
+Pendientes con estado, prioridad y dependencias: **[ROADMAP.md](ROADMAP.md#backlog)**. Nada de lo que allí figura está disponible hoy.
 
-El repositorio **todavía no** acepta contribuciones externas ([CONTRIBUTING.md](CONTRIBUTING.md)). Política de seguridad: [SECURITY.md](SECURITY.md). Para publicar más adelante el asistente con GitHub Pages, vea [docs/PUBLISHING.md](docs/PUBLISHING.es.md).
+| | Community | Professional |
+|---|---|---|
+| Situación | 1.0.0, este repositorio | No implementada; no existe |
+| Precio y licencia | Gratuita, MIT | Comercial, por definir |
+| Alcance | Las capacidades completas descritas aquí, sin dependencias remotas obligatorias | Sin definir |
+
+El repositorio **todavía no** acepta contribuciones externas ([CONTRIBUTING.md](CONTRIBUTING.md)). Política de seguridad: [SECURITY.md](SECURITY.md). El sitio web se construye desde `docs/`; vea [docs/PUBLISHING.md](docs/PUBLISHING.es.md).
 
 ## 30. Licencia, créditos y metodologías
 

@@ -1,10 +1,10 @@
 # Backlog v1.1 — aprendizajes de la aceptación
 
-Detectados el 26-12-2026 en la prueba de aceptación de la versión 1.0.0 (benchmark de datos sintéticos). El propietario los aceptó como limitaciones menores. **Ninguno está implementado en el motor.** En 1.0.0 solo hay, donde se indica, una *regla para el agente*: orienta a quien redacta el plan, no es un control ni resuelve la mejora.
+Detectados el 26-12-2026 en la prueba de aceptación de la versión 1.0.0 (benchmark de datos sintéticos). El propietario los aceptó como limitaciones menores. **Solo CER-11-11 está resuelto en el motor (1.0.0); los demás siguen pendientes.** En 1.0.0 solo hay, donde se indica, una *regla para el agente*: orienta a quien redacta el plan, no es un control ni resuelve la mejora.
 
-Una mejora se marca resuelta solo con cambio de código, una prueba que falle antes y pase después, resultado registrado y versión de entrega. Las pruebas descritas son propuestas: todavía no existen.
+Una mejora se marca resuelta solo con cambio de código, una prueba que falle antes y pase después, resultado registrado y versión de entrega. Las pruebas de lo pendiente son propuestas: todavía no existen.
 
-Prioridad: **P0** integridad analítica · **P1** experiencia editorial y funcional · **P2** refinamiento visual. Orden sugerido: CER-11-01 a 04 juntas; después 05 a 08 y 11; al final 09 y 10.
+Prioridad: **P0** integridad analítica · **P1** experiencia editorial y funcional · **P2** refinamiento visual. Orden sugerido: CER-11-01 a 04 juntas; después 05 a 08; al final 09 y 10.
 
 ## P0 — integridad analítica
 
@@ -67,11 +67,11 @@ Prioridad: **P0** integridad analítica · **P1** experiencia editorial y funcio
 - **Estado:** Pendiente. Regla para el agente en 1.0.0.
 
 ### CER-11-11 · El rótulo «datos sintéticos» no entiende la negación
-- **Problema:** la solicitud marca datos sintéticos si contiene «sintétic» o «fictici»; «los datos no son ficticios» también lo activa. Detectado al consolidar, por lectura de `tools/request_brief.py` y comprobado con esa frase.
+- **Problema:** la solicitud marcaba datos sintéticos si contenía «sintétic» o «fictici»; «los datos no son ficticios» también lo activaba. Detectado al consolidar, por lectura de `tools/request_brief.py` y comprobado con esa frase.
 - **Esperado:** solo una declaración afirmativa lo activa; ante la duda se pregunta.
 - **Aceptación:** «datos reales, no sintéticos» no rotula; «datos ficticios» sí.
 - **Prueba:** tabla de frases afirmativas, negadas y sin mención.
-- **Estado:** Pendiente. Regla para el agente en 1.0.0.
+- **Estado:** **Resuelto en 1.0.0** (`tools/request_brief.py`; pruebas `SyntheticData` en `tests/test_request_brief.py`, 18 del intérprete en verde). Alcance: negaciones directas; una paráfrasis lejana («no crea que son ficticios») puede no reconocerse.
 
 ## P2 — refinamiento visual
 

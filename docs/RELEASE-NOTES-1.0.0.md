@@ -31,6 +31,7 @@ Lista completa: [limitaciones](../skill/references/LIMITATIONS.md). Lo pospuesto
 - Un plan que antes se construía puede rechazarse: las afirmaciones contradichas o sin respaldo son ahora errores.
 - El signo ◇ sobre el texto del redactor ya no desaparece al aprobar, y ahora lo llevan también las frases.
 - La versión aprobada ya no pide «revisión de una persona» en la última página.
+- Una solicitud que niega que los datos sean ficticios ya no rotula el informe como «datos sintéticos».
 - Instrucciones de instalación para Claude Code y claude.ai, y número de versión en los metadatos de la Skill.
 
 ## Instalación

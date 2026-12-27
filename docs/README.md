@@ -7,6 +7,7 @@
 
 - `RELEASE-NOTES-1.0.0.md` — notas de la versión 1.0.0 Community.
 - `BACKLOG-v1.1.md` — mejoras pendientes detectadas en la aceptación.
+- `index.html`, `es.html`, `site/`, `downloads/` — sitio de documentación (GitHub Pages); se genera con `site/build_site.py`.
 
 Documentación pública (bilingüe, CER-DOCUMENTATION-01):
 

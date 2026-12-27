@@ -9,6 +9,8 @@ Primera versión. Alcance funcional congelado. Notas completas: [docs/RELEASE-NO
 - Informe editorial en español, A4 o carta horizontal (HTML y PDF), con cifras calculadas y trazables y aprobación humana en tres niveles.
 - Las afirmaciones del texto libre que el control reconoce como contradichas o sin respaldo detienen la construcción. El control es léxico (25 de 60 falsedades no rechazadas en la medición ciega): por eso todo texto del redactor queda marcado con ◇ antes y después de aprobar.
 - Las declaraciones de límites («con dos períodos no se puede establecer una tendencia») ya no se rechazan.
+- Sitio de documentación en `docs/` (inglés y español), ejemplos descargables y matriz de tipos de informe.
+- Corregido CER-11-11: una negación explícita ya no rotula los datos como sintéticos.
 - Aprendizajes de la aceptación incorporados como reglas para el agente (no como controles del motor) y backlog en `docs/BACKLOG-v1.1.md`.
 - Instalación desde ZIP con manifiesto SHA-256; instrucciones para Claude Code y claude.ai; versión en los metadatos de la Skill.
 - Documentación, política de seguridad, plan v1.1 y diferenciación Community / Professional.

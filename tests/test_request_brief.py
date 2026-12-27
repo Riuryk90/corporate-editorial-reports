@@ -24,6 +24,32 @@ def read(text):
     return request_brief.interpret(text)
 
 
+class SyntheticData(unittest.TestCase):
+    """CER-11-11: el rótulo «datos sintéticos» sigue a una afirmación, nunca a una negación."""
+
+    def test_affirmed(self):
+        for text in ("Datos ficticios.", "Con datos sintéticos.", "Los datos de los dos cuadros son sintéticos (ficticios).",
+                     "Es un escenario ficticio.", "Los datos no son reales, son ficticios.", "No son reales sino ficticios.",
+                     "Datos ficticios, no reales.", "No olvide que los datos son ficticios.", "Fuente: cuadro comparativo ficticio."):
+            with self.subTest(text=text):
+                self.assertIs(read(text)["brief"]["synthetic"], True)
+
+    def test_denied(self):
+        for text in ("Los datos no son ficticios.", "Datos reales, no sintéticos.", "Estos datos no son sintéticos ni ficticios.",
+                     "No se trata de datos ficticios.", "Las cifras no son en absoluto ficticias.", "No use datos ficticios.",
+                     "Sin datos sintéticos.", "En ningún caso son datos ficticios.", "Los datos NO son Ficticios."):
+            with self.subTest(text=text):
+                self.assertIs(read(text)["brief"]["synthetic"], False)
+
+    def test_denial_wins_over_an_incidental_mention(self):
+        for text in ("Los datos no son ficticios. El logotipo es ficticio.", "El logotipo es ficticio. Los datos no son ficticios."):
+            with self.subTest(text=text):
+                self.assertIs(read(text)["brief"]["synthetic"], False)
+
+    def test_silence_declares_nothing(self):
+        self.assertIs(read("Informe de gestión con datos reales.")["brief"]["synthetic"], False)
+
+
 class Delimited(unittest.TestCase):
     def test_hostile_values_never_change_the_request(self):
         reference = read(BASE)["brief"]

@@ -1,6 +1,6 @@
 # Avisos de terceros
 
-**Estado:** ni el paquete de la Skill ni el repositorio **incorporan o redistribuyen** código, tipografías, fotografías, cachés o binarios de terceros (búsqueda acotada de cabeceras, identificadores SPDX, importaciones y tipos de archivo; análisis de similitud de código: NOT TESTED). La licencia MIT del proyecto (`LICENSE`) no se extiende a lo que aquí se lista.
+**Estado:** ni el paquete de la Skill ni el repositorio **incorporan o redistribuyen** código, archivos de tipografía, fotografías, cachés o binarios de terceros (los PDF de ejemplo de `docs/downloads/` incrustan subconjuntos de Linux Libertine, Noto Sans y DejaVu Sans, cuyas licencias se indican abajo) (búsqueda acotada de cabeceras, identificadores SPDX, importaciones y tipos de archivo; análisis de similitud de código: NOT TESTED). La licencia MIT del proyecto (`LICENSE`) no se extiende a lo que aquí se lista.
 
 ## Requisitos que instala cada persona (no se distribuyen)
 

@@ -6,6 +6,7 @@ Solo se declara lo probado. `NOT TESTED` no significa que funcione.
 |---|---|
 | Python 3.12.3 (con Pillow) | PASS: suite completa, 1562 casos, 2 omitidas por enlaces simbólicos |
 | Python 3.14.3 (sin Pillow) | PASS: suite completa, 1562 casos, 18 omitidas (por Pillow y por enlaces) |
+| Corrección CER-11-11 (posterior a las dos suites) | PASS: solo las pruebas afectadas |
 | Otras versiones de Python | NOT TESTED |
 | Windows 11 | PASS |
 | macOS, Linux | NOT TESTED |

@@ -2,11 +2,11 @@
 
 [English](PUBLISHING.md) · **Español** · [Volver al README](../README.es.md)
 
-**No se ha publicado nada y GitHub Pages no está activado.** Estas son instrucciones para un paso posterior que solo puede decidir el propietario.
+**GitHub Pages no está activado y no hay ninguna versión publicada.** Estas son instrucciones para un paso posterior que solo puede decidir el propietario.
 
 ## Cuatro vías para distribuir la Skill
 
-Situación al 2026-12-24. Cada vía tiene sus reglas; superar una no dice nada de las demás, y las Skills no se sincronizan entre ellas.
+Situación al 2026-12-26. Cada vía tiene sus reglas; superar una no dice nada de las demás, y las Skills no se sincronizan entre ellas.
 
 | Vía | Qué se hace | Qué está probado y qué no |
 |---|---|---|
@@ -25,47 +25,28 @@ No entregue nunca una copia de su carpeta de trabajo con su directorio `.git`: c
 4. **Imágenes.** Solo las de la galería, generadas con datos sintéticos e ilustraciones dibujadas por un guion. Nunca la colección privada de fotografías.
 5. **Controles.** Ejecute `python -I -B -X utf8 docs/checks/check_docs.py` y corrija cada FAIL.
 
-## Opción A (recomendada): publicar solo el asistente con GitHub Actions
+## Publicar el sitio desde la carpeta `docs`
 
-Solo se sube `docs/wizard`, de modo que el resto de la documentación no se convierte en sitio web. En el repositorio, elija **Settings → Pages → Source → GitHub Actions** y añada `.github/workflows/pages.yml`:
+El sitio está listo en `docs/`: portada en inglés (`index.html`) y en español (`es.html`), asistente de prompts, ejemplos descargables y capturas. No usa servidor, JavaScript en la portada ni recursos externos, y `.nojekyll` hace que se sirva tal cual.
 
-```yaml
-name: pages
-on:
-  workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: false
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs/wizard
-      - id: deployment
-        uses: actions/deploy-pages@v4
+**Settings → Pages → Build and deployment → Deploy from a branch → `main` / `docs` → Save.** La dirección esperada es `https://riuryk90.github.io/corporate-editorial-reports/`. Todo archivo de `docs/` queda accesible como página, incluida la documentación técnica.
+
+Para verlo antes en su equipo:
+
+```powershell
+python -m http.server 8932 --bind 127.0.0.1 --directory docs
 ```
 
-Solo se ejecuta cuando se lanza a mano. Este flujo **no se ha probado**; compruebe las versiones principales vigentes de las acciones antes de usarlo.
+Después de cambiar textos o ejemplos, regenere las páginas:
 
-## Opción B: publicar la carpeta `docs` desde una rama
-
-**Settings → Pages → Deploy from a branch → `main` / `docs`.** Es más simple, pero todos los archivos de `docs/` quedan accesibles como páginas web. El asistente estaría en `/wizard/`.
+```powershell
+python -I -B -X utf8 docs/site/build_site.py --examples
+```
 
 ## Después de publicar
 
-- Abra el sitio y confirme que aparecen los pasos, que se genera un prompt y que el panel de red del navegador muestra solo archivos del propio sitio.
-- Añada la dirección al README y al campo **About** del repositorio.
+- Abra el sitio y confirme que cargan las imágenes, que se descargan los ejemplos, que el asistente genera un prompt y que el panel de red del navegador muestra solo archivos del propio sitio.
+- Añada la dirección al campo **About** del repositorio.
 - Para retirarlo, despublique en **Settings → Pages**. Pueden quedar copias en cachés y buscadores.
 
 El asistente no necesita servidor: basta abrir `docs/wizard/index.html` desde una copia descargada del repositorio.
@@ -76,10 +57,10 @@ Los textos propuestos para GitHub van en inglés, el idioma principal del reposi
 
 **Descripción breve:**
 
-> Skill para agentes, experimental, que convierte sus datos en un informe editorial en español: cifras recalculadas, afirmaciones comprobadas y nada aprobado sin usted.
+> Skill para agentes que convierte sus datos en un informe editorial en español: cifras recalculadas, afirmaciones comprobadas y nada aprobado sin usted.
 
 **Descripción extensa:**
 
-> Corporate Editorial Reports es una Skill para agentes de IA que construye informes HTML y PDF de varias páginas a partir de datos TXT, CSV, XLSX, DOCX y JSON. Un motor determinista calcula cada cifra y comprueba lo comprobable; su agente redacta el relato; usted revisa y aprueba. Incluye tres estilos de gráficos, identidad corporativa, selección de imágenes desde su propia biblioteca y un asistente de prompts que funciona solo en el navegador. Los informes se redactan en español. Licencia MIT. Experimental: sin validación independiente.
+> Corporate Editorial Reports es una Skill para agentes de IA que construye informes HTML y PDF de varias páginas a partir de datos TXT, CSV, XLSX, DOCX y JSON. Un motor determinista calcula cada cifra y comprueba lo comprobable; su agente redacta el relato; usted revisa y aprueba. Incluye tres estilos de gráficos, identidad corporativa, selección de imágenes desde su propia biblioteca y un asistente de prompts que funciona solo en el navegador. Los informes se redactan en español. Licencia MIT. Community 1.0.0, sin validación independiente.
 
 La imagen social es [brand/social-preview.png](brand/social-preview.png) (1280×640). No se ha comprobado ningún directorio ni mercado de Skills: cada uno tiene sus propias reglas de nombres, iconos y búsqueda.

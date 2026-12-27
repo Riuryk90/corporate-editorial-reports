@@ -59,6 +59,16 @@ class BriefError(ValueError):
     pass
 
 
+# Procedencia de los datos (CER-11-11): «no son ficticios» no los declara sintéticos. La negación alcanza a la palabra solo a
+# través de verbos, determinantes y sustantivos de datos; «no son reales sino ficticios» sigue siendo una declaración.
+_NOT_SYNTHETIC = re.compile(
+    r"\b(?:no|ni|nunca|jamas|tampoco|nada|sin|ningun[oa]?)\s+"
+    r"(?:(?:es|son|sea|sean|estan?|fueron|fue|se|tratan?|hay|contienen?|incluy[aen]+|incluir|use[sn]?|usar|utiliz[aor]\w*|"
+    r"quiero|queremos|de|del|en|absoluto|modo|caso|un|una|unos|unas|el|la|los|las|este|estos|estas|esos|datos?|cifras?|"
+    r"valores|numeros|informacion|informes?|ejemplos?|cuadros?|archivos?|rotulos?|etiquetas?|completamente|totalmente|"
+    r"realmente|necesariamente)\s+)*(?:sintetic|fictici)")
+
+
 def _plain(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
 
@@ -116,7 +126,7 @@ def sub_questions(question: str) -> list:
 def interpret(text: str) -> dict:
     """Resumen de requisitos + qué frases se reconocieron, cuáles no y qué falta preguntar."""
     brief = dict(DEFAULTS, avoid_imagery=[], imagery_hints=[], questions=[], user_questions=[])
-    stated, unrecognized, sizes = {}, [], set()
+    stated, unrecognized, sizes, denied = {}, [], set(), False
     text, kept = _set_aside(text)
     sentences = [s.strip(" -•\t") for s in re.split(r"(?<=[.!?])\s+|\n{2,}|\n(?=[-•])", text) if s.strip(" -•\t\n")]
 
@@ -196,7 +206,8 @@ def interpret(text: str) -> dict:
             if value:
                 set_(key, value)
         if "sintetic" in s or "fictici" in s:
-            set_("synthetic", True)
+            denied = denied or bool(_NOT_SYNTHETIC.search(s))          # quien lo niega una vez, manda
+            set_("synthetic", not denied)
         topic = re.search(r"reporte|informe|grafico|tabla|limpio|claro|periodo|organizar|logotipo|titulo|resumen|proporcion|"
                           r"^por ejemplo", s)
         if stated == before and not topic and not any(value for _key, value in fields):
