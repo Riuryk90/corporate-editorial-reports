@@ -2,6 +2,12 @@
 
 Formato basado en Keep a Changelog y versionado semántico.
 
+## [Sin publicar]
+
+- Plugin para Claude en `plugin/` y marketplace en `.claude-plugin/marketplace.json`, generados desde las mismas fuentes que el ZIP.
+- La Skill indica cómo usar un Chromium ya instalado cuando no hay Edge.
+- Primeras ejecuciones en claude.ai (2026-12-27), como Skill y como plugin.
+
 ## [1.0.0] — Community — 2026-12-26 (preparada; sin publicar hasta que el propietario lo autorice)
 
 Primera versión. Alcance funcional congelado. Notas completas: [docs/RELEASE-NOTES-1.0.0.md](docs/RELEASE-NOTES-1.0.0.md).

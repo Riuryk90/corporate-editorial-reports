@@ -24,7 +24,7 @@ Abra Claude Code en `C:\ruta\trabajo`. Si la Skill no se activa sola, pídala po
 2. En **Personalizar > Skills** (según la versión de la interfaz, **Plugins > Add > Upload plugin**), suba `corporate-editorial-reports.zip` sin descomprimirlo, en la variante sin ejemplos.
 3. Active la Skill y pida el informe adjuntando sus datos.
 
-Los nombres de los menús son los de la ayuda de Claude consultada el 2026-12-26 y pueden cambiar. La subida y el funcionamiento en claude.ai **no están probados**: si ese entorno no tiene Microsoft Edge, no habrá PDF ni comprobación visual, y un informe con gráficos no se podrá aprobar allí.
+Los nombres de los menús son los de la ayuda de Claude consultada el 2026-12-26 y pueden cambiar. Se probó una vez (2026-12-27): la subida y un informe sin fotografías funcionaron, con PDF generado por el Chromium de ese entorno. Con fotografías o en otros planes no está probado: si el entorno no tiene ningún navegador, no habrá PDF ni comprobación visual, y un informe con gráficos no se podrá aprobar allí.
 
 ## Requisitos y desinstalación
 

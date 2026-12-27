@@ -15,7 +15,7 @@ Solo se declara lo probado. `NOT TESTED` no significa que funcione.
 | Otros navegadores Chromium | NOT TESTED |
 | Sin navegador (solo HTML) | parcial: sin PDF ni medición de cabida |
 | Claude Code: activación automática de la Skill | NOT TESTED |
-| claude.ai: subida y ejecución | NOT TESTED |
+| claude.ai: subida y ejecución | PASS, una sola ejecución (2026-12-27): Linux, Python 3.13.18, Chromium 159 en `REPORT_EDGE`; informe de 9 páginas sin fotografías, HTML y PDF, sin aprobar. Como plugin subido: otra ejecución ese día, declarada por el propietario |
 | Codex u otros hosts de Skills | NOT TESTED |
 | Lectores de PDF: Edge y el rasterizador de Windows | revisados; el velo de la portada con foto difiere |
 | Otros lectores de PDF | NOT TESTED |

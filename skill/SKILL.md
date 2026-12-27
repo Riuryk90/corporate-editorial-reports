@@ -6,7 +6,7 @@ metadata:
   version: "1.0.0"
   edition: Community
   author: "Wincenth Matthews Muñoz"
-compatibility: Probado con Python 3.12.3 y 3.14.3 en Windows 11; otras versiones y sistemas sin probar. El PDF y la medición de cabida y visibilidad necesitan Microsoft Edge local (o la variable REPORT_EDGE).
+compatibility: Probado con Python 3.12.3 y 3.14.3 en Windows 11 y una ejecución en claude.ai; lo demás sin probar. El PDF y la medición de cabida y visibilidad necesitan Microsoft Edge u otro Chromium indicado en REPORT_EDGE.
 ---
 
 # Informes corporativos editoriales — Community 1.0.0
@@ -77,6 +77,8 @@ Solo el texto formado por afirmaciones calculadas queda **verificado por cálcul
 
 ## Comandos
 `<skill>` es la carpeta de este archivo; donde arriba se lee `python scripts/cer.py` es `python <skill>/scripts/cer.py`. **Trabaja en una carpeta aparte**, nunca dentro de la Skill. `--photos` e `--identity` son opcionales; sin fotos, el informe se compone sin ellas (dilo a la persona).
+
+**Sin Microsoft Edge** (Linux, claude.ai): ejecuta `diagnose` antes de construir. Si marca `BLOCKED` en el navegador, busca un Chromium ya instalado (`chromium`, `google-chrome` o el de Playwright), indícalo en la variable `REPORT_EDGE` y repite `diagnose`. No instales nada. Si no hay ninguno, entrega el HTML y di que no hay PDF ni medición de cabida.
 ```powershell
 python <skill>/scripts/cer.py diagnose
 python <skill>/scripts/cer.py inspect --data a.txt b.txt

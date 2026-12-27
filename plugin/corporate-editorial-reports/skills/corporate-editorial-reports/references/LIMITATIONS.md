@@ -1,0 +1,54 @@
+# Límites conocidos
+
+Community 1.0.0.
+
+- Sin validación independiente; la calidad editorial la juzga la persona que aprueba.
+- Probado solo con Python 3.12.3 y 3.14.3 (esta última sin Pillow), Windows 11 y Microsoft Edge 159. Otras plataformas: NOT TESTED. Instalación en una plataforma real de Skills: NOT TESTED.
+- Informe comparativo: solo A4 o carta horizontal (vertical y A3 no están disponibles), español, hasta 120 períodos (la comparación principal es un par), 10 entidades y 16 páginas de contenido.
+- Las reglas sobre tu redacción son **léxicas**: detectan cifras a mano, causas, tendencias, métricas ausentes y, en las formas frecuentes del español, cambios, comparaciones, puestos, extremos y juicios que los datos contradicen o no sostienen. No detectan toda afirmación infundada ni juzgan su calidad. Toda interpretación requiere revisión humana.
+- Los estados financieros solo se leen con cabecera y tabla de cuentas; otros formatos requieren transcripción confirmada.
+- Las afirmaciones calculadas verifican cifras, órdenes, pesos y composiciones declaradas sobre lo que dicen los archivos; no comprueban la fuente, la causa, la relevancia ni el texto libre. Cubren las operaciones listadas, no cualquier razonamiento.
+- La selección de composición puntúa geometría (vacíos, tamaño, repetición, foto), no gusto. La pertinencia de una foto depende de los conceptos que alguien anotó.
+- `verify` reproduce un informe solo con la misma versión del motor que lo generó.
+- En algún lector de PDF (observado con el rasterizador de Windows) el velo oscuro de la portada con foto puede verse más débil que en Edge. Otros lectores: NOT TESTED.
+- **La prosa libre puede ser falsa y aun así quedar `ready_for_review`.** No hay garantía de veracidad. En la medición ciega de la versión 1.0.0 (90 frases nuevas escritas sin ver las reglas, un solo juego de datos sintéticos) **no se rechazaron 25 de 60 falsedades**; también se rechazaron 2 de 30 frases legítimas, corregidas después. Dos mediciones anteriores dieron proporciones parecidas, así que no se persigue con más reglas: la contención es que **todo texto del redactor queda marcado con ◇ como no verificado**, antes y después de aprobar, y que cada interpretación exige una decisión individual. Pasan sobre todo: juicios sobre lo que los datos no miden, comparaciones de ritmo o proporción entre indicadores y entre entidades, negaciones («no hubo cambios»), paráfrasis y premisas dentro de recomendaciones. Comprueba cada frase marcada contra `facts.json` y pide las comparaciones como `claims`.
+- Se rechaza en prosa «la única…» aunque sea cierto: pídelo como afirmación calculada.
+- **Detectadas en la prueba de aceptación, pendientes para la 1.1:** «Se apoya en» puede asociar a una recomendación cálculos que no la sostienen; una cifra de contexto de otra entidad queda sin nombrarla; las brechas pueden salir con distinta precisión; una `note` puede desbordar la composición `register`; al cambiar textos, la composición automática puede reducir letra y gráficos; los recuentos y unidades pueden leerse mal («1 indicador», «73 miles»); el rótulo de estado de la portada y el texto de la contraportada no se personalizan desde el plan, ni se elige la precisión decimal. Cómo evitarlas: `PLAN.md`, «Cuidados del motor».
+- El rótulo «datos sintéticos» se decide por las palabras «sintétic» o «fictici» de la solicitud y solo reconoce negaciones directas («no son ficticios»): compruébelo en la portada.
+- El `title` y las preguntas libres no llevan marca en la página aunque afirmen algo; sí aparecen en `review.html`.
+- El archivo de decisiones no está firmado: no es una firma ni autentica a nadie; registra lo que alguien exportó, no prueba quién. Las huellas de texto, página y versión detectan cambios dentro de este modelo; no impiden una manipulación deliberada de archivos o código.
+- Los titulares factuales los redacta el motor y suenan más secos que uno escrito a mano.
+- La redacción de afirmaciones cubre las operaciones listadas en `PLAN.md`; lo que no quepa en ellas solo puede ir como interpretación.
+- El informe vertical antiguo (`report_build.py`) no se distribuye: no aplicaba este control. Por eso `engine/tools/integrity.py` no puede ejecutarse solo dentro del paquete.
+- La ruta sin `--plan` produce un borrador de planificación sin control semántico ni hoja de revisión; no es aprobable.
+- La hoja de revisión es un mínimo viable: ordena la decisión de una persona, no garantiza que lo aceptado sea cierto.
+- La matriz de cobertura es juicio del redactor; el motor comprueba su forma, no que la pregunta esté bien contestada.
+- La preferencia fotográfica no garantiza un número de páginas con imagen.
+- La comprobación de comparaciones y superlativos cubre formas frecuentes con los indicadores nombrados; una frase falsa redactada de otro modo puede pasar.
+- En relaciones con restas la cuadratura la comprueba el lector de estados; el libro de evidencia recalcula la suma equivalente, sin vínculo de resultado. Solo una cuenta puede sumar.
+- La extracción de texto del PDF puede separar letras de los rótulos espaciados: la búsqueda y la copia pueden fallar en ellos.
+- La verificación de texto y cifras no mira la geometría; de eso se ocupa el control de gráficos (marcas, orden y recorrido de las líneas y rótulos escritos frente a los datos del propio documento), que no admite transformaciones SVG y no cubre gráficos que el motor no dibuja. En el PDF comprueba dígitos por página, no su posición. Las huellas SHA-256 detectan cambios, no prueban autenticidad.
+- El tamaño de página del PDF se comprueba con tolerancia; no se afirma A4 ni carta exactos. Accesibilidad (WCAG, PDF/UA): no evaluada.
+- Las cifras se recalculan; su veracidad no se comprueba.
+- La medición de cabida usa el navegador; sin él, el resultado queda «no listo» y hay que revisar cada página.
+- Que un gráfico se vea (`QE-CHART-VISIBLE`) se comprueba en el navegador por muestreo de puntos, con umbrales del proyecto; no compara píxeles. Sin esa medición el informe se puede revisar, pero no aprobar.
+- La revisión automática **no** juzga gusto, pertinencia de una foto ni claridad de un titular: mira cada página.
+- Tipografías del sistema (Linux Libertine y Noto Sans si están instaladas); en otro equipo cambia el aspecto. Sus licencias no se verifican.
+- `quality-report.json` son controles automáticos: no juzga si el informe es bueno, si una foto es pertinente ni si un hueco es intencional. No mide contraste sobre fotos, equilibrio ni la idoneidad del gráfico, y no es conformidad de accesibilidad. Los umbrales de hueco, línea, interlineado y recorte son hipótesis experimentales.
+- `quality_diff.py` compara contenido y geometría de dos versiones; no dice cuál es mejor. Empareja páginas por su pregunta y textos iguales: si cambian ambos a la vez, puede no ver una reducción.
+- La geometría de los gráficos se comprueba contra la cifra escrita a su lado, con la tolerancia de su redondeo; no contra la fuente.
+- Un cociente (`ratio`) solo divide dos cifras declaradas; no comprueba que tengan el mismo alcance o definición.
+- La solicitud escrita solo se entiende en lo explícito (páginas, portada, índice, contraportada, fotografías, preferencia, orientación y tamaño de página, preguntas con «quiero saber» y formas parecidas); lo demás lo interpreta quien redacta. «Título», «Organización emisora» y «Entidad foco» escritos entre «…» se leen como datos, nunca como órdenes; sin «…», su texto puede leerse como pedido. Carta horizontal se admite; vertical y A3 se declaran no disponibles; otras formas de pedirlos pueden no reconocerse.
+- La dirección artística no razona sobre geografía: una foto puede ser pertinente por su idea y mostrar un lugar ajeno al informe. Míralas.
+- El aviso de cabida (`FIT-MEASURED`) dice la página, no qué elemento: prueba a reducir exhibiciones, cambiar de gráfico o quitar la foto.
+- `hallazgos` y `evidence-map` usan reglas léxicas y aritméticas: su silencio no significa que no haya objeciones ni que esté todo encontrado. No hay materialidad, benchmarks externos ni causas.
+- `style.py` es léxico: no juzga si un texto es bueno ni cierto; puede avisar de más o de menos.
+- Los lenguajes `editorial` y `premium` se revisaron solo con datos sintéticos; la preferencia estética es de la persona. Algún rótulo de leyenda nuevo usa 8,5 pt.
+- Series: la validación numérica es del propio proyecto (referencias publicadas y cálculos independientes), sin revisión estadística de un tercero. No se interpolan datos faltantes ni se detectan cambios de metodología que el archivo no declare. Las pruebas suponen observaciones independientes, hipótesis débil en series. La marca de dato atípico o de cambio inusual puede dar falsas alarmas: es una señal para investigar.
+- Fotografía: la compresión fuerte se avisa pero no descarta; no se detectan de forma fiable el desenfoque de una parte del sujeto, una ampliación moderada ni duplicados espejados o muy recortados. Míralas.
+- El tamaño impreso efectivo del PDF puede diferir del nominal (A4 o carta) en décimas de milímetro (se comprueba con tolerancia).
+- Carta horizontal usa las mismas composiciones y tipografía que A4, con huecos fotográficos propios: el recorte de una foto cambia con el formato. Se probó con los ejemplos distribuidos y con imágenes sintéticas, sin revisión estética de una persona.
+- Correlaciones: el coeficiente de los cambios puede depender de un solo paso; el motor lo dice y da el valor sin él, pero solo quita los pasos de uno en uno: dos observaciones que se compensan pueden pasar inadvertidas. No se informa valor p de las correlaciones y, si se miran varios pares, alguno puede coincidir por azar. No hay correlaciones parciales: una tercera variable (por ejemplo, el volumen) puede explicar la asociación.
+- Tendencia e intervalos de proporciones: solo con un supuesto de independencia declarado por una persona en la hoja de revisión. El motor no puede comprobarlo, y la declaración no lo demuestra. La detección de dependencia (retardos 1, 2, estacional y hasta un horizonte largo, más Ljung–Box) es un criterio del proyecto; que no detecte nada no prueba independencia. Exige 50 períodos o más, así que las series cortas quedan descriptivas; la tendencia de una serie de más de 60 períodos sin valores repetidos no está disponible.
+- Las notas de cálculo ocupan sitio: en una página muy llena reducen el cuerpo del texto o la geometría la rechaza.
+- Licencia MIT, sin garantía (`LICENSE`); no cubre tipografías, fotografías ni logotipos: ver `NOTICE.md`.

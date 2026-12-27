@@ -1,0 +1,21 @@
+{
+  "name": "corporate-editorial-reports",
+  "displayName": "Corporate Editorial Reports",
+  "version": "1.0.0",
+  "description": "Turns your own data and a plain-language request into a Spanish-language editorial report (landscape A4 or US Letter, HTML and PDF) with recalculated, traceable figures. A person reviews and approves it.",
+  "author": {
+    "name": "Wincenth Matthews Muñoz",
+    "url": "https://github.com/Riuryk90"
+  },
+  "homepage": "https://riuryk90.github.io/corporate-editorial-reports/",
+  "repository": "https://github.com/Riuryk90/corporate-editorial-reports",
+  "license": "MIT",
+  "keywords": [
+    "report",
+    "benchmark",
+    "financial-statements",
+    "editorial",
+    "pdf",
+    "spanish"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "riuryk90-tools",
+  "description": "Skills by Wincenth Matthews Muñoz",
+  "owner": {
+    "name": "Wincenth Matthews Muñoz"
+  },
+  "plugins": [
+    {
+      "name": "corporate-editorial-reports",
+      "source": "./plugin/corporate-editorial-reports",
+      "description": "Spanish-language editorial reports from your own data, with recalculated, traceable figures."
+    }
+  ]
+}

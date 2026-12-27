@@ -2,18 +2,18 @@
 
 **English** · [Español](PUBLISHING.es.md) · [Back to the README](../README.md)
 
-**GitHub Pages is not enabled and no release has been published.** These are instructions for a later step that only the owner may decide.
+**The repository, release 1.0.0 and the site are public.** Submitting the Skill to the Claude directory is a step only the owner can decide.
 
 ## Four ways to distribute the Skill
 
-Situation on 2026-12-26. Each route has its own rules; passing one says nothing about the others, and Skills do not sync between them.
+Situation on 2026-12-27. Each route has its own rules; passing one says nothing about the others, and Skills do not sync between them.
 
 | Route | What you do | What is and is not tested |
 |---|---|---|
 | **1. Private install** | Build and check the ZIP, compare its SHA-256 with a value sent separately, unzip it and run `python -I -B -X utf8 install.py <empty folder>`. Claude Code loads Skills from `~/.claude/skills/<name>/` or `.claude/skills/<name>/` | Installation tested on Windows 11. Automatic activation by the agent: not tested |
-| **2. Custom upload to claude.ai** | Turn on code execution and upload the ZIP under Customize > Skills > Add > Upload skill | The ZIP structure fits the published requirements; running it there is **not tested**. Microsoft Edge is not listed in that environment, so expect no PDF and no fit or visibility checks, and a report with charts cannot be approved there (inference, not tested). The API environment documents Python 3.11 and the engine requires 3.12 |
-| **3. Public GitHub repository** | Review the history and every tracked file, commit, push and change the visibility; publish the ZIP hash with the release | Nothing has been pushed or made public. Once public under MIT, copies stay licensed |
-| **4. Official directory** | Skills are submitted inside a plugin, from a paid plan, with a GitHub repository; you answer the data questions, accept the directory terms and wait for review | Not started: the plugin layer and its icon do not exist. No date can be promised for a listing |
+| **2. Custom upload to claude.ai** | Turn on code execution and upload the ZIP under Customize > Skills > Add > Upload skill | Tested once on 2026-12-27: upload, diagnosis and a 9-page report without photographs, HTML and PDF (Linux, Python 3.13.18, Chromium 159). There is no Microsoft Edge: the Skill uses the Chromium available there. As a plugin (Plugins > Add > Upload plugin), also tested once that day. With photographs: not tested |
+| **3. Public GitHub repository** | Publish the ZIP hash with the release; anyone can add the repository as a plugin marketplace | Done: repository, release 1.0.0 and site are public. Under MIT, copies stay licensed |
+| **4. Official directory** | Submit the `plugin/corporate-editorial-reports` folder at claude.ai/directory/manage, from a paid plan; answer the data questions, accept the terms and wait for review | Folder prepared; **not submitted**. Neither acceptance nor a date can be promised |
 
 Never hand over a copy of your working folder with its `.git` directory: share the built ZIP.
 

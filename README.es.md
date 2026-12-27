@@ -116,7 +116,7 @@ Todas las imágenes las generó esta Skill con **datos sintéticos** de organiza
 
 Use el ZIP de la versión (`corporate-editorial-reports.zip`) o ármelo desde una copia local de este repositorio. Qué cambió: [notas de la versión](docs/RELEASE-NOTES-1.0.0.md).
 
-**claude.ai:** active la ejecución de código en los ajustes y suba el ZIP, sin descomprimirlo, en **Personalizar > Skills** (o **Plugins > Add > Upload plugin**, según su interfaz). La subida y el funcionamiento en claude.ai **no están probados**; sin Microsoft Edge allí no hay PDF y un informe con gráficos no se puede aprobar.
+**claude.ai:** active la ejecución de código en los ajustes y suba el ZIP, sin descomprimirlo, en **Personalizar > Skills** (o **Plugins > Add > Upload plugin**, según su interfaz). Probado una vez: funcionó, con PDF generado por el Chromium de ese entorno (informe sin fotografías). También puede instalarse como plugin: **Plugins > Add > Add marketplace** con la URL de este repositorio; en Claude Code, `claude plugin marketplace add Riuryk90/corporate-editorial-reports` y `claude plugin install corporate-editorial-reports@riuryk90-tools`.
 
 **Paso 1 — armar el paquete**
 
@@ -192,9 +192,9 @@ Solo lo que se ejecutó en el equipo de desarrollo. `NOT TESTED` no significa qu
 | Python 3.14.3 sin Pillow | PASS — 1562 pruebas, 18 omitidas |
 | Microsoft Edge 159 (PDF, medición, vista previa) | PASS en este equipo; compruebe el suyo con `diagnose` |
 | Rutas con espacios, tildes, `#`, `%` | PASS |
-| macOS, Linux, otras versiones de Python, otros navegadores Chromium | NOT TESTED |
+| macOS, Linux fuera de claude.ai, otras versiones de Python y otros navegadores | NOT TESTED |
 | Activación automática en Claude Code | NOT TESTED |
-| Subida a claude.ai | NOT TESTED |
+| Subida y ejecución en claude.ai | PASS — una ejecución (Linux, Python 3.13.18, Chromium), sin fotografías |
 | Codex y otros anfitriones de Skills | NOT TESTED |
 | Lectores de PDF distintos de Edge y el rasterizador de Windows | NOT TESTED |
 | Accesibilidad (WCAG, PDF/UA) | NOT TESTED |

@@ -257,6 +257,14 @@ def other_interpreter():
     return None
 
 
+class Plugin(unittest.TestCase):
+    """El plugin versionado es el que generan las fuentes: nadie lo edita a mano ni se queda atrás."""
+
+    def test_the_versioned_plugin_matches_the_sources(self):
+        import build_plugin
+        self.assertEqual(build_plugin.differences(), [])
+
+
 class Reproducible(unittest.TestCase):
     """RA-13: los mismos textos dan el mismo ZIP con LF o CRLF y con otro intérprete (otra zlib)."""
 

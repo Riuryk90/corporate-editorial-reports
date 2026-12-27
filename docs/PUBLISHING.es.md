@@ -2,18 +2,18 @@
 
 [English](PUBLISHING.md) · **Español** · [Volver al README](../README.es.md)
 
-**GitHub Pages no está activado y no hay ninguna versión publicada.** Estas son instrucciones para un paso posterior que solo puede decidir el propietario.
+**El repositorio, la versión 1.0.0 y el sitio son públicos.** Enviar la Skill al directorio de Claude es un paso que solo puede decidir el propietario.
 
 ## Cuatro vías para distribuir la Skill
 
-Situación al 2026-12-26. Cada vía tiene sus reglas; superar una no dice nada de las demás, y las Skills no se sincronizan entre ellas.
+Situación al 2026-12-27. Cada vía tiene sus reglas; superar una no dice nada de las demás, y las Skills no se sincronizan entre ellas.
 
 | Vía | Qué se hace | Qué está probado y qué no |
 |---|---|---|
 | **1. Instalación privada** | Construir y comprobar el ZIP, cotejar su SHA-256 con una huella enviada por un canal aparte, descomprimir y ejecutar `python -I -B -X utf8 install.py <carpeta vacía>`. Claude Code carga Skills desde `~/.claude/skills/<nombre>/` o `.claude/skills/<nombre>/` | Instalación probada en Windows 11. Activación automática por el agente: sin probar |
-| **2. Subida personalizada a claude.ai** | Activar la ejecución de código y subir el ZIP en Personalizar > Skills > Añadir > Subir Skill | La estructura del ZIP cumple los requisitos publicados; ejecutarlo allí está **sin probar**. Microsoft Edge no figura en ese entorno: es de esperar que no haya PDF ni comprobación de cabida y visibilidad, y que un informe con gráficos no se pueda aprobar allí (inferencia, sin probar). El entorno de la API documenta Python 3.11 y el motor exige 3.12 |
-| **3. Repositorio público en GitHub** | Revisar el historial y cada archivo versionado, hacer commit y push y cambiar la visibilidad; publicar la huella del ZIP junto a la versión | No se ha enviado ni hecho público nada. Una vez público bajo MIT, las copias quedan licenciadas |
-| **4. Directorio oficial** | Las Skills se envían dentro de un plugin, desde un plan de pago y con un repositorio de GitHub; se responden las preguntas sobre datos, se aceptan los términos del directorio y se espera la revisión | Sin empezar: no existen la capa de plugin ni su icono. No se puede prometer fecha de aparición |
+| **2. Subida personalizada a claude.ai** | Activar la ejecución de código y subir el ZIP en Personalizar > Skills > Añadir > Subir Skill | Probado una vez el 2026-12-27: subida, diagnóstico e informe de 9 páginas sin fotografías, HTML y PDF (Linux, Python 3.13.18, Chromium 159). No tiene Microsoft Edge: la Skill usa el Chromium del entorno. Como plugin (Plugins > Add > Upload plugin), también probado una vez ese día. Con fotografías: sin probar |
+| **3. Repositorio público en GitHub** | Publicar la huella del ZIP junto a la versión; cualquiera puede añadir el repositorio como marketplace de plugins | Hecho: repositorio, versión 1.0.0 y sitio publicados. Bajo MIT, las copias quedan licenciadas |
+| **4. Directorio oficial** | Enviar la carpeta `plugin/corporate-editorial-reports` desde claude.ai/directory/manage, con un plan de pago; se responden las preguntas sobre datos, se aceptan los términos y se espera la revisión | Carpeta preparada; **sin enviar**. No se puede prometer aceptación ni fecha |
 
 No entregue nunca una copia de su carpeta de trabajo con su directorio `.git`: comparta el ZIP construido.
 
