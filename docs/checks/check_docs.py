@@ -6,14 +6,18 @@ Standard library only. It reads files; it changes nothing.
 """
 
 import re
+import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[2]
 PAIRS = [("README.md", "README.es.md")] + [(f"docs/{n}.md", f"docs/{n}.es.md") for n in ("GALLERY", "PROMPT-LIBRARY", "CAPABILITIES", "PUBLISHING")]
 EXTRA = ["ROADMAP.md", "docs/README.md"]
-PUBLIC_TREES = ["docs/wizard", "docs/brand", "docs/gallery", "docs/prompts", "docs/checks", "examples/gallery"]
+SITE = ["docs/index.html", "docs/es.html"]
+PUBLIC_TREES = ["docs/wizard", "docs/brand", "docs/gallery", "docs/prompts", "docs/checks", "docs/site", "docs/downloads",
+                "examples/gallery"]
 TEXT = {".md", ".js", ".html", ".css", ".svg", ".py", ".json", ".txt", ".csv"}
 # Built from pieces so that this file does not contain what it forbids.
 FORBIDDEN = {"style reference name": r"\b(" + "KP" + "MG|" + "Ét" + r"er)\b", "user profile path": r"[A-Za-z]:[\\/]Users[\\/]",
@@ -62,6 +66,28 @@ def check_links(names: list) -> list:
     return problems
 
 
+def check_site() -> list:
+    """Both pages match their source, every in-page anchor exists and no private trace travels inside a download."""
+    problems = []
+    build = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(ROOT / "docs" / "site" / "build_site.py"), "--check"],
+                           capture_output=True, text=True)
+    if build.returncode:
+        problems.append("docs/site/build_site.py --check: regenerate the pages")
+    for name in SITE:
+        text = (ROOT / name).read_text("utf-8")
+        ids = set(re.findall(r'id="([^"]+)"', text))
+        problems += [f"{name}: missing anchor #{a}" for a in re.findall(r'href="#([^"]+)"', text) if a not in ids]
+    private = re.compile(rb"[A-Za-z]:[\\/]Users[\\/]|assets-reference")
+    for path in sorted((ROOT / "docs" / "downloads").iterdir()):
+        data = path.read_bytes()
+        if path.suffix == ".zip":
+            with zipfile.ZipFile(path) as archive:
+                data = b"".join(archive.read(n) for n in archive.namelist())
+        if private.search(data):
+            problems.append(f"{path.relative_to(ROOT).as_posix()}: private path")
+    return problems
+
+
 def shape(path: Path) -> dict:
     text = path.read_text("utf-8")
     body = prose(text)
@@ -82,7 +108,7 @@ def check_parity() -> list:
 
 
 def public_files() -> list:
-    found = [ROOT / n for pair in PAIRS for n in pair] + [ROOT / n for n in EXTRA]
+    found = [ROOT / n for pair in PAIRS for n in pair] + [ROOT / n for n in EXTRA + SITE]
     for tree in PUBLIC_TREES:
         found += [p for p in (ROOT / tree).rglob("*") if p.is_file()]
     return found
@@ -127,8 +153,8 @@ def check_images() -> list:
 
 
 def main() -> int:
-    names = [n for pair in PAIRS for n in pair] + EXTRA
-    groups = [("links and anchors", check_links(names)), ("bilingual parity", check_parity()), ("public content", check_content()),
+    names = [n for pair in PAIRS for n in pair] + EXTRA + SITE
+    groups = [("site", check_site()), ("links and anchors", check_links(names)), ("bilingual parity", check_parity()), ("public content", check_content()),
               ("wizard code", check_wizard_code()), ("images", check_images())]
     for label, problems in groups:
         print(f"{'FAIL' if problems else 'PASS'}  {label}")

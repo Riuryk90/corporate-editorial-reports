@@ -20,7 +20,7 @@
   </g>
   <g font-family="'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
     <text x="234" y="176" font-size="21" fill="#c6d2dc">Editorial reports from your own data. Figures recalculated; you approve.</text>
-    <rect x="234" y="198" width="190" height="30" rx="15" fill="#b4752b"/>
-    <text x="249" y="218" font-size="15" fill="#ffffff">Community · experimental</text>
+    <rect x="234" y="198" width="164" height="30" rx="15" fill="#b4752b"/>
+    <text x="249" y="218" font-size="15" fill="#ffffff">Community 1.0.0</text>
   </g>
 </svg>

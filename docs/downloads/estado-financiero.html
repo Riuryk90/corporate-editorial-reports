@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Cómo cambió el balance</title>
+<style>
+@page{size:297.0mm 210.0mm;margin:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#e6e8eb;font-family:'Noto Sans','DejaVu Sans',sans-serif;color:#1f2933;font-size:10.5pt;line-height:1.4}
+.page{width:297.0mm;height:210.0mm;position:relative;overflow:hidden;background:#ffffff;margin:0 auto 6mm;break-after:page}
+.page:last-child{break-after:auto}
+@media print{body{background:none}.page{margin:0}}
+h1,h2,h3{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;color:#102a43;font-weight:400;line-height:1.08}
+.serif{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif}
+svg{display:block;font-family:'Noto Sans','DejaVu Sans',sans-serif;overflow:visible}
+svg text.serif{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif}
+.ph{position:absolute;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.side-right{right:0;top:0;width:104.0mm;height:210.0mm}
+.side-left{left:0;top:0;width:104.0mm;height:210.0mm}
+.wide-right{right:0;top:0;width:132.0mm;height:210.0mm}
+.band{left:0;top:0;width:297.0mm;height:62.0mm}
+.strip{left:0;top:0;width:88.0mm;height:210.0mm}
+.content{position:absolute;display:flex;flex-direction:column;left:14.0mm;right:14.0mm;top:9mm;bottom:6mm}
+.has-side-right .content{right:115.0mm}
+.has-side-left .content{left:115.0mm}
+.has-wide-right .content{right:143.0mm}
+.has-band .content{top:67.0mm}
+.run{display:flex;justify-content:space-between;gap:6mm;font-size:8.2pt;color:#52606d;border-bottom:.5pt solid #cbd2d9;padding-bottom:1.8mm}
+.run b{color:#725a1e;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.run .side{white-space:nowrap}
+.run .draft{font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#52606d;border-right:.5pt solid #9aa5b1;padding-right:3mm;margin-right:3mm}
+.foot{margin-top:auto;display:flex;justify-content:space-between;gap:6mm;font-size:8.2pt;color:#52606d;padding-top:1.6mm;border-top:.5pt solid #cbd2d9}
+.foot span:last-child{white-space:nowrap}
+.titles{padding-top:5mm}
+.has-band .titles{padding-top:2.5mm}
+.kicker{font-size:8.5pt;letter-spacing:.12em;text-transform:uppercase;color:#725a1e;font-weight:700}
+.question{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-style:italic;font-size:13.5pt;color:#52606d;padding-top:1.6mm;line-height:1.25}
+.headline{font-size:27pt;padding-top:2mm;letter-spacing:-.005em}
+.answer{font-size:10.5pt;color:#1f2933;padding-top:2.6mm;max-width:200mm}
+.detail{font-size:9pt;color:#52606d;padding-top:1.4mm}
+.has-band .headline{font-size:22pt}
+.has-band .question{font-size:11.5pt;padding-top:.8mm}
+.has-band .answer{padding-top:1.4mm;font-size:9.5pt}
+.body{flex:1;min-height:0;display:flex;gap:11mm;padding:5mm 0 3mm}
+.body.stack{flex-direction:column;gap:4mm}
+.has-band .body{padding:3mm 0 2mm;gap:8mm}
+.aside{width:84mm;flex:none;display:flex;flex-direction:column;gap:4mm}
+.exhibit{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4mm}
+.stats{display:flex;flex-direction:column;gap:4mm}
+.stack>.stats{flex-direction:row;gap:7mm;align-items:flex-end;border-bottom:.5pt solid #cbd2d9;padding-bottom:3mm}
+.stat .v{display:block;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:20pt;line-height:1.05;color:#102a43;white-space:nowrap}
+.stat .l{display:block;font-size:8.5pt;color:#52606d;padding-top:.8mm}
+.stat.big .v{font-size:50pt;color:#102a43;letter-spacing:-.015em}
+.stack>.stats .stat .v{font-size:17pt}
+.stack>.stats .stat.big .v{font-size:32pt}
+.has-band .stat.big .v{font-size:38pt}
+.has-band .stat .v{font-size:17pt}
+.has-band .stats{gap:2.6mm}
+.aside .stat+.stat{border-top:.5pt solid #cbd2d9;padding-top:3mm}
+.has-band .aside .stat+.stat{padding-top:2mm}
+.giant{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:96pt;line-height:.95;color:#102a43;letter-spacing:-.025em;white-space:nowrap}
+.giant small{font-size:34pt;color:#725a1e;padding-left:2mm;letter-spacing:0}
+.giantlabel{font-size:11pt;color:#52606d;padding-top:2mm;border-top:1.2pt solid #a8842c;margin-top:3mm;display:inline-block}
+.chips{display:flex;gap:8mm;padding-top:3mm}
+.duo{flex:1;min-height:0;display:flex;gap:9mm}
+.duo>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2.5mm}
+.duo h3,.cell h3{font-size:13pt}
+.duohead{display:flex;align-items:baseline;gap:4mm;border-bottom:1.2pt solid #1b4f72;padding-bottom:1.6mm}
+.duohead .v{margin-left:auto;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:24pt;line-height:1;color:#102a43;white-space:nowrap}
+.duohead .d{font-size:9pt;color:#52606d;white-space:nowrap}
+.grid{flex:1;min-height:0;display:grid;gap:5mm 9mm;grid-auto-rows:1fr}
+.cell{display:flex;flex-direction:column;min-height:0;border-top:1.2pt solid #1b4f72;padding-top:2mm;gap:1mm}
+.cell .v{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:28pt;line-height:1.05;color:#102a43;white-space:nowrap}
+.cell .d{font-size:9pt;color:#52606d}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:middle}
+.fin th,.fin td{padding:2.5mm 2.5mm;border-bottom:.5pt solid #cbd2d9}
+.fin thead th{font-size:8.5pt;font-weight:700;color:#52606d;border-bottom:1pt solid #102a43;vertical-align:bottom;padding-bottom:1.8mm}
+.fin tbody th{font-weight:400;font-size:10.5pt}
+.fin td{font-size:11.5pt;text-align:right;white-space:nowrap}
+.fin thead th.num{text-align:right}
+.fin tr.focus{background:#f5f0e6}
+.fin tr.focus th,.fin tr.total th,.fin tr.total td{font-weight:700}
+.fin tr.part th{padding-left:8mm}
+.fin td.lead{font-weight:700;color:#102a43}
+.fin td.lead::before{content:"●";font-size:8.2pt;padding-right:1.6mm;vertical-align:1pt}
+.fin td.gap{color:#52606d;font-size:8.2pt}
+.fin{table-layout:fixed}
+.fin thead th:first-child{width:24%}
+.stack>.exhibit{justify-content:flex-start}
+.fin.roomy th,.fin.roomy td{padding:4.8mm 2.5mm}
+.fin.roomy td{font-size:14pt}
+.fin.roomy tbody th{font-size:12pt}
+.fin.roomy.cols td{font-size:12pt}
+.roomy+.legend+div .places .stat .v{font-size:30pt}
+.toc.roomy td{padding:3mm 3mm 3mm 0}
+.toc.roomy .n{font-size:25pt;width:14mm}
+.toc.roomy .q{font-size:9pt}
+.toc.roomy .h{font-size:15pt;padding-top:1mm}
+.toc.roomy .a{font-size:10pt}
+.motif{position:absolute;left:0;top:0;width:297.0mm;height:210.0mm}
+.dense .fin th,.dense .fin td{padding:1.1mm 1.6mm}
+.dense .fin td{font-size:9.5pt}
+.dense .fin tbody th{font-size:9pt}
+.dense .headline{font-size:21pt}
+.places{display:flex;flex-wrap:wrap;gap:3mm 9mm;padding-top:4mm}
+.places .stat .v{font-size:22pt}
+.legend{font-size:8.5pt;color:#52606d}
+.group{font-size:8.5pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#52606d;padding-bottom:1mm}
+.concl{list-style:none;display:flex;flex-direction:column;gap:5mm;padding-top:7mm}
+.concl li{display:flex;gap:6mm;border-top:.5pt solid #9aa5b1;padding-top:3.5mm}
+.concl .n{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:30pt;line-height:1;color:#725a1e;width:10mm;flex:none}
+.concl h3{font-size:16pt}
+.concl p{font-size:9.5pt;color:#52606d;padding-top:1mm}
+.counts{display:flex;gap:14mm;padding:7mm 0 6mm}
+.counts .stat .v{font-size:34pt}
+.cols2{display:flex;gap:12mm}
+.cols2>div{flex:1}
+.cols2 ul{list-style:none;font-size:9.5pt}
+.cols2 li{border-top:.5pt solid #cbd2d9;padding:1.8mm 0}
+.cover .panel-text{position:absolute;left:0;right:0;bottom:0;padding:34mm 18.0mm 11mm;color:#fff;background:linear-gradient(to top,rgba(7,17,31,.96) 0%,rgba(7,17,31,.9) 58%,rgba(7,17,31,0) 100%)}
+.cover .years{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:52pt;line-height:1;color:#cfbb8b}
+.cover h1{color:#fff;font-size:38pt;padding-top:2mm;max-width:215mm}
+.cover .meta{display:flex;gap:14mm;padding-top:6mm;margin-top:6mm;border-top:.5pt solid rgba(255,255,255,.45);font-size:10pt}
+.cover .meta span{display:block;font-size:8.2pt;letter-spacing:.1em;text-transform:uppercase;color:#b9c6d6}
+.brand{position:absolute;left:18.0mm;top:0;background:#fff;padding:7mm 5mm 4mm}
+.brand img{display:block}
+.wordmark{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:17pt;color:#102a43}
+.tag{position:absolute;right:14.0mm;top:10.0mm;font-size:8.2pt;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(7,17,31,.78);padding:1.6mm 3mm}
+.plainbg{position:absolute;inset:0;background:#0f2b3f}
+.full{inset:0}
+.index .content{left:99.0mm}
+.index.nophoto .content{left:14.0mm}
+.index h2{font-size:28pt;padding:4mm 0 2mm}
+.toc td{border-top:.5pt solid #cbd2d9;padding:1.2mm 3mm 1.2mm 0;vertical-align:top}
+.toc .n{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:18pt;line-height:1;color:#725a1e;width:11mm;padding-top:1.8mm}
+.toc .q{display:block;font-size:8.2pt;color:#52606d;line-height:1.25}
+.toc .h{display:block;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:11.5pt;line-height:1.12;color:#102a43;padding-top:.5mm}
+.toc .a{font-size:8.2pt;line-height:1.3;width:44%;padding-top:1.6mm}
+.toc .pg{font-size:9pt;color:#52606d;text-align:right;padding-right:0;width:10mm;padding-top:2.2mm}
+.back .panel-text{position:absolute;left:0;top:0;bottom:0;width:138mm;background:#07111f;color:#fff;padding:16mm 14mm;display:flex;flex-direction:column;gap:6mm}
+.back h2{color:#fff;font-size:24pt}
+.back ul{list-style:none;font-size:10.5pt;line-height:1.4}
+.back li{border-top:.5pt solid rgba(255,255,255,.28);padding:2.2mm 0}
+.back .logo{align-self:flex-start;background:#fff;padding:3mm 4mm}
+.back .logo img{display:block}
+.back .wordmark{color:#fff}
+
+.plan .headline{font-size:25pt;padding-top:1.4mm;max-width:235mm}
+.plan.has-band .headline{font-size:21pt}
+.plan .question{padding-top:0;font-size:11.5pt}
+.plan .titles{padding-top:4mm}
+.plan.has-band .titles{padding-top:2mm}
+.plan .lead{font-size:11pt;padding-top:2.2mm;max-width:215mm}
+.cbody{flex:1;min-height:0;display:flex;gap:10mm;padding:4.5mm 0 3mm}
+.plan.has-band .cbody{padding:3mm 0 2mm;gap:8mm}
+.col{display:flex;flex-direction:column;min-width:0;min-height:0;gap:4mm}
+.col-text{flex:none;width:34%}
+.comp-editorial .col-text{width:47%}
+.comp-hero .col-text{width:38%}
+.has-wide-right .col-text,.has-side-right .col-text,.has-side-left .col-text{width:42%}
+.col-ex{flex:1}
+.comp-stack .cbody,.comp-cards .cbody{flex-direction:column;gap:3.5mm}
+.row-ex{flex:1 1 0;min-height:0;display:flex;gap:9mm}
+.ex{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1 1 0}
+.extitle{font-size:9.5pt;font-weight:700;color:#102a43;border-top:1.2pt solid #1b4f72;padding:1.4mm 0 1.2mm}
+.exnote{font-size:8.2pt;color:#52606d;padding-bottom:1mm}
+.exbody{flex:1 1 0;min-height:0;position:relative}
+.extitle{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:11pt;font-weight:400;line-height:1.1;color:#102a43;border-top:2pt solid #1b4f72;padding:1.2mm 0 .8mm}
+.big .extitle{font-size:13pt}
+.exnote{font-size:8.4pt;color:#52606d;padding-bottom:1.2mm}
+.comp-split .exbody .fin:not(.dense) th,.comp-split .exbody .fin:not(.dense) td{padding-top:4mm;padding-bottom:4mm}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card p{font-size:17pt;line-height:1.42}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card .n{font-size:50pt}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))){row-gap:1mm}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card{padding-top:6mm;padding-bottom:3mm}
+.comp-stack .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(8)) td,.comp-stack .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(8)) tbody th{padding-top:3.1mm;padding-bottom:3.1mm}
+.comp-stack .exbody .fin.airy:not(.dense) td,.comp-stack .exbody .fin.airy:not(.dense) tbody th{padding-top:5.6mm;padding-bottom:5.6mm}
+.comp-stack.big .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(6)):not(:has(tbody tr:nth-child(9))) td,.comp-stack.big .exbody .fin:not(.dense):not(.airy):has(tbody tr:nth-child(6)):not(:has(tbody tr:nth-child(9))) tbody th{padding-top:4mm;padding-bottom:4mm}
+.exbody>svg{position:absolute;left:0;top:0}
+.figs{display:flex;flex-direction:column;gap:4mm}
+.row-figs{flex-direction:row;gap:13mm;align-items:flex-end}
+.fg .v{display:block;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:25pt;line-height:1.02;color:#102a43;white-space:nowrap}
+.fg .l{display:block;font-size:9.5pt;color:#1f2933;padding-top:1mm}
+.fg .c{display:block;font-size:8.5pt;color:#52606d;padding-top:.6mm}
+.fg.first .v{font-size:52pt;letter-spacing:-.02em;color:#725a1e}
+.fg.first .v.long{font-size:38pt}
+.comp-hero .fg.first .v{font-size:92pt;line-height:.95}
+.comp-hero .fg.first .v.long{font-size:58pt}
+.has-band .fg.first .v{font-size:40pt}
+.fg.first .v.xlong,.has-band .fg.first .v.xlong{font-size:31pt}
+.comp-hero .fg.first .v.xlong{font-size:44pt}
+.sts{display:flex;flex-direction:column;gap:3.4mm}
+.row-sts{flex-direction:row;gap:9mm}
+.row-sts>.st{flex:1 1 0}
+.st{border-top:.5pt solid #9aa5b1;padding-top:2mm}
+.st .k{display:block;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-style:italic;font-size:10.5pt;color:#725a1e;padding-bottom:.6mm}
+.st p{font-size:10.5pt;line-height:1.38}
+.st-recommendation{border-top:1.4pt solid #a8842c}
+.has-band .st p{font-size:9.5pt}
+.biglead{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:17pt;line-height:1.3;color:#102a43}
+.cards{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:7mm 11mm;align-content:space-evenly}
+.card{border-top:1.4pt solid #1b4f72;padding-top:3mm;display:flex;gap:5mm}
+.card .n{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:42pt;line-height:1;color:#725a1e;width:13mm;flex:none}
+.card .k{display:block;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-style:italic;font-size:11pt;color:#725a1e}
+.card p{font-size:14.5pt;line-height:1.38}
+.cards.uniform .card .k{display:none}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))){grid-template-columns:1fr;row-gap:1mm}
+.plan:not(.has-band) .cards:not(:has(.card:nth-child(5))) .card p{font-size:17pt;line-height:1.42}
+.cardsk{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-style:italic;font-size:12pt;color:#725a1e;padding-top:2mm}
+.has-band .card p{font-size:14pt}
+.has-band .cards{gap:8mm 11mm;padding-top:3mm}
+.has-band .card .n{font-size:32pt}
+.note{font-size:8.5pt;color:#52606d}
+.code{font-size:8.2pt;color:#52606d;font-weight:400;padding-right:1.5mm}
+.exbody .fin th,.exbody .fin td{padding:1.9mm 2mm}
+.exbody .fin td{font-size:10.5pt}
+.comp-stack .exbody .fin.airy th,.comp-stack .exbody .fin.airy td{padding-top:4.2mm;padding-bottom:4.2mm}
+.comp-stack .exbody .fin.airy thead th{padding-top:2mm;padding-bottom:2mm}
+.comp-stack .exbody .fin.airy td{font-size:11.5pt}
+.exbody .fin tbody th{font-size:10pt}
+.exbody .fin.dense th,.exbody .fin.dense td{padding:1.45mm 1.3mm}
+.exbody .fin.dense td{font-size:9.5pt}
+.exbody .fin.dense tbody th{font-size:9pt}
+.exbody .fin.dense thead th:first-child{width:33%}
+.micro{display:inline-block;height:2.2mm;background:#98b0c0;vertical-align:middle;margin-right:1.5mm}
+.fin tr.focus .micro{background:#a8842c}
+.dots{white-space:nowrap}
+.dots i{display:inline-block;width:2.5mm;height:2.5mm;border-radius:50%;margin-right:1mm;border:.5pt solid #9aa5b1;vertical-align:middle}
+.dots i.now{background:#a8842c;border-color:#a8842c}
+.dots i.was{border:1.2pt solid #102a43}
+.exnote.dots{white-space:normal;padding-top:1.5mm}
+.plan-index .cbody,.plan-summary .cbody{gap:12mm;padding-top:5mm}
+.col-sum{width:52%;flex:none}
+.sumh{font-size:26pt;line-height:1.12}
+.col-sum .st p{font-size:13pt}
+.col-sum .sts{gap:5mm;padding-top:2mm}
+.col-toc{flex:1}
+.plan-index .toc2.few li{padding:6mm 0}
+.plan-index .toc2.few .h{font-size:14pt}
+.plan-index .col-sum{gap:6mm}
+.plan-index .col-sum .sumh{font-size:27pt}
+.toc2{list-style:none}
+.plan.index.dense-toc .toc2 li{padding:2.2mm 0}
+.plan.index.dense-toc .toc2 .h{font-size:11.5pt}
+.plan.index .toc2 li{padding:4.3mm 0}
+.plan.index .toc2 .h{font-size:14pt}
+.toc2 li{display:flex;gap:3mm;border-top:.5pt solid #cbd2d9;padding:3.2mm 0;align-items:baseline}
+.toc2 .n{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:14pt;color:#725a1e;width:7mm;flex:none}
+.toc2 .h{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:12pt;line-height:1.18;color:#102a43;flex:1}
+.toc2 .pg{font-size:8.5pt;color:#52606d}
+.st p+p{padding-top:1.6mm}
+.st p,.register .do,.card p,.lead,.biglead{text-wrap:pretty}
+.plan-summary .cbody{justify-content:space-evenly}
+.plan-summary .sumh{font-size:34pt;line-height:1.1;max-width:245mm}
+.plan-summary .sts{display:flex;flex-direction:row;gap:11mm}
+.plan-summary .st{flex:1 1 0}
+.plan-summary .st p{font-size:13.5pt}
+.sumfigs .figs{flex-direction:row;gap:9mm;align-items:flex-start;padding:5mm 0 4mm}
+.sumfigs .fg{flex:1 1 0;min-width:0;border-top:1.4pt solid #1b4f72;padding-top:2.5mm}
+.sumfigs .fg .v,.sumfigs .fg.first .v{font-size:30pt;letter-spacing:-.01em;color:#725a1e}
+.plan-summary .sumfigs .fg .v,.plan-summary .sumfigs .fg.first .v{font-size:54pt}
+.plan-summary .sumfigs .figs{padding:0;gap:11mm}
+.plan-summary .sumfigs .fg .l{font-size:11pt}
+.plan-summary.has-band .sumh{font-size:25pt}
+.plan-summary.has-band .sumfigs .fg .v,.plan-summary.has-band .sumfigs .fg.first .v{font-size:36pt}
+.plan-summary.has-band .st p{font-size:11pt}
+.plan-summary.has-band .cbody{padding:2.5mm 0 2mm;gap:3mm}
+.big .st p{font-size:12.5pt}
+.big .st .k{font-size:12pt}
+.big .card p{font-size:17pt}
+.big .card .k{font-size:13pt}
+.big .biglead{font-size:20pt}
+.big .lead{font-size:12.5pt}
+.big .exbody .fin th,.big .exbody .fin td{padding:3mm 2.4mm}
+.big .exbody .fin td,.big .exbody .fin.airy td{font-size:13pt}
+.big .exbody .fin tbody th{font-size:12pt}
+.big .exbody .fin.dense th,.big .exbody .fin.dense td{padding:2.1mm 1.6mm}
+.big .exbody .fin.dense td{font-size:11pt}
+.big .exbody .fin.dense tbody th{font-size:10.5pt}
+.exbody .fin tr.part th,.big .exbody .fin tr.part th{padding-left:7mm}
+.big .extitle{font-size:11pt}
+.big .fg .l{font-size:11pt}
+.cover.cv-split .ph.full{left:auto;right:0;width:132.0mm}
+.cover.cv-split .panel-text{top:0;right:132.0mm;background:#07111f;padding:54mm 14mm 12mm 18.0mm;display:flex;flex-direction:column}
+.cover.cv-split .meta{flex-wrap:wrap;gap:5mm 12mm;margin-top:auto}
+.cover.cv-split .tag{left:18.0mm;right:auto;top:38mm;z-index:2;background:none;padding:0;color:#b9c6d6}
+.cover.cv-type{background:#ffffff}
+.cover.cv-type .panel-text{top:0;background:none;color:#1f2933;padding:52mm 18.0mm 12mm;display:flex;flex-direction:column}
+.cover.cv-type .years{font-size:60pt;color:#725a1e}
+.cover.cv-type h1{color:#102a43;font-size:48pt;line-height:1.08;padding-top:4mm}
+.cover.cv-type .brand{padding-left:0;background:none}
+.cover.cv-type .meta{border-top:1.4pt solid #1b4f72;margin-top:auto}
+.cover.cv-type .meta span{color:#52606d}
+.cover.cv-type .tag{background:#1b4f72}
+.back.bk-light{background:#ffffff}
+.back.bk-light .panel-text{right:0;width:auto;background:none;color:#1f2933;padding:18mm 18.0mm;border-top:5mm solid #1b4f72}
+.back.bk-light h2{color:#102a43;font-size:30pt}
+.back.bk-light ul{columns:2;column-gap:14mm;font-size:12.5pt;padding-top:4mm}
+.back.bk-light li{border-top:.5pt solid #9aa5b1;break-inside:avoid;padding:3.6mm 0}
+.back.bk-light .wordmark{color:#102a43}
+.back.bk-light .logo{margin-top:auto;padding:0}
+.back.bk-light>.panel-text>.wordmark{margin-top:auto}
+.cover h1,.plan .headline,.sumh,.card p,.register .do{text-wrap:balance}
+.chip{font:400 9pt/1 'Noto Sans','DejaVu Sans',sans-serif;color:#725a1e;margin-left:1.5mm;vertical-align:super}
+.toc2 .mk{color:#725a1e;font-size:8pt;padding-right:1mm}
+.fin.coded tbody th,.exbody .fin.coded tbody th,.big .exbody .fin.coded tbody th{padding-left:17mm;text-indent:-15mm}
+.fin.coded tbody th .code{display:inline-block;width:15mm;text-indent:0;padding:0}
+.exbody .fin.coded tr.part th,.big .exbody .fin.coded tr.part th{padding-left:22mm}
+.fin.coded thead th:first-child{width:36%}
+.register{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly}
+.register .row{display:flex;gap:7mm;border-top:1.4pt solid #1b4f72;padding:3mm 0 1mm}
+.register .n{font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-size:30pt;line-height:1;color:#725a1e;width:11mm;flex:none}
+.register .main{flex:1 1 62%;min-width:0}
+.register .k{display:block;font-family:'Linux Libertine G','Linux Libertine O','Noto Serif','DejaVu Serif',serif;font-style:italic;font-size:10.5pt;color:#725a1e}
+.register .do{font-size:14pt;line-height:1.34}
+.register .why{flex:1 1 38%;min-width:0;border-left:.5pt solid #9aa5b1;padding-left:5mm}
+.register .why b{display:block;font-size:8.2pt;letter-spacing:.05em;text-transform:uppercase;color:#52606d}
+.register .why p{font-size:9.5pt;line-height:1.35;color:#1f2933;padding-top:.8mm}
+.has-band .register .do{font-size:12.5pt}
+.has-band .register .why p{font-size:8.6pt}
+.has-band .register .row{padding:1.8mm 0 .4mm}
+.has-band .register .n{font-size:22pt}
+.big .register .do{font-size:16pt}
+.big .register .why p{font-size:10.5pt}
+</style></head>
+<body>
+<section class="page cover cv-type" data-kind="cover"><div class="brand"><div class="wordmark">Banco Ficticio Cordillera</div></div><p class="tag">Sector bancario</p><div class="panel-text"><p class="years" style="font-size:34pt">Diciembre 2025–Diciembre 2026</p><h1>Cómo cambió el balance</h1><div class="meta"><p><span>Organización</span>Banco Ficticio Cordillera</p><p><span>Alcance</span>Una entidad, sin comparadores externos</p><p><span>Estado</span>Borrador para revisión · datos sintéticos</p></div></div></section>
+<section class="page plan plan-index" data-kind="index"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Resumen ejecutivo e índice</b></span></div><div class="cbody"><div class="col col-sum"><h2 class="sumh">El balance crece por el crédito y lo financia con depósitos a plazo<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2><div class="sumfigs"><div class="figs row-figs"><div class="fg first" data-fact="I01.pct"><span class="v" data-fig="sum-0">+8,4 %</span><span class="l">crece el activo total ◇</span></div><div class="fg" data-fact="I10.pct"><span class="v" data-fig="sum-1">+17,6 %</span><span class="l">crecen los depósitos a plazo ◇</span></div></div></div><div class="sts"><div class="st st-fact" data-statement="fact"><span class="k">Datos calculados</span><p>El mayor aumento en monto entre las partes de total activos es el de colocaciones netas (+586.100 MM$).</p><p>Depósitos a la vista: de 2.104.800 MM$ a 2.012.500 MM$ (−4,4 %).</p></div><div class="st st-research" data-statement="research"><span class="k">Por investigar</span><p>Con estos archivos no se puede medir rentabilidad ni morosidad: falta el estado de resultados y el detalle de cartera. ◇</p></div><div class="st st-implication" data-statement="implication"><span class="k">Implicación ejecutiva</span><p>El banco presta más, guarda menos efectivo y depende más del ahorro a plazo: conviene seguir juntos esos movimientos. ◇</p></div></div></div><div class="col col-toc"><ol class="toc2 few"><li><span class="n">1</span><span class="h"><span class="mk">◇</span>El crecimiento del activo es, sobre todo, más crédito</span><span class="pg">3</span></li><li><span class="n">2</span><span class="h"><span class="mk">◇</span>El activo gira hacia el crédito y las inversiones</span><span class="pg">4</span></li><li><span class="n">3</span><span class="h"><span class="mk">◇</span>Más cartera y también más provisiones por riesgo de crédito</span><span class="pg">5</span></li><li><span class="n">4</span><span class="h"><span class="mk">◇</span>Más depósitos a plazo y menos a la vista: cambia la mezcla</span><span class="pg">6</span></li><li><span class="n">5</span><span class="h"><span class="mk">◇</span>El patrimonio no acompaña el ritmo del balance</span><span class="pg">7</span></li><li><span class="n">6</span><span class="h"><span class="mk">◇</span>Antes de seguir creciendo: costo del fondeo, mora y capital</span><span class="pg">8</span></li></ol></div></div><div class="foot"><span>Resumen: interpretación pendiente de revisión. Cifras de Diciembre 2025 y Diciembre 2026 declaradas; cambios calculados. ◇: texto del redactor, sin verificar.</span><span>2 / 9</span></div></div></section>
+<section class="page plan comp-stack big" data-kind="question" data-question="1" data-layout="stack" data-traces="V-0001 V-0002 V-0005 V-0006"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Balance</b></span></div><div class="titles"><p class="question">¿Cuánto creció el balance y con qué activos?</p><h2 class="headline">El crecimiento del activo es, sobre todo, más crédito<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2></div><div class="cbody c-stack"><div class="figs row-figs"><div class="fg first" data-fact="I01.new"><span class="v" data-fig="p1-0">8.772.800 MM$</span><span class="l">activos totales en Diciembre 2026</span><span class="c">cambio: +682.800 MM$ · variación: +8,4 %</span></div></div><div class="row-ex"><div class="ex"><p class="extitle">Aporte de cada partida al cambio del activo total</p><p class="exnote">Cambios pequeños frente al total: se muestran solo los aportes, desde cero.</p><div class="exbody" data-box="p1-0"><svg class="chart" data-chart="diverging" data-step="20.02" data-zero="132.11" width="269.0mm" height="80.6mm" viewBox="0 0 269.0 80.6" role="img" aria-label="Total activos"><text x="1.80" y="11.41" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Colocaciones netas</text><rect x="132.11" y="5.81" width="104.62" height="8.40" fill="#698ba2" rx="0.8" data-t="+586.100 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="132.11" y="5.81" width="104.62" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="238.74" y="11.61" font-size="4.057" fill="#102a43" text-anchor="start" font-weight="700">+586.100 MM$</text><line x1="0.00" y1="20.02" x2="269.00" y2="20.02" stroke="#cbd2d9" stroke-width="0.15"/><rect x="0.00" y="20.27" width="269.00" height="19.52" fill="#f6f8fa"/><text x="1.80" y="31.44" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Instrumentos financieros de inversión</text><rect x="132.11" y="25.84" width="33.09" height="8.40" fill="#698ba2" rx="0.8" data-t="+185.400 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="132.11" y="25.84" width="33.09" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="167.21" y="31.64" font-size="4.057" fill="#102a43" text-anchor="start" font-weight="700">+185.400 MM$</text><line x1="0.00" y1="40.05" x2="269.00" y2="40.05" stroke="#cbd2d9" stroke-width="0.15"/><text x="1.80" y="51.46" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Otros activos</text><rect x="132.11" y="45.86" width="4.02" height="8.40" fill="#698ba2" rx="0.8" data-t="+22.500 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="132.11" y="45.86" width="4.02" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="138.13" y="51.66" font-size="4.057" fill="#102a43" text-anchor="start" font-weight="700">+22.500 MM$</text><line x1="0.00" y1="60.07" x2="269.00" y2="60.07" stroke="#cbd2d9" stroke-width="0.15"/><rect x="0.00" y="60.32" width="269.00" height="19.52" fill="#f6f8fa"/><text x="1.80" y="71.49" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Efectivo y depósitos en bancos</text><rect x="112.26" y="65.89" width="19.85" height="8.40" fill="#698ba2" rx="0.8" data-t="−111.200 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="112.26" y="65.89" width="19.85" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="110.26" y="71.69" font-size="4.057" fill="#102a43" text-anchor="end" font-weight="700">−111.200 MM$</text><line x1="0.00" y1="80.10" x2="269.00" y2="80.10" stroke="#cbd2d9" stroke-width="0.15"/><line x1="132.11" y1="0.00" x2="132.11" y2="80.10" stroke="#102a43" stroke-width="0.6"/></svg></div></div></div><div class="sts row-sts"><div class="st st-fact" data-statement="fact"><span class="k">Datos calculados</span><p>El mayor aumento en monto entre las partes de total activos es el de colocaciones netas (+586.100 MM$).</p><p>El aporte de colocaciones netas equivale al 85,8 % del cambio neto de total activos (en sentido contrario: efectivo y depósitos en bancos).</p></div></div></div><div class="foot"><span>Fuente: Estado de situación ficticio 2025; Estado de situación ficticio 2026. Cifras no verificadas; cambios calculados. Interpretación pendiente de revisión. ◇: sin verificar.</span><span>3 / 9</span></div></div></section>
+<section class="page plan comp-stack big" data-kind="question" data-question="2" data-layout="stack" data-traces="V-0001 V-0002 V-0003 V-0004 V-0005 V-0006 V-0010 V-0011"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Activos</b></span></div><div class="titles"><p class="question">¿Qué peso tienen ahora las colocaciones?</p><h2 class="headline">El activo gira hacia el crédito y las inversiones<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2></div><div class="cbody c-stack"><div class="figs row-figs"><div class="fg first" data-fact="I03.share_new"><span class="v" data-fig="p2-0" style="font-size:23.8pt">72,3 %</span><span class="l">del activo en colocaciones netas, Diciembre 2026</span><span class="c">del total en Diciembre 2025: 71,1 %</span></div><div class="fg" data-fact="I02.share_new"><span class="v" data-fig="p2-1" style="font-size:23.8pt">8,0 %</span><span class="l">del activo en efectivo y bancos</span><span class="c">del total en Diciembre 2025: 10,0 %</span></div></div><div class="row-ex"><div class="ex"><p class="extitle">Composición del activo total</p><div class="exbody" data-box="p2-0"><svg class="chart" data-chart="share" width="269.0mm" height="89.8mm" viewBox="0 0 269.0 89.8" role="img" aria-label="Total activos"><text x="0.00" y="4.40" font-size="3.528" fill="#52606d" text-anchor="start" font-weight="700">Diciembre 2025</text><rect x="0.00" y="6.00" width="26.41" height="17.60" fill="#1b4f72" rx="0.8" data-t="10,0 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="0.00" y="6.00" width="26.41" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="2.40" y="16.50" font-size="3.704" fill="#ffffff" text-anchor="start" font-weight="700">10,0 %</text><rect x="27.01" y="6.00" width="190.77" height="17.60" fill="#a8842c" rx="0.8" data-t="71,1 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="27.01" y="6.00" width="190.77" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="29.41" y="16.50" font-size="3.704" fill="#000000" text-anchor="start" font-weight="700">71,1 %</text><rect x="218.39" y="6.00" width="39.42" height="17.60" fill="#7b99ad" rx="0.8" data-t="14,9 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="218.39" y="6.00" width="39.42" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="220.79" y="16.50" font-size="3.704" fill="#102a43" text-anchor="start" font-weight="700">14,9 %</text><rect x="258.40" y="6.00" width="10.00" height="17.60" fill="#d8c8a0" rx="0.8" data-t="3,9 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="258.40" y="6.00" width="10.00" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="0.00" y="35.00" font-size="3.881" fill="#102a43" text-anchor="start" font-weight="700">Diciembre 2026</text><rect x="0.00" y="36.60" width="20.90" height="17.60" fill="#1b4f72" rx="0.8" data-t="8,0 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="0.00" y="36.60" width="20.90" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="2.40" y="47.10" font-size="4.234" fill="#ffffff" text-anchor="start" font-weight="700">8,0 %</text><rect x="21.50" y="36.60" width="193.85" height="17.60" fill="#a8842c" rx="0.8" data-t="72,3 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="21.50" y="36.60" width="193.85" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="23.90" y="47.10" font-size="4.234" fill="#000000" text-anchor="start" font-weight="700">72,3 %</text><rect x="215.95" y="36.60" width="41.99" height="17.60" fill="#7b99ad" rx="0.8" data-t="15,8 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="215.95" y="36.60" width="41.99" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><text x="218.35" y="47.10" font-size="4.234" fill="#102a43" text-anchor="start" font-weight="700">15,8 %</text><rect x="258.54" y="36.60" width="9.86" height="17.60" fill="#d8c8a0" rx="0.8" data-t="3,9 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="258.54" y="36.60" width="9.86" height="17.60" rx="0.8" fill="url(#cer-sheen-v)"/><line x1="27.01" y1="23.60" x2="21.50" y2="30.40" stroke="#52606d" stroke-width="0.25" stroke-dasharray="1 1"/><line x1="218.39" y1="23.60" x2="215.95" y2="30.40" stroke="#52606d" stroke-width="0.25" stroke-dasharray="1 1"/><line x1="258.40" y1="23.60" x2="258.54" y2="30.40" stroke="#52606d" stroke-width="0.25" stroke-dasharray="1 1"/><rect x="0.00" y="63.20" width="3.60" height="3.60" fill="#1b4f72" data-key="1"/><text x="5.80" y="66.30" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Efectivo y depósitos en bancos</text><text x="235.00" y="66.30" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">812.400 MM$</text><text x="269.00" y="66.30" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">701.200 MM$</text><rect x="0.00" y="69.60" width="3.60" height="3.60" fill="#a8842c" data-key="1"/><text x="5.80" y="72.70" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Colocaciones netas</text><text x="235.00" y="72.70" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">5.755.400 MM$</text><text x="269.00" y="72.70" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">6.341.500 MM$</text><rect x="0.00" y="76.00" width="3.60" height="3.60" fill="#7b99ad" data-key="1"/><text x="5.80" y="79.10" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Instrumentos financieros de inversión</text><text x="235.00" y="79.10" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">1.203.500 MM$</text><text x="269.00" y="79.10" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">1.388.900 MM$</text><rect x="0.00" y="82.40" width="3.60" height="3.60" fill="#d8c8a0" data-key="1"/><text x="5.80" y="85.50" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Otros activos</text><text x="235.00" y="85.50" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">318.700 MM$</text><text x="269.00" y="85.50" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">341.200 MM$</text></svg></div></div></div><div class="sts row-sts"><div class="st st-reading" data-statement="reading"><span class="k">Lectura</span><p>El balance se inclina hacia el crédito y las inversiones; el efectivo pierde peso. ◇</p></div><div class="st st-implication" data-statement="implication"><span class="k">Implicación ejecutiva</span><p>Cada peso de activo tiene ahora menos efectivo detrás: conviene revisarlo junto con el plan de colocaciones. ◇</p></div></div></div><div class="foot"><span>Fuente: Estado de situación ficticio 2025; Estado de situación ficticio 2026. Cifras no verificadas; cambios calculados. Interpretación pendiente de revisión. ◇: sin verificar.</span><span>4 / 9</span></div></div></section>
+<section class="page plan comp-stack big" data-kind="question" data-question="3" data-layout="stack" data-traces="V-0005 V-0006 V-0007 V-0008 V-0009"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Cartera</b></span></div><div class="titles"><p class="question">¿Acompañan las provisiones a la cartera?</p><h2 class="headline">Más cartera y también más provisiones por riesgo de crédito<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2></div><div class="cbody c-stack"><div class="figs row-figs"><div class="fg first" data-fact="I04.new"><span class="v" data-fig="p3-0" style="font-size:23.8pt">6.512.800 MM$</span><span class="l">colocaciones brutas en Diciembre 2026</span><span class="c">cambio: +608.500 MM$ · variación: +10,3 %</span></div><div class="fg" data-fact="I05.new"><span class="v" data-fig="p3-1" style="font-size:23.8pt">(171.300) MM$</span><span class="l">provisiones por riesgo de crédito</span><span class="c">en Diciembre 2025: (148.900) MM$</span></div></div><div class="row-ex"><div class="ex"><p class="extitle">Cartera de colocaciones</p><div class="exbody" data-box="p3-0"><table class="fin airy coded"><thead><tr><th>Cuenta o indicador</th><th class="num">Diciembre 2025</th><th class="num">Diciembre 2026</th><th class="num">Cambio</th><th class="num">Variación</th></tr></thead><tbody><tr class="total"><th scope="row"><span class="code">1200000</span> Colocaciones netas</th><td>5.755.400 MM$</td><td>6.341.500 MM$</td><td>+586.100 MM$</td><td><span class="micro" style="width:8.9mm"></span>+10,2 %</td></tr><tr class="part"><th scope="row"><span class="code">1210000</span> Colocaciones brutas</th><td>5.904.300 MM$</td><td>6.512.800 MM$</td><td>+608.500 MM$</td><td><span class="micro" style="width:9.0mm"></span>+10,3 %</td></tr><tr class="part"><th scope="row"><span class="code">1220000</span> Provisiones por riesgo de crédito</th><td>(148.900) MM$</td><td>(171.300) MM$</td><td>−22.400 MM$</td><td>—</td></tr></tbody></table><p class="exnote">—: variación no calculable.</p></div></div></div><div class="sts row-sts"><div class="st st-fact" data-statement="fact"><span class="k">Dato calculado</span><p>Provisiones por riesgo de crédito en Diciembre 2026: (171.300) MM$.</p></div><div class="st st-research" data-statement="research"><span class="k">Por investigar</span><p>El detalle de mora y castigos permitiría juzgar si las provisiones son suficientes. ◇</p></div><div class="st st-reading" data-statement="reading"><span class="k">Lectura</span><p>Las provisiones reconocidas son mayores que hace un año; sin el detalle de mora no es posible comparar el riesgo con el crecimiento de la cartera. ◇</p></div></div></div><div class="foot"><span>Fuente: Estado de situación ficticio 2025; Estado de situación ficticio 2026. Cifras no verificadas; cambios calculados. Interpretación pendiente de revisión. ◇: sin verificar.</span><span>5 / 9</span></div></div></section>
+<section class="page plan comp-split big" data-kind="question" data-question="4" data-layout="split" data-traces="V-0014 V-0015 V-0016 V-0017 V-0018 V-0019"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Financiamiento</b></span></div><div class="titles"><p class="question">¿Con qué se financia el crecimiento?</p><h2 class="headline">Más depósitos a plazo y menos a la vista: cambia la mezcla<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2></div><div class="cbody c-split"><div class="col col-text"><div class="figs"><div class="fg first" data-fact="I10.delta"><span class="v" data-fig="p4-0" style="font-size:44.1pt">+595.200 MM$</span><span class="l">más en depósitos a plazo</span><span class="c">variación: +17,6 %</span></div></div><div class="sts"><div class="st st-fact" data-statement="fact"><span class="k">Datos calculados</span><p>El aporte de depósitos a plazo equivale al 94,3 % del cambio neto de total pasivos (en sentido contrario: depósitos a la vista).</p><p>Depósitos a la vista: de 2.104.800 MM$ a 2.012.500 MM$ (−4,4 %).</p></div><div class="st st-hypothesis" data-statement="hypothesis"><span class="k">Hipótesis</span><p>Este cambio de mezcla podría encarecer el financiamiento; habría que comprobarlo con el gasto por intereses. ◇</p></div><div class="st st-implication" data-statement="implication"><span class="k">Implicación ejecutiva</span><p>Con esa concentración, el financiamiento depende principalmente de los depósitos a plazo: conviene vigilar su evolución. ◇</p></div></div></div><div class="col col-ex"><div class="ex"><p class="extitle">Aporte de cada partida al cambio del pasivo</p><p class="exnote">Cambios pequeños frente al total: se muestran solo los aportes, desde cero.</p><div class="exbody" data-box="p4-0"><svg class="chart" data-chart="diverging" data-step="16.50" data-zero="93.43" width="167.5mm" height="66.5mm" viewBox="0 0 167.5 66.5" role="img" aria-label="Total pasivos"><text x="1.80" y="9.65" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Depósitos a plazo</text><rect x="93.43" y="4.05" width="41.81" height="8.40" fill="#698ba2" rx="0.8" data-t="+595.200 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="93.43" y="4.05" width="41.81" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="137.24" y="9.85" font-size="4.057" fill="#102a43" text-anchor="start" font-weight="700">+595.200 MM$</text><line x1="0.00" y1="16.50" x2="167.50" y2="16.50" stroke="#cbd2d9" stroke-width="0.15"/><rect x="0.00" y="16.75" width="167.50" height="16.00" fill="#f6f8fa"/><text x="1.80" y="24.10" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Instrumentos de deuda</text><text x="1.80" y="28.20" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">emitidos</text><rect x="93.43" y="20.55" width="7.50" height="8.40" fill="#698ba2" rx="0.8" data-t="+106.700 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="93.43" y="20.55" width="7.50" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="102.92" y="26.35" font-size="4.057" fill="#102a43" text-anchor="start" font-weight="700">+106.700 MM$</text><line x1="0.00" y1="33.00" x2="167.50" y2="33.00" stroke="#cbd2d9" stroke-width="0.15"/><text x="1.80" y="42.65" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Otros pasivos</text><rect x="93.43" y="37.05" width="1.51" height="8.40" fill="#698ba2" data-t="+21.500 MM$"/><text x="96.94" y="42.85" font-size="4.057" fill="#102a43" text-anchor="start" font-weight="700">+21.500 MM$</text><line x1="0.00" y1="49.50" x2="167.50" y2="49.50" stroke="#cbd2d9" stroke-width="0.15"/><rect x="0.00" y="49.75" width="167.50" height="16.00" fill="#f6f8fa"/><text x="1.80" y="59.15" font-size="3.528" fill="#1f2933" text-anchor="start" font-weight="400">Depósitos a la vista</text><rect x="86.94" y="53.55" width="6.48" height="8.40" fill="#698ba2" rx="0.8" data-t="−92.300 MM$"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="86.94" y="53.55" width="6.48" height="8.40" rx="0.8" fill="url(#cer-sheen-v)"/><text x="84.94" y="59.35" font-size="4.057" fill="#102a43" text-anchor="end" font-weight="700">−92.300 MM$</text><line x1="0.00" y1="66.00" x2="167.50" y2="66.00" stroke="#cbd2d9" stroke-width="0.15"/><line x1="93.43" y1="0.00" x2="93.43" y2="66.00" stroke="#102a43" stroke-width="0.6"/></svg></div></div><div class="ex"><p class="extitle">Composición del pasivo</p><div class="exbody" data-box="p4-1"><svg class="chart" data-chart="share" width="167.5mm" height="68.0mm" viewBox="0 0 167.5 68.0" role="img" aria-label="Total pasivos"><text x="0.00" y="4.40" font-size="3.528" fill="#52606d" text-anchor="start" font-weight="700">Diciembre 2025</text><rect x="0.00" y="6.00" width="47.80" height="6.70" fill="#1b4f72" rx="0.8" data-t="28,9 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="0.00" y="6.00" width="47.80" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="2.40" y="11.05" font-size="3.704" fill="#ffffff" text-anchor="start" font-weight="700">28,9 %</text><rect x="48.40" y="6.00" width="77.38" height="6.70" fill="#a8842c" rx="0.8" data-t="46,6 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="48.40" y="6.00" width="77.38" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="50.80" y="11.05" font-size="3.704" fill="#000000" text-anchor="start" font-weight="700">46,6 %</text><rect x="126.38" y="6.00" width="33.68" height="6.70" fill="#7b99ad" rx="0.8" data-t="20,5 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="126.38" y="6.00" width="33.68" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="128.78" y="11.05" font-size="3.704" fill="#102a43" text-anchor="start" font-weight="700">20,5 %</text><rect x="160.66" y="6.00" width="6.24" height="6.70" fill="#d8c8a0" rx="0.8" data-t="4,1 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="160.66" y="6.00" width="6.24" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="0.00" y="24.10" font-size="3.881" fill="#102a43" text-anchor="start" font-weight="700">Diciembre 2026</text><rect x="0.00" y="25.70" width="41.99" height="6.70" fill="#1b4f72" rx="0.8" data-t="25,4 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="0.00" y="25.70" width="41.99" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="2.40" y="30.75" font-size="4.234" fill="#ffffff" text-anchor="start" font-weight="700">25,4 %</text><rect x="42.59" y="25.70" width="83.76" height="6.70" fill="#a8842c" rx="0.8" data-t="50,4 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="42.59" y="25.70" width="83.76" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="44.99" y="30.75" font-size="4.234" fill="#000000" text-anchor="start" font-weight="700">50,4 %</text><rect x="126.95" y="25.70" width="33.20" height="6.70" fill="#7b99ad" rx="0.8" data-t="20,2 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="126.95" y="25.70" width="33.20" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><text x="129.35" y="30.75" font-size="4.234" fill="#102a43" text-anchor="start" font-weight="700">20,2 %</text><rect x="160.75" y="25.70" width="6.15" height="6.70" fill="#d8c8a0" rx="0.8" data-t="4,0 %"/><defs><linearGradient id="cer-sheen-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.24"/><stop offset="0.55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.13"/></linearGradient></defs><rect x="160.75" y="25.70" width="6.15" height="6.70" rx="0.8" fill="url(#cer-sheen-v)"/><line x1="48.40" y1="12.70" x2="42.59" y2="19.50" stroke="#52606d" stroke-width="0.25" stroke-dasharray="1 1"/><line x1="126.38" y1="12.70" x2="126.95" y2="19.50" stroke="#52606d" stroke-width="0.25" stroke-dasharray="1 1"/><line x1="160.66" y1="12.70" x2="160.75" y2="19.50" stroke="#52606d" stroke-width="0.25" stroke-dasharray="1 1"/><rect x="0.00" y="41.40" width="3.60" height="3.60" fill="#1b4f72" data-key="1"/><text x="5.80" y="44.50" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Depósitos a la vista</text><text x="133.50" y="44.50" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">2.104.800 MM$</text><text x="167.50" y="44.50" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">2.012.500 MM$</text><rect x="0.00" y="47.80" width="3.60" height="3.60" fill="#a8842c" data-key="1"/><text x="5.80" y="50.90" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Depósitos a plazo</text><text x="133.50" y="50.90" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">3.391.200 MM$</text><text x="167.50" y="50.90" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">3.986.400 MM$</text><rect x="0.00" y="54.20" width="3.60" height="3.60" fill="#7b99ad" data-key="1"/><text x="5.80" y="57.30" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Instrumentos de deuda emitidos</text><text x="133.50" y="57.30" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">1.490.600 MM$</text><text x="167.50" y="57.30" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">1.597.300 MM$</text><rect x="0.00" y="60.60" width="3.60" height="3.60" fill="#d8c8a0" data-key="1"/><text x="5.80" y="63.70" font-size="3.352" fill="#1f2933" text-anchor="start" font-weight="400">Otros pasivos</text><text x="133.50" y="63.70" font-size="3.352" fill="#52606d" text-anchor="end" font-weight="400">297.400 MM$</text><text x="167.50" y="63.70" font-size="3.528" fill="#102a43" text-anchor="end" font-weight="700">318.900 MM$</text></svg></div></div></div></div><div class="foot"><span>Fuente: Estado de situación ficticio 2025; Estado de situación ficticio 2026. Cifras no verificadas; cambios calculados. Interpretación pendiente de revisión. ◇: sin verificar.</span><span>6 / 9</span></div></div></section>
+<section class="page plan comp-stack big" data-kind="question" data-question="5" data-layout="stack" data-traces="V-0001 V-0002 V-0024 V-0025 V-0026 V-0027 V-0028 V-0029 V-0030 V-0031"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Patrimonio</b></span></div><div class="titles"><p class="question">¿Crece el patrimonio al mismo ritmo que el activo?</p><h2 class="headline">El patrimonio no acompaña el ritmo del balance<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2></div><div class="cbody c-stack"><div class="figs row-figs"><div class="fg first" data-fact="I13.new"><span class="v" data-fig="p5-0" style="font-size:23.8pt">857.700 MM$</span><span class="l">patrimonio en Diciembre 2026</span><span class="c">cambio: +51.700 MM$ · variación: +6,4 %</span></div><div class="fg" data-fact="I16.new"><span class="v" data-fig="p5-1" style="font-size:23.8pt">86.400 MM$</span><span class="l">utilidad del ejercicio</span><span class="c">variación: +5,5 %</span></div></div><div class="row-ex"><div class="ex"><p class="extitle">Componentes del patrimonio</p><div class="exbody" data-box="p5-0"><table class="fin airy coded"><thead><tr><th>Cuenta o indicador</th><th class="num">Diciembre 2025</th><th class="num">Diciembre 2026</th><th class="num">Cambio</th><th class="num">Variación</th></tr></thead><tbody><tr class="total"><th scope="row"><span class="code">3000000</span> Patrimonio</th><td>806.000 MM$</td><td>857.700 MM$</td><td>+51.700 MM$</td><td><span class="micro" style="width:2.5mm"></span>+6,4 %</td></tr><tr class="part"><th scope="row"><span class="code">3100000</span> Capital</th><td>520.000 MM$</td><td>520.000 MM$</td><td>sin cambio</td><td><span class="micro" style="width:0.0mm"></span>0,0 %</td></tr><tr class="part"><th scope="row"><span class="code">3200000</span> Reservas</th><td>204.100 MM$</td><td>251.300 MM$</td><td>+47.200 MM$</td><td><span class="micro" style="width:9.0mm"></span>+23,1 %</td></tr><tr class="part"><th scope="row"><span class="code">3300000</span> Utilidad del ejercicio</th><td>81.900 MM$</td><td>86.400 MM$</td><td>+4.500 MM$</td><td><span class="micro" style="width:2.1mm"></span>+5,5 %</td></tr></tbody></table></div></div></div><div class="sts row-sts"><div class="st st-fact" data-statement="fact"><span class="k">Datos calculados</span><p>Reservas: de 204.100 MM$ a 251.300 MM$ (+23,1 %).</p><p>Capital, sin cambio: 520.000 MM$.</p></div><div class="st st-hypothesis" data-statement="hypothesis"><span class="k">Hipótesis</span><p>El alza de reservas podría venir de utilidades retenidas del período anterior; los archivos no muestran dividendos para confirmarlo. ◇</p></div></div></div><div class="foot"><span>Fuente: Estado de situación ficticio 2025; Estado de situación ficticio 2026. Cifras no verificadas; cambios calculados. Interpretación pendiente de revisión. ◇: sin verificar.</span><span>7 / 9</span></div></div></section>
+<section class="page plan comp-register big" data-kind="question" data-question="6" data-layout="register" data-traces="V-0001 V-0002 V-0007 V-0008 V-0009 V-0016 V-0017 V-0018 V-0019 V-0024 V-0025 V-0030 V-0031"><div class="content"><div class="run"><span>Banco Ficticio Cordillera · Cómo cambió el balance</span><span class="side"><i class="draft">Borrador</i><b>Decisiones</b></span></div><div class="titles"><p class="question">¿Qué conviene revisar ahora?</p><h2 class="headline">Antes de seguir creciendo: costo del fondeo, mora y capital<span class="chip" title="Texto del redactor, no verificado por cálculo">◇</span></h2></div><div class="cbody c-register"><div class="register"><div class="row st-recommendation" data-statement="recommendation"><span class="n">1</span><div class="main"><span class="k">Recomendación</span><p class="do">Seguir cada mes la mezcla entre depósitos a la vista y a plazo. ◇</p></div><div class="why"><b>Se apoya en</b><p>Depósitos a la vista: de 2.104.800 MM$ a 2.012.500 MM$ (−4,4 %).</p><p>Depósitos a plazo: de 3.391.200 MM$ a 3.986.400 MM$ (+17,6 %).</p></div></div><div class="row st-recommendation" data-statement="recommendation"><span class="n">2</span><div class="main"><span class="k">Recomendación</span><p class="do">Contrastar el ritmo de las colocaciones con el del patrimonio antes de fijar metas de crecimiento. ◇</p></div><div class="why"><b>Se apoya en</b><p>Colocaciones brutas: de 5.904.300 MM$ a 6.512.800 MM$ (+10,3 %).</p><p>El cambio relativo de patrimonio (+6,4 %) es menor en magnitud que el de total activos (+8,4 %).</p></div></div><div class="row st-research" data-statement="research"><span class="n">3</span><div class="main"><span class="k">Por investigar</span><p class="do">Pedir el estado de resultados: sin él no hay rentabilidad ni costo de financiamiento. ◇</p></div><div class="why"><b>Se apoya en</b><p>Total activos: de 8.090.000 MM$ a 8.772.800 MM$ (+8,4 %).</p></div></div><div class="row st-research" data-statement="research"><span class="n">4</span><div class="main"><span class="k">Por investigar</span><p class="do">Pedir la cartera por tramo de mora para evaluar provisiones de 171.300 MM$. ◇</p></div><div class="why"><b>Se apoya en</b><p>Provisiones por riesgo de crédito en Diciembre 2026: (171.300) MM$.</p></div></div></div></div><div class="foot"><span>Fuente: Estado de situación ficticio 2025; Estado de situación ficticio 2026. Cifras no verificadas; cambios calculados. Interpretación pendiente de revisión. ◇: sin verificar.</span><span>8 / 9</span></div></div></section>
+<section class="page back bk-light" data-kind="back"><div class="panel-text"><h2>Alcance y método</h2><ul><li>Alcance: comparación entre dos períodos de una misma entidad; no hay comparadores externos.</li><li>Períodos: Diciembre 2025 y Diciembre 2026.</li><li>Fuentes: Estado de situación ficticio 2025; Estado de situación ficticio 2026.</li><li>Cambio = período final − período inicial. Variación relativa = cambio dividido por el valor inicial.</li><li>Las cifras son las declaradas en los archivos: se comprobó la aritmética, no su veracidad.</li><li>Lecturas, hipótesis y recomendaciones son interpretación del redactor y requieren revisión de una persona.</li><li>Solo las frases construidas con afirmaciones calculadas están verificadas; el resto, no. El signo ◇ señala texto del redactor no verificado por cálculo.</li><li>Indicador evaluable: los datos declaran si es mejor que suba o que baje.</li><li>Institución: Banco Ficticio Cordillera (código 099). Unidad declarada: millones de pesos.</li><li>No se calculan ROE, ROA, eficiencia, cuotas de mercado ni otros ratios: solo cifras declaradas, sus cambios y las composiciones declaradas que cuadran.</li><li>Borrador pendiente de revisión y aprobación.</li></ul><div class="wordmark">Banco Ficticio Cordillera</div></div></section>
+</body></html>

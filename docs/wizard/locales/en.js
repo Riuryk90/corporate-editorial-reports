@@ -1,7 +1,7 @@
 /* English interface and prompt texts. Keys must match es.js. */
 window.CER_LOCALES = window.CER_LOCALES || {};
 window.CER_LOCALES.en = {
-  appTitle: "Prompt Builder", appSubtitle: "Corporate Editorial Reports · Community (experimental)", skip: "Skip to the form",
+  appTitle: "Prompt Builder", appSubtitle: "Corporate Editorial Reports · Community 1.0.0", skip: "Skip to the form", docsLink: "Documentation",
   modeLabel: "Mode", modeQuick: "Quick", modeAdvanced: "Advanced", uiLanguage: "Interface language", reset: "Reset",
   resetConfirm: "Clear every choice and selected file?", themeAuto: "Theme: auto", themeLight: "Theme: light", themeDark: "Theme: dark",
   privacy: "Everything happens in your browser: nothing is uploaded, sent or stored. This tool only writes instructions; it does not run the Skill, build a report or approve one.",

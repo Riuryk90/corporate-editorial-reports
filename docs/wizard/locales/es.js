@@ -1,7 +1,7 @@
 /* Textos de la interfaz y del prompt en español. Las claves deben coincidir con en.js. */
 window.CER_LOCALES = window.CER_LOCALES || {};
 window.CER_LOCALES.es = {
-  appTitle: "Asistente de prompts", appSubtitle: "Corporate Editorial Reports · Community (experimental)", skip: "Saltar al formulario",
+  appTitle: "Asistente de prompts", appSubtitle: "Corporate Editorial Reports · Community 1.0.0", skip: "Saltar al formulario", docsLink: "Documentación",
   modeLabel: "Modo", modeQuick: "Rápido", modeAdvanced: "Avanzado", uiLanguage: "Idioma de la interfaz", reset: "Restablecer",
   resetConfirm: "¿Borrar todas las opciones y los archivos elegidos?", themeAuto: "Tema: automático", themeLight: "Tema: claro", themeDark: "Tema: oscuro",
   privacy: "Todo ocurre en su navegador: no se sube, envía ni guarda nada. Esta herramienta solo redacta instrucciones; no ejecuta la Skill, no genera informes ni los aprueba.",

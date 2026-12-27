@@ -713,6 +713,7 @@
     for (const el of document.querySelectorAll("[data-label]")) el.setAttribute("aria-label", t(el.dataset.label));
     for (const button of document.querySelectorAll("[data-mode]")) button.setAttribute("aria-pressed", String(button.dataset.mode === ui.mode));
     $("#ui-lang").value = ui.lang;
+    $("#docs-link").setAttribute("href", ui.lang === "es" ? "../es.html" : "../index.html");
     $("#theme").textContent = t(`theme${ui.theme[0].toUpperCase()}${ui.theme.slice(1)}`);
     if (ui.theme === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = ui.theme;
 

@@ -20,7 +20,7 @@
   </g>
   <g font-family="'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
     <text x="122" y="488" font-size="30" fill="#c6d2dc">Editorial reports from your own data. You approve.</text>
-    <rect x="122" y="528" width="300" height="46" rx="23" fill="#b4752b"/>
-    <text x="146" y="559" font-size="23" fill="#ffffff">Agent Skill · experimental</text>
+    <rect x="122" y="528" width="350" height="46" rx="23" fill="#b4752b"/>
+    <text x="146" y="559" font-size="23" fill="#ffffff">Agent Skill · Community 1.0.0</text>
   </g>
 </svg>

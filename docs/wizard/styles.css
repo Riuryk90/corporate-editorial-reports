@@ -29,6 +29,7 @@ h1, h2, h3, legend { font-family: Georgia, "Noto Serif", serif; line-height: 1.2
 .brand h1 { margin: 0; font-size: 1.15rem; }
 .brand p { margin: 0; font-size: .82rem; color: var(--muted); }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools a { color: var(--accent); padding: 8px 4px; }
 
 [aria-invalid="true"] { border: 2px solid var(--danger) !important; }
 button, select, input[type="text"], input[type="number"], textarea {
